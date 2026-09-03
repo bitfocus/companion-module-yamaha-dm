@@ -99,7 +99,7 @@ export interface MixerFamily {
 	id: string
 	hasModel(model: string): boolean
 	probeModel(instance: ModuleInstance, host: string): Promise<string | null>
-	createMixer(instance: ModuleInstance, model: string, host: string): DM<ModuleSchema>
+	createMixer(instance: ModuleInstance, model: string, host: string): DM<ModuleSchema> | null
 	createEditor(instance: ModuleInstance, model: string): DM<ModuleSchema> | null
 	createServices(callbacks: FamilyServiceCallbacks): FamilyServices
 }
@@ -127,11 +127,11 @@ const DM_FAMILY: MixerFamily = {
 		return probeDmModel(instance, host, TCP_PORT)
 	},
 
-	createMixer(instance: ModuleInstance, model: string, host: string): DM<ModuleSchema> {
+	createMixer(instance: ModuleInstance, model: string, host: string): DM<ModuleSchema> | null {
 		const entry = DM_MODEL_CLASSES[model]
 		if (entry === undefined) {
-			logger.warn(`createMixer: unrecognized DM model "${model}" — falling back to DM3`)
-			return new DM3<ModuleSchema>(instance, host, TCP_PORT)
+			logger.warn(`createMixer: unrecognized DM model "${model}"`)
+			return null
 		}
 		logger.debug(`createMixer: ${model}`)
 		return new entry.mixer(instance, host, TCP_PORT)

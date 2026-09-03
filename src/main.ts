@@ -214,6 +214,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 
 			logDetail(logger, `Manual mode: connecting to ${this.config.host} as ${model}`)
 			this.mixer = this.createMixer(model, this.config.host)
+			if (this.mixer === null) return
 			this.familyServices?.startMeter(Boolean(this.config.unicastMetering))
 			await this.mixer.connect()
 			void this.stopDiscoveryBroadcast()
@@ -233,6 +234,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			if (discoveredEntry)
 				setDiscoveryVariables(this, { ...discoveredEntry, model: discoveredEntry.rawModel, available: true })
 			this.mixer = this.createMixer(parsed.rawModel, parsed.ip)
+			if (this.mixer === null) return
 			this.familyServices?.startMeter(Boolean(this.config.unicastMetering))
 			await this.mixer.connect()
 			void this.stopDiscoveryBroadcast()
@@ -303,6 +305,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 							this.saveConfig(this.config)
 							setDiscoveryVariables(this, { ...entry, model: entry.rawModel, available: true })
 							this.mixer = this.createMixer(entry.rawModel, entry.ip)
+							if (this.mixer === null) return
 							this.familyServices?.startMeter(Boolean(this.config.unicastMetering))
 							void this.mixer.connect()
 						})
@@ -350,8 +353,14 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		})
 	}
 
-	private createMixer(model: string, host: string): DM<ModuleSchema> {
-		const family = familyForModel(model) ?? MIXER_FAMILIES[0]
+	private createMixer(model: string, host: string): DM<ModuleSchema> | null {
+		const family = familyForModel(model)
+		if (family === null) {
+			const message = `Unsupported console model "${model}"`
+			logger.error(message)
+			this.updateStatus(InstanceStatus.ConnectionFailure, message)
+			return null
+		}
 		return family.createMixer(this, model, host)
 	}
 
