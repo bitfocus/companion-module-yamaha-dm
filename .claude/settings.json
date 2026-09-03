@@ -1,0 +1,5 @@
+{
+	"permissions": {
+		"allow": ["Read(//Volumes/WD-2TB/Dropbox/Documents/companion v5/Configs and Logs/dm module logs/**)"]
+	}
+}

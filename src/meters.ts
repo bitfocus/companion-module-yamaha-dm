@@ -1,0 +1,153 @@
+import { readFileSync, readdirSync } from 'fs'
+import { join } from 'path'
+import { createModuleLogger } from '@companion-module/base'
+import { logDevOnly, logDebug } from './devMode.js'
+import { YMDP_TAG } from './protocol.js'
+import { getSchemaDir } from './schemaLoader.js'
+
+const logger = createModuleLogger('Meters')
+
+const YMDP_HEADER_LENGTH = 20
+const YMDP_BLOCK_HEADER_LENGTH = 8
+const DB_OFFSET = 126
+
+export type MeterType = 'level' | 'peakHold' | 'gr' | 'unknown'
+
+export type MeterPoint = {
+	meterType: MeterType
+	channelType: string
+	pickPoint: string
+	channelIndex: number
+	dBFS: number
+}
+
+export type MeterEntry = {
+	blockId: number
+	channelType: string
+	pickPoint: string
+	isGR: boolean
+	scaling: number | null
+	unit: string | null
+	min: number | null
+	max: number | null
+}
+
+export type MeterCallback = (point: MeterPoint) => void
+
+const METER_TYPE_MAP: Record<number, MeterType> = {
+	0x80: 'level',
+	0x81: 'peakHold',
+	0x82: 'gr',
+}
+
+function loadMeterSchema(model: string): Map<number, MeterEntry> {
+	const schemaDir = getSchemaDir()
+	let files: string[]
+	try {
+		files = readdirSync(schemaDir)
+			.filter((f) => f.startsWith(model) && f.endsWith('-meters.json'))
+			.sort()
+	} catch (err) {
+		logger.error(`Cannot read schema dir ${schemaDir}: ${String(err)}`)
+		return new Map()
+	}
+	if (files.length === 0) {
+		logger.error(`No meters.json found for model ${model} in ${schemaDir}`)
+		return new Map()
+	}
+	const file = files[files.length - 1]
+	let entries: MeterEntry[]
+	try {
+		entries = JSON.parse(readFileSync(join(schemaDir, file), 'utf-8')) as MeterEntry[]
+	} catch (err) {
+		logger.error(`Cannot parse ${file}: ${String(err)}`)
+		return new Map()
+	}
+	const map = new Map<number, MeterEntry>()
+	for (const entry of entries) {
+		map.set(entry.blockId, entry)
+	}
+	logDevOnly(logger, `Loaded ${map.size} meter entries from ${file}`)
+	return map
+}
+
+function subscriptionKey(highByte: number, rawType: number, channelIndex: number): string {
+	return `${highByte}:${rawType}:${channelIndex}`
+}
+
+export abstract class Meter {
+	private subscriptions: Map<string, MeterCallback> = new Map()
+	public schema: Map<number, MeterEntry>
+
+	constructor(model: string) {
+		this.schema = loadMeterSchema(model)
+	}
+
+	public subscribe(highByte: number, rawType: number, channelIndex: number, callback: MeterCallback): void {
+		const key = subscriptionKey(highByte, rawType, channelIndex)
+		this.subscriptions.set(key, callback)
+		logDebug(logger, `Subscribed to hi=0x${highByte.toString(16).padStart(2, '0')} ch=${channelIndex}`)
+	}
+
+	public unsubscribe(highByte: number, rawType: number, channelIndex: number): void {
+		const key = subscriptionKey(highByte, rawType, channelIndex)
+		this.subscriptions.delete(key)
+		logDebug(logger, `Unsubscribed from hi=0x${highByte.toString(16).padStart(2, '0')} ch=${channelIndex}`)
+	}
+
+	public processPacket(data: Buffer): void {
+		if (data.length < YMDP_HEADER_LENGTH) return
+		if (data.subarray(0, 4).toString('ascii') !== YMDP_TAG) return
+
+		let pos = YMDP_HEADER_LENGTH
+
+		while (pos + YMDP_BLOCK_HEADER_LENGTH <= data.length) {
+			const rawType = data[pos]
+			const blockId = data.readUInt16BE(pos + 1)
+			const length = data.readUInt32BE(pos + 4)
+			pos += YMDP_BLOCK_HEADER_LENGTH
+
+			if (pos + length > data.length) {
+				logger.warn(`YMDP: block 0x${blockId.toString(16)} length ${length} exceeds packet`)
+				break
+			}
+
+			const highByte = blockId >> 8
+			const entry = this.schema.get(highByte)
+
+			if (entry !== undefined) {
+				const meterType = METER_TYPE_MAP[rawType ?? 0] ?? 'unknown'
+				for (let ch = 0; ch < length; ch++) {
+					const key = subscriptionKey(highByte, rawType, ch)
+					const callback = this.subscriptions.get(key)
+					if (callback !== undefined) {
+						const raw = data[pos + ch]
+						if (raw !== undefined) {
+							callback({
+								meterType,
+								channelType: entry.channelType,
+								pickPoint: entry.pickPoint,
+								channelIndex: ch,
+								dBFS: raw - DB_OFFSET,
+							})
+						}
+					}
+				}
+			}
+
+			pos += length
+		}
+	}
+}
+
+export class DM3Meter extends Meter {
+	constructor() {
+		super('DM3')
+	}
+}
+
+export class DM7Meter extends Meter {
+	constructor() {
+		super('DM7')
+	}
+}

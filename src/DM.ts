@@ -1,0 +1,1081 @@
+import { InstanceStatus, createModuleLogger } from '@companion-module/base'
+import type {
+	InstanceBase,
+	InstanceTypes,
+	CompanionActionDefinitions,
+	CompanionFeedbackDefinitions,
+} from '@companion-module/base'
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs'
+import { join } from 'path'
+import { Network } from './network.js'
+import { logDetail, logDevOnly, logDebug } from './devMode.js'
+import {
+	KEEPALIVE_TIMEOUT_MS,
+	KEEPALIVE_SEND_INTERVAL_MS,
+	LOG_KEEPALIVE,
+	HEADER_LENGTH,
+	FLAG_HASH_REQUEST,
+	FLAG_HASH_REPLY,
+	FLAG_COMPLETE_SIGNAL,
+	FLAG_MMSXLIT_DUMP,
+	FLAG_PARAMETER_CHANGE,
+	FLAG_EEVT_CALL,
+	EEVT_KEEPALIVE,
+	EEVT_REQUEST_METER,
+	EEVT_SET_CLIENT_TYPE,
+	EEVT_ON_SET_CLIENT_TYPE,
+	RR_INITIATOR,
+	RR_ACKNOWLEDGER,
+	type ChinfoChannelType,
+	type ModelConfig,
+	type StereoChoice,
+} from './protocol.js'
+import {
+	decodePropsFromPacket,
+	propToString,
+	parseMmsxlit,
+	extractKey,
+	extractValue,
+	keyToString,
+	extractFunctionHash,
+	formatAllProps,
+	yieldToEventLoop,
+	probeProductName,
+	type WireValue,
+} from './parsing.js'
+import { Hash1Cache, MmsxlitCache } from './caches.js'
+import { SchemaLoader, getCacheDir, seedMmsxlitCache } from './schemaLoader.js'
+import { BuildActionDefinitions } from './actions.js'
+import { BuildFeedbackDefinitions } from './feedbacks.js'
+import { BuildVariableDefinitions } from './variables.js'
+import type ModuleInstance from './main.js'
+import type { ModuleConfig } from './config.js'
+import {
+	buildPacket,
+	buildRootList,
+	buildEevtRequest,
+	buildEevtReply,
+	buildKeepalivePacket,
+	buildParameterChangePacket,
+	getPacketTag,
+	encodeUint8,
+	encodeUint16,
+	encodeString,
+	encodeByteArray,
+} from './packet.js'
+import { readVariablesFromStore, setChannelCountVariables, VAR, type VariablesSchema } from './variables.js'
+import { Mixer } from './mixer.js'
+import { rawToDisplay, invalidateChoicesForPath, type ChannelChoicesCache } from './schemaHelpers.js'
+import type { Meter } from './meters.js'
+
+const logger = createModuleLogger('DM')
+
+const UNICAST_METER_RENEW_INTERVAL_MS = 8000
+const UNICAST_METER_ARGS = 'metertype:unicast operation:start target:all interval:30 duration:10000'
+
+const CONSOLE_FIRMWARE_TAG = 'MPRO'
+const CONSOLE_FIRMWARE_PATH = 'Property.Specification.Unit.FirmwareVersion'
+function buildHashReply(tag: string, functionName: string, hash1: string): Buffer {
+	return buildPacket(
+		tag,
+		buildRootList(FLAG_HASH_REPLY, RR_INITIATOR, [
+			encodeUint8(0x00),
+			encodeString(functionName),
+			encodeByteArray(Buffer.from(hash1, 'hex')),
+			encodeByteArray(Buffer.alloc(16)), // pcClientHash: always zero
+		]),
+	)
+}
+
+export enum ConnectionState {
+	DISCONNECTED,
+	HANDSHAKE_PROPERTY,
+	HANDSHAKE_FUNCTIONS,
+	READY,
+}
+
+export type DecodedChannel = {
+	type: ChinfoChannelType | 'unknown'
+	number: number // 1-based
+	label: string // human-readable: 'CH 1', 'MIX 3', 'MATRIX 2', 'ST A L'
+	chinfo: number // raw value
+}
+
+export function parseChinfoArg(args: string): number | null {
+	const m = args.match(/\bCHINFO:(\d+)/)
+	if (!m) return null
+	return parseInt(m[1], 10)
+}
+
+export interface DmInstanceTypes extends InstanceTypes {
+	variables: VariablesSchema
+	secrets: undefined
+}
+
+export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig> {
+	protected connectionState: ConnectionState = ConnectionState.DISCONNECTED
+	private retired = false
+	private selectedChannel: string = ''
+	private selectedChannelId: string = ''
+	protected definitionsReady = false
+
+	protected network: Network | null = null
+	public meter: Meter | null = null
+	protected meterStore: Map<string, number> = new Map()
+	private unicastMeterTimer: NodeJS.Timeout | null = null
+	private availableActionIds = new Set<string>()
+
+	protected rebuildTriggerSuffixes: Set<string> = new Set(['Label.Name'])
+
+	protected abstract createMeter(): Meter | null
+
+	public subscribeMeter(highByte: number, channelIndex: number, rawType: number, feedbackId: string): void {
+		if (this.meter === null) return
+		this.meter.subscribe(highByte, rawType, channelIndex, (point) => {
+			this.meterStore.set(`${highByte}:${rawType}:${channelIndex}`, point.dBFS)
+			void this.checkFeedbacks(feedbackId)
+		})
+	}
+
+	public unsubscribeMeter(highByte: number, channelIndex: number, rawType: number): void {
+		this.meter?.unsubscribe(highByte, rawType, channelIndex)
+	}
+
+	public getMeterValue(highByte: number, channelIndex: number, rawType: number): number | null {
+		return this.meterStore.get(`${highByte}:${rawType}:${channelIndex}`) ?? null
+	}
+
+	private _recWait = false
+
+	public get recWait(): boolean {
+		return this._recWait
+	}
+
+	public set recWait(value: boolean) {
+		this._recWait = value
+		this.setVariableValues({ [VAR.REC_WAIT]: String(value) })
+		void this.checkFeedbacks('useTiming')
+	}
+
+	protected schemaIndex: SchemaLoader
+
+	protected hash1Cache: Hash1Cache
+	protected mmsxlitCache: MmsxlitCache
+	public readonly choicesCache: ChannelChoicesCache = new Map()
+
+	protected storeIncomingValue(
+		tag: string,
+		functionName: string,
+		collectionIndices: number[],
+		arrayIndices: number[],
+		value: WireValue,
+	): void {
+		const meta = this.schemaIndex.lookup(tag, collectionIndices, arrayIndices, 'storeValue')
+		const path =
+			meta !== null
+				? `${functionName}.${meta.path}`
+				: `${functionName}[${collectionIndices.join(',')}:${arrayIndices.join(',')}]`
+		this.dataStore.set(tag, path, value)
+		if (tag === CONSOLE_FIRMWARE_TAG && path === CONSOLE_FIRMWARE_PATH && typeof value === 'string') {
+			this.schemaIndex.updateFirmwareVersion(value)
+		}
+	}
+
+	protected sendFadeStep(
+		tag: string,
+		fnName: string,
+		colIndices: number[],
+		arrIndices: number[],
+		value: number,
+		wireType: number,
+	): void {
+		const packet = buildParameterChangePacket(
+			tag,
+			fnName,
+			colIndices,
+			arrIndices,
+			value,
+			wireType,
+			this.getModelConfig().magic,
+		)
+		this.sendDirect(packet)
+	}
+
+	constructor(instance: InstanceBase<TConfig>, host: string, port: number) {
+		super(instance, host, port)
+
+		this.schemaIndex = new SchemaLoader(this.getModelName())
+		this.schemaIndex.setRebuildCallback(() => this.scheduleRebuild())
+
+		const modelName = this.getModelName()
+		const isProbe = modelName === 'DETECT'
+		if (!isProbe) seedMmsxlitCache(modelName)
+		const cacheDir = getCacheDir()
+		const hash1File = join(cacheDir, `${modelName}-hash1.json`)
+		const mmsxlitFile = join(cacheDir, `${modelName}-mmsxlit.json`)
+
+		this.hash1Cache = new Hash1Cache({
+			load: () => {
+				if (isProbe) return ''
+				try {
+					return existsSync(hash1File) ? readFileSync(hash1File, 'utf-8') : ''
+				} catch (err) {
+					logger.error(`Failed to read hash1 cache file ${hash1File}: ${String(err)}`)
+					return ''
+				}
+			},
+			save: (hash1Json: string) => {
+				if (isProbe) return
+				try {
+					writeFileSync(hash1File, hash1Json, 'utf-8')
+				} catch (err) {
+					logger.error(`Failed to write hash1 cache file ${hash1File}: ${String(err)}`)
+				}
+			},
+		})
+
+		this.mmsxlitCache = new MmsxlitCache({
+			load: () => {
+				if (isProbe) return ''
+				try {
+					return existsSync(mmsxlitFile) ? readFileSync(mmsxlitFile, 'utf-8') : ''
+				} catch (err) {
+					logger.error(`Failed to read mmsxlit cache file ${mmsxlitFile}: ${String(err)}`)
+					return ''
+				}
+			},
+			save: (mmsxlitJson: string) => {
+				if (isProbe) return
+				try {
+					writeFileSync(mmsxlitFile, mmsxlitJson, 'utf-8')
+				} catch (err) {
+					logger.error(`Failed to write mmsxlit cache file ${mmsxlitFile}: ${String(err)}`)
+				}
+			},
+		})
+	}
+
+	public async connect(): Promise<void> {
+		logDevOnly(logger, `Connecting to ${this.host}:${this.port} — ${this.getModelName()}`)
+		this.updateStatus(InstanceStatus.Connecting)
+		this.meter = this.createMeter()
+		await this.openConnection()
+	}
+
+	public async disconnect(): Promise<void> {
+		logDevOnly(logger, `Disconnecting from ${this.host}:${this.port}`)
+		this.retired = true
+		this.stopKeepaliveTimer()
+		this.stopKeepaliveSend()
+		this.stopUnicastMetering()
+		this.cancelScheduledRebuild()
+		this.queue.clear()
+		this.connectionState = ConnectionState.DISCONNECTED
+		this.dataStore.clear()
+		this.choicesCache.clear()
+		this.selectedChannel = ''
+		this.selectedChannelId = ''
+		this.fades.cancelAll()
+		this.connected = false
+		this.updateStatus(InstanceStatus.Disconnected)
+		this.meter = null
+		this.meterStore.clear()
+		await this.closeConnection()
+	}
+
+	public receive(packet: Buffer): void {
+		this.onPacketReceived(packet)
+	}
+
+	public onReady(): void {
+		logDetail(logger, `${this.getModelName()} ready — subscribing all functions`)
+		this.updateStatus(InstanceStatus.Ok)
+		this.startUnicastMetering()
+		this.scheduleRebuild()
+	}
+
+	protected rebuildDefinitions(): void {
+		logDevOnly(logger, 'Rebuilding actions/feedbacks')
+		const actionDefinitions = this.buildActionDefinitions()
+		this.availableActionIds = new Set(Object.keys(actionDefinitions))
+		this.instance.setActionDefinitions(actionDefinitions)
+		this.instance.setFeedbackDefinitions(this.buildFeedbackDefinitions())
+		const inst = this.instance as unknown as {
+			setVariableDefinitions(defs: Record<string, { name: string }>): void
+			updatePresets(): void
+		}
+		inst.setVariableDefinitions(this.buildVariableDefinitions())
+		inst.updatePresets()
+		this.definitionsReady = true
+		this.setVariableValues({ [VAR.REC_WAIT]: String(this.recWait) })
+		this.setVariableValues(setChannelCountVariables(this.schemaIndex.getAllParameters()))
+		this.processIncomingQueue()
+		setImmediate(() => {
+			this.checkAllFeedbacks()
+		})
+	}
+
+	public buildActionDefinitions(): CompanionActionDefinitions {
+		return BuildActionDefinitions(this.instance as unknown as ModuleInstance)
+	}
+
+	public isActionAvailable(actionId: string): boolean {
+		return this.availableActionIds.has(actionId)
+	}
+
+	protected setAvailableActionIds(actionDefinitions: CompanionActionDefinitions): void {
+		this.availableActionIds = new Set(Object.keys(actionDefinitions))
+	}
+
+	public buildFeedbackDefinitions(): CompanionFeedbackDefinitions {
+		return BuildFeedbackDefinitions(this.instance as unknown as ModuleInstance)
+	}
+
+	public buildVariableDefinitions(): Record<string, { name: string }> {
+		return BuildVariableDefinitions(this.schemaIndex.getAllParameters())
+	}
+
+	public async sendParameterChange(
+		tag: string,
+		functionName: string,
+		collectionIndices: number[],
+		arrayIndices: number[],
+		value: number | string,
+		wireType: number,
+	): Promise<void> {
+		const packet = buildParameterChangePacket(tag, functionName, collectionIndices, arrayIndices, value, wireType)
+		const meta = this.schemaIndex.lookup(tag, collectionIndices, arrayIndices, 'sendParam')
+		const path = meta
+			? `${functionName}.${meta.path}`
+			: `${functionName}[${collectionIndices.join(',')}:${arrayIndices.join(',')}]`
+		logDetail(logger, `→ PARAM ${tag} ${path} = ${String(value)}`)
+		const paramLookup = this.schemaIndex.lookupParam(tag, path)
+		const writeOnly = (paramLookup?.def.metadata.accessType ?? '').trim().toLowerCase() === 'w'
+		if (writeOnly) {
+			await this.send(packet)
+			return
+		}
+		this.dataStore.set(tag, path, value)
+		if (paramLookup) {
+			const feedbackId = `${tag}.${paramLookup.def.id}` as Extract<keyof TConfig['feedbacks'], string>
+			void this.checkFeedbacks(feedbackId)
+		} else {
+			this.checkAllFeedbacks()
+		}
+		await this.send(packet)
+	}
+
+	public async send(packet: Buffer): Promise<void> {
+		const key = extractKey(packet)
+		const tag = getPacketTag(packet)
+		const meta = this.schemaIndex.lookup(tag, key.collectionIndices, key.arrayIndices, 'send')
+		const path = meta ? `${key.functionName}.${meta.path}` : keyToString(key)
+		logDevOnly(logger, `→ QUEUED ${tag} ${path} = ${String(extractValue(packet))}`)
+		this.queue.enqueueOutgoing(packet)
+	}
+
+	private sendDirect(packet: Buffer): void {
+		if (!this.connected) return
+		const key = extractKey(packet)
+		const tag = getPacketTag(packet)
+		const meta = this.schemaIndex.lookup(tag, key.collectionIndices, key.arrayIndices, 'sendDirect')
+		const path = meta ? `${key.functionName}.${meta.path}` : keyToString(key)
+		const directValue = extractValue(packet)
+		logDevOnly(logger, `→ DIRECT ${tag} ${path} = ${String(directValue)}`)
+		this.dataStore.set(tag, path, directValue)
+		const directLookup = this.schemaIndex.lookupParam(tag, path)
+		if (directLookup) {
+			const feedbackId = `${tag}.${directLookup.def.id}` as Extract<keyof TConfig['feedbacks'], string>
+			void this.checkFeedbacks(feedbackId)
+		}
+		void this.sendRaw(packet)
+	}
+
+	public abstract getModelName(): string
+	protected abstract getModelConfig(): ModelConfig
+
+	public abstract decodeChinfo(chinfo: number): DecodedChannel
+
+	public abstract buildChinfo(type: ChinfoChannelType, num: number, stereoIndex?: 0 | 1 | 2 | 3): number | null
+
+	public getAdditionalChinfoChoices(): readonly { id: string; label: string }[] {
+		return this.getModelConfig().chinfoChoices ?? []
+	}
+
+	public get schema(): SchemaLoader {
+		return this.schemaIndex
+	}
+
+	protected async openConnection(): Promise<void> {
+		logDebug(logger, `${this.getModelName()} openConnection to ${this.host}`)
+		this.network = new Network({
+			onDiscovered: () => {
+				/* not used in TCP-only mode */
+			},
+			onConnected: () => {
+				if (this.retired) {
+					logDebug(logger, `${this.getModelName()} onConnected fired after retirement — ignoring`)
+					return
+				}
+				logDetail(logger, `${this.getModelName()} TCP connected — starting Property handshake`)
+				this.connected = true
+				this.connectionState = ConnectionState.HANDSHAKE_PROPERTY
+				this.resetKeepaliveTimer()
+				this.startKeepaliveSend()
+				this.sendHashRequest('MPRO', 'Property')
+			},
+			onDataReceived: () => {
+				if (this.retired) return
+				this.resetKeepaliveTimer()
+			},
+			onPacket: (packet: Buffer) => {
+				if (this.retired) return
+				this.receive(packet)
+			},
+			onDisconnected: () => {
+				if (this.retired) {
+					logDebug(logger, `${this.getModelName()} onDisconnected fired after retirement — ignoring`)
+					return
+				}
+				logger.warn(`${this.getModelName()} TCP disconnected`)
+				this.notifyUnexpectedDisconnect()
+				void this.disconnect()
+			},
+			onError: (err: Error) => {
+				if (this.retired) {
+					logDebug(logger, `${this.getModelName()} onError fired after retirement — ignoring: ${err.message}`)
+					return
+				}
+				logger.error(`${this.getModelName()} network error: ${err.message}`)
+				this.updateStatus(InstanceStatus.ConnectionFailure, err.message)
+				this.notifyUnexpectedDisconnect()
+				void this.disconnect()
+			},
+		})
+		this.network.connect(this.host)
+	}
+
+	protected async closeConnection(): Promise<void> {
+		logDebug(logger, `${this.getModelName()} closeConnection`)
+		this.network?.disconnectTcp()
+		this.network = null
+	}
+
+	protected onPacketReceived(packet: Buffer): void {
+		if (packet.length < HEADER_LENGTH + 9) {
+			logger.warn(`onPacketReceived: packet too short (${packet.length} bytes)`)
+			return
+		}
+
+		const tag = getPacketTag(packet)
+		const flag = packet.readUInt16BE(13)
+		const rr = packet[15] ?? 0
+
+		if (tag === 'EEVT' && flag === FLAG_EEVT_CALL) {
+			this.onEevt(packet)
+			return
+		}
+
+		logDevOnly(
+			logger,
+			`← RECEIVED tag=${tag} flag=0x${flag.toString(16).padStart(4, '0')} rr=0x${rr.toString(16)} len=${packet.length}`,
+		)
+
+		if (this.connectionState !== ConnectionState.READY) {
+			this.onHandshakePacket(tag, flag, rr, packet)
+			return
+		}
+
+		if (flag === FLAG_PARAMETER_CHANGE) {
+			this.queue.enqueueIncoming(packet)
+			this.processIncomingQueue()
+		} else if (flag === FLAG_HASH_REPLY || flag === FLAG_COMPLETE_SIGNAL || flag === FLAG_MMSXLIT_DUMP) {
+			this.onHandshakePacket(tag, flag, rr, packet)
+		} else {
+			logDebug(logger, `← READY unhandled flag=0x${flag.toString(16).padStart(4, '0')} tag=${tag}`)
+		}
+	}
+
+	protected processIncomingQueue(): void {
+		if (!this.definitionsReady) return
+		let packet: Buffer | null
+		while ((packet = this.queue.popIncoming()) !== null) {
+			const tag = getPacketTag(packet)
+			const props = decodePropsFromPacket(packet)
+
+			const functionName = props[1] !== undefined ? propToString(props[1]) : tag
+			const depth = props[3]?.data?.readUInt16BE(0) ?? 0
+
+			const collectionIndices: number[] = []
+			const arrayIndices: number[] = []
+			let paramName: string
+
+			const isStringPath = props[4]?.wireType === 0x31
+			if (isStringPath) {
+				const subPath = propToString(props[4]).replace(/\//g, '.')
+				if (props[5]) {
+					for (let i = 0; i < depth; i++) {
+						arrayIndices.push(props[5].data.readUInt32BE(i * 4))
+					}
+				}
+				const pathMeta = this.schemaIndex.lookupByStringPath(tag, functionName, subPath, arrayIndices)
+				paramName = pathMeta ?? `${functionName}.${subPath}[${arrayIndices.join(',')}]`
+				logDebug(
+					logger,
+					`processIncomingQueue: string-path tag=${tag} subPath=${subPath} arr=[${arrayIndices}] → ${paramName}`,
+				)
+			} else {
+				if (props[4] && props[5]) {
+					for (let i = 0; i < depth; i++) {
+						collectionIndices.push(props[4].data.readUInt32BE(i * 4))
+						arrayIndices.push(props[5].data.readUInt32BE(i * 4))
+					}
+				}
+				const meta = this.schemaIndex.lookup(tag, collectionIndices, arrayIndices, 'processIncoming')
+				paramName =
+					meta !== null
+						? `${functionName}.${meta.path}`
+						: `${functionName}[${collectionIndices.join(',')}:${arrayIndices.join(',')}]`
+			}
+
+			if (props[7]) {
+				const valueStr = propToString(props[7])
+				logDetail(logger, `← PARAM ${tag} ${paramName} = ${valueStr}`)
+
+				const valueProp = props[7]
+				const wireType = valueProp.wireType
+				const fieldType = wireType >> 4
+				const fieldSize = wireType & 0x0f
+				let numericValue: number | string = valueStr
+
+				if (fieldType === 0x3) {
+					numericValue = valueStr
+				} else if (valueProp.itemCount === 1 && fieldSize === 4) {
+					numericValue = fieldType === 0x2 ? valueProp.data.readInt32BE(0) : valueProp.data.readUInt32BE(0)
+				}
+
+				if (isStringPath) {
+					this.dataStore.set(tag, paramName, numericValue)
+				}
+
+				const lookup = this.schemaIndex.lookupParam(tag, paramName)
+
+				const devMode = Boolean((this.getConfig() as Record<string, unknown>)['devMode'])
+				if (devMode && lookup && typeof numericValue === 'string') {
+					const meta = lookup.def.metadata
+					if ((meta.paramKind ?? '') === 'choices') {
+						const choiceKey = `${tag}.${lookup.def.id}`
+						this.schemaIndex.updateChoices(choiceKey, numericValue)
+					}
+				}
+
+				this.recordIfRecording(() => {
+					if (!lookup) return null
+					const { def, optionValues } = lookup
+					const scaling = def.metadata.scaling ?? 1
+					let recordValue: number | string
+					if (typeof numericValue === 'string') {
+						recordValue = numericValue
+					} else if ((def.metadata.paramKind ?? 'number') === 'chinfo') {
+						const ch = this.decodeChinfo(numericValue)
+						recordValue = ch.type !== 'unknown' ? `${ch.type}:${ch.number}` : numericValue
+					} else {
+						recordValue = rawToDisplay(numericValue, def.metadata.minimum ?? 0, scaling)
+					}
+					return {
+						actionId: `${tag}.${def.id}`,
+						options: {
+							...optionValues,
+							value: recordValue,
+							relative: 0,
+							relative_value: 0,
+							fade: 0,
+							fade_time: 1000,
+						},
+						dedupeKey: `${tag}:${paramName}`,
+					}
+				})
+
+				if (this.connectionState === ConnectionState.READY) {
+					for (const suffix of this.rebuildTriggerSuffixes) {
+						if (paramName.endsWith(suffix)) {
+							logDevOnly(logger, `← scheduleRebuild triggered by ${paramName}`)
+							invalidateChoicesForPath(this.choicesCache, paramName)
+							this.scheduleRebuild()
+							break
+						}
+					}
+				}
+
+				this.setVariableValues(readVariablesFromStore(this.dataStore))
+
+				if (lookup) {
+					const feedbackId = `${tag}.${lookup.def.id}` as Extract<keyof TConfig['feedbacks'], string>
+					void this.checkFeedbacks(feedbackId)
+				} else {
+					this.checkAllFeedbacks()
+				}
+			} else {
+				logDetail(logger, `← PARAM ${tag} ${paramName} depth=${depth}`)
+			}
+		}
+	}
+
+	protected onEevt(packet: Buffer): void {
+		const props = decodePropsFromPacket(packet)
+		const method = props[2] !== undefined ? propToString(props[2]) : ''
+		const args = props[3] !== undefined ? propToString(props[3]) : ''
+		const rr = packet[15] ?? 0
+
+		if (method === EEVT_KEEPALIVE) {
+			this.resetKeepaliveTimer()
+			if (LOG_KEEPALIVE) {
+				logDebug(logger, `← EEVT KeepAlive rr=0x${rr.toString(16).padStart(2, '0')}`)
+			}
+			if (rr === RR_INITIATOR) {
+				void this.sendRaw(buildEevtReply(packet), !LOG_KEEPALIVE)
+			}
+			return
+		}
+
+		const isMeterRequest = method === EEVT_REQUEST_METER
+		if (!isMeterRequest || LOG_KEEPALIVE) {
+			logDevOnly(logger, `IN EEVT method="${method}" rr=0x${rr.toString(16).padStart(2, '0')} args="${args}"`)
+		}
+
+		if (method === EEVT_ON_SET_CLIENT_TYPE) {
+			void this.sendRaw(buildEevtReply(packet))
+			if (this.connectionState !== ConnectionState.HANDSHAKE_FUNCTIONS) {
+				logger.warn(`onSetClientType received in unexpected state ${this.connectionState} — ignoring`)
+				return
+			}
+			logDevOnly(logger, 'onSetClientType — subscribing all functions')
+			this.connectionState = ConnectionState.READY
+			for (const fn of this.getModelConfig().functionTags) {
+				if (fn.tag === 'MPRO') continue
+				logDevOnly(logger, `Subscribing to ${fn.tag} (${fn.name})`)
+				this.sendHashRequest(fn.tag, fn.name)
+			}
+			this.onReady()
+			return
+		}
+
+		if (method === EEVT_SET_CLIENT_TYPE && rr === RR_ACKNOWLEDGER) {
+			logDebug(logger, '← EEVT SetClientType ACK — awaiting onSetClientType')
+			return
+		}
+
+		if (method === 'ChangeSelectedCH') {
+			if (rr === RR_INITIATOR) void this.sendRaw(buildEevtReply(packet))
+			const chinfo = parseChinfoArg(args)
+			if (chinfo !== null) {
+				const ch = this.decodeChinfo(chinfo)
+				logDebug(logger, `ChangeSelectedCH → ${ch.label} (0x${chinfo.toString(16).toUpperCase()})`)
+				this.selectedChannel = ch.label
+				this.selectedChannelId = ch.type !== 'unknown' ? `${ch.type}:${ch.number}` : ''
+				this.dataStore.set('EEVT', 'SelectedChannel', ch.label)
+				void this.checkFeedbacks('eevt.selected_channel')
+				if (rr === RR_INITIATOR) {
+					this.recordIfRecording(() => ({
+						actionId: 'eevt.select_channel',
+						options: { channel: this.selectedChannelId },
+						dedupeKey: 'EEVT:SelectedChannel',
+					}))
+				}
+			}
+			return
+		}
+
+		if (rr === RR_INITIATOR) {
+			logDevOnly(logger, `IN EEVT (other) method="${method}" args="${args}"`)
+			void this.sendRaw(buildEevtReply(packet))
+		} else {
+			if (!isMeterRequest || LOG_KEEPALIVE) {
+				logDebug(logger, `← EEVT (ack) method="${method}" args="${args}"`)
+			}
+		}
+	}
+
+	private onHandshakePacket(tag: string, flag: number, rr: number, packet: Buffer): void {
+		switch (flag) {
+			case FLAG_HASH_REPLY:
+				this.onHashReply(tag, packet)
+				break
+			case FLAG_COMPLETE_SIGNAL:
+				this.onCompleteSignal(tag, rr)
+				break
+			case FLAG_MMSXLIT_DUMP:
+				this.onMmsxlitReceived(tag, packet)
+				break
+			case FLAG_PARAMETER_CHANGE:
+				logDebug(logger, `← ${tag} 0x0111 parameter change during handshake (len=${packet.length})`)
+				this.queue.enqueueIncoming(packet)
+				this.processIncomingQueue()
+				break
+			default:
+				logger.warn(`${tag}: unexpected handshake packet flag=0x${flag.toString(16).padStart(4, '0')}`)
+		}
+	}
+
+	private sendHashRequest(tag: string, functionName: string): void {
+		const hashRequestProps = [encodeString(functionName), encodeUint8(0x80)]
+		if (this.getModelConfig().hashRequestExtraProps) {
+			hashRequestProps.push(encodeUint16(0x0000), encodeString(functionName))
+		}
+		const hashRequestPayload = buildRootList(FLAG_HASH_REQUEST, RR_INITIATOR, hashRequestProps)
+		logDebug(logger, `→ ${tag} 0x0101 hash request: ${functionName}`)
+		void this.sendRaw(buildPacket(tag, hashRequestPayload))
+
+		const cachedHash1 = this.hash1Cache.get(tag)
+		if (cachedHash1 !== null) {
+			logDebug(logger, `→ ${tag} 0x0110 proactive hash reply: ${functionName} hash1=${cachedHash1}`)
+			void this.sendRaw(buildHashReply(tag, functionName, cachedHash1))
+		} else {
+			logDebug(logger, `→ ${tag} hash1 not yet known for ${functionName} — awaiting mixer’s 0x0110 reply`)
+		}
+
+		const subscribeProps: Buffer[] = []
+		if (this.getModelConfig().hashRequestExtraProps) {
+			subscribeProps.push(encodeUint16(0x0000), encodeString(functionName))
+		}
+		const subscribePayload = buildRootList(FLAG_COMPLETE_SIGNAL, RR_INITIATOR, subscribeProps)
+		logDebug(logger, `→ ${tag} 0x0104 proactive subscribe request rr=0x01`)
+		void this.sendRaw(buildPacket(tag, subscribePayload))
+	}
+
+	private onHashReply(tag: string, packet: Buffer): void {
+		const props = decodePropsFromPacket(packet)
+		const functionName = props[1] !== undefined ? propToString(props[1]) : tag
+		if (props[2] !== undefined && props[2].data.length === 16) {
+			const hash1 = props[2].data.toString('hex')
+			const wasCached = this.hash1Cache.get(tag) !== null
+			this.hash1Cache.set(tag, hash1)
+			logDebug(
+				logger,
+				`← ${tag} 0x0110 mixer hash reply: ${functionName} hash1=${hash1}${wasCached ? '' : ' (newly learned, cached)'}`,
+			)
+
+			if (!wasCached) {
+				logDebug(logger, `→ ${tag} 0x0110 hash reply (reactive): ${functionName} hash1=${hash1}`)
+				void this.sendRaw(buildHashReply(tag, functionName, hash1))
+			}
+		} else {
+			logger.warn(`← ${tag} 0x0110 mixer hash reply: ${functionName} — missing/unexpected hash1 prop`)
+		}
+	}
+
+	private onCompleteSignal(tag: string, rr: number): void {
+		logDebug(logger, `← ${tag} 0x0104 complete rr=0x${rr.toString(16)}`)
+		if (rr === RR_INITIATOR) {
+			const ackPayload = buildRootList(FLAG_COMPLETE_SIGNAL, RR_ACKNOWLEDGER, [])
+			logDebug(logger, `→ ${tag} 0x0104 ack rr=0x10`)
+			void this.sendRaw(buildPacket(tag, ackPayload))
+			return
+		}
+
+		if (this.connectionState === ConnectionState.HANDSHAKE_PROPERTY && tag === 'MPRO') {
+			this.connectionState = ConnectionState.HANDSHAKE_FUNCTIONS
+			const config = this.getConfig() as ModuleConfig
+			const clientType = config.devMode && config.mixerClientType === 'StageMix' ? 'StageMix' : 'Editor'
+			const args = `TYPE:${clientType} SYNCDIR:2`
+			logDebug(logger, `Sending SetClientType with ${args}`)
+			void this.sendRaw(buildEevtRequest(EEVT_SET_CLIENT_TYPE, args))
+			return
+		}
+
+		if (this.connectionState === ConnectionState.READY) {
+			logDebug(logger, `${tag} subscription ACK`)
+		}
+	}
+
+	protected onMmsxlitReceived(tag: string, packet: Buffer): void {
+		void this.handleMmsxlit(tag, packet)
+	}
+
+	public getMmsxlitPacket(tag: string): Buffer | null {
+		return this.mmsxlitCache.getLatest(tag)
+	}
+
+	protected async handleMmsxlit(tag: string, packet: Buffer): Promise<void> {
+		this.resetKeepaliveTimer()
+		logDebug(logger, `${tag} MMSXLIT dump received (${packet.byteLength} bytes)`)
+		const hash1 = extractFunctionHash(packet)
+		try {
+			const incomingDir = join(getCacheDir(), 'incoming-mmsxlit')
+			mkdirSync(incomingDir, { recursive: true })
+			const incomingFile = join(incomingDir, `${tag}.json`)
+			writeFileSync(
+				incomingFile,
+				JSON.stringify(
+					{
+						tag,
+						receivedAt: new Date().toISOString(),
+						hash1,
+						byteLength: packet.byteLength,
+						packetHex: packet.toString('hex'),
+					},
+					null,
+					2,
+				),
+				'utf8',
+			)
+			logDebug(logger, `Saved incoming ${tag} MMSXLIT diagnostic blob to ${incomingFile}`)
+		} catch (err) {
+			logger.warn(`Failed to save incoming ${tag} MMSXLIT diagnostic blob: ${String(err)}`)
+		}
+		if (hash1 === null) {
+			logger.warn(
+				`${tag} MMSXLIT dump has no extractable Function Hash — not caching. ` +
+					`Dump (${packet.byteLength} bytes): ${formatAllProps(packet)}`,
+			)
+		}
+		const values = await parseMmsxlit(packet, tag, { getRootTree: (t: string) => this.schemaIndex.getRootTreeAsXml(t) })
+		logDevOnly(logger, `${tag} parsed ${values.length} values from MMSXLIT`)
+
+		// Do not allow an unparseable partial/delta dump to replace a known-good
+		// full schema snapshot. The existing data store is intentionally retained.
+		if (values.length === 0) {
+			logger.warn(
+				`${tag} MMSXLIT produced no values — retaining the previous schema/data and refusing to cache ` +
+					`the ${packet.byteLength}-byte dump${hash1 !== null ? ` (hash1=${hash1})` : ''}`,
+			)
+			return
+		}
+
+		if (hash1 !== null) {
+			this.mmsxlitCache.set(tag, hash1, packet)
+		}
+
+		const devMode = Boolean((this.getConfig() as Record<string, unknown>)['devMode'])
+
+		let count = 0
+		for (const { path, value } of values) {
+			this.dataStore.set(tag, path, value)
+			if (tag === CONSOLE_FIRMWARE_TAG && path === CONSOLE_FIRMWARE_PATH && typeof value === 'string') {
+				this.schemaIndex.updateFirmwareVersion(value)
+			}
+			if (devMode && typeof value === 'string') {
+				const lookup = this.schemaIndex.lookupParam(tag, path)
+				if (lookup && (lookup.def.metadata.paramKind ?? '') === 'choices') {
+					const choiceKey = `${tag}.${lookup.def.id}`
+					this.schemaIndex.updateChoices(choiceKey, value)
+				}
+			}
+			count++
+			if (count % 2000 === 0) {
+				await yieldToEventLoop()
+			}
+		}
+
+		// A large dump (notably on DM7) can yield while definitions are being built,
+		// caching fallback index labels before the channel names have been stored.
+		// Rebuild from the completed data set so dropdowns include those names.
+		this.choicesCache.clear()
+		this.scheduleRebuild()
+		this.setVariableValues(readVariablesFromStore(this.dataStore))
+		logDetail(logger, `DataStore now contains ${this.dataStore.size()} parameters`)
+	}
+
+	protected resetKeepaliveTimer(): void {
+		this.resetWatchdog(KEEPALIVE_TIMEOUT_MS, () => {
+			logger.error('Keepalive timeout — connection lost')
+			this.updateStatus(InstanceStatus.ConnectionFailure, 'Keepalive timeout')
+			this.notifyUnexpectedDisconnect()
+			void this.disconnect()
+		})
+	}
+
+	protected stopKeepaliveTimer(): void {
+		this.stopWatchdog()
+	}
+
+	protected startKeepaliveSend(): void {
+		this.startPeriodicSend(KEEPALIVE_SEND_INTERVAL_MS, () => {
+			void this.sendRaw(buildKeepalivePacket(), !LOG_KEEPALIVE)
+		})
+	}
+
+	protected stopKeepaliveSend(): void {
+		this.stopPeriodicSend()
+	}
+
+	private startUnicastMetering(): void {
+		this.stopUnicastMetering()
+		if (!this.getConfig().unicastMetering || this.getModelName() === 'DETECT') return
+
+		const sendRequest = () => {
+			if (LOG_KEEPALIVE) {
+				logDebug(logger, `→ EEVT RequestMeter: ${UNICAST_METER_ARGS}`)
+			}
+			void this.sendRaw(buildEevtRequest(EEVT_REQUEST_METER, UNICAST_METER_ARGS), !LOG_KEEPALIVE)
+		}
+		sendRequest()
+		this.unicastMeterTimer = setInterval(sendRequest, UNICAST_METER_RENEW_INTERVAL_MS)
+		logDetail(logger, 'Unicast metering enabled')
+	}
+
+	private stopUnicastMetering(): void {
+		if (this.unicastMeterTimer !== null) {
+			clearInterval(this.unicastMeterTimer)
+			this.unicastMeterTimer = null
+		}
+	}
+
+	protected trySendNext(): void {
+		if (!this.connected) return
+		let front = this.queue.peekOutgoing()
+		while (front !== null) {
+			void this.sendRaw(front)
+			this.queue.dropFront()
+			front = this.queue.peekOutgoing()
+		}
+	}
+
+	public getSelectedChannel(): string {
+		return this.selectedChannel
+	}
+
+	public getSelectedChannelId(): string {
+		return this.selectedChannelId
+	}
+
+	public sendEevt(method: string, args: string): void {
+		void this.sendRaw(buildEevtRequest(method, args))
+	}
+
+	public getStereoChoices(): readonly StereoChoice[] {
+		return this.getModelConfig().stereoChoices
+	}
+
+	protected async sendRaw(packet: Buffer, quiet = false): Promise<void> {
+		if (this.network === null) {
+			logger.error('sendRaw: no network — not connected')
+			return
+		}
+		if (!quiet) {
+			logDevOnly(logger, `→ SENT tag=${getPacketTag(packet)} len=${packet.byteLength}`)
+		}
+		this.network.sendRaw(packet)
+	}
+}
+
+class DMProbe<TConfig extends DmInstanceTypes> extends DM<TConfig> {
+	private resultResolver: ((productName: string | null) => void) | null = null
+
+	public getModelName(): string {
+		return 'DETECT'
+	}
+	protected getModelConfig(): ModelConfig {
+		return { functionTags: [], stereoChoices: [] }
+	}
+	protected createMeter(): null {
+		return null
+	}
+	public decodeChinfo(chinfo: number): DecodedChannel {
+		return { type: 'unknown', number: 0, label: `0x${chinfo.toString(16).toUpperCase().padStart(8, '0')}`, chinfo }
+	}
+	public buildChinfo(_type: ChinfoChannelType, _num: number, _stereoIndex?: 0 | 1 | 2 | 3): number | null {
+		return null
+	}
+
+	public async waitForProductName(): Promise<string | null> {
+		return new Promise((resolve) => {
+			this.resultResolver = resolve
+		})
+	}
+
+	protected override async handleMmsxlit(tag: string, packet: Buffer): Promise<void> {
+		if (tag !== 'MPRO') {
+			return
+		}
+		const productName = probeProductName(packet)
+		logDevOnly(logger, `DMProbe: ProductName="${productName ?? '(none)'}"`)
+		if (this.resultResolver) {
+			const resolve = this.resultResolver
+			this.resultResolver = null
+			resolve(productName)
+		}
+	}
+}
+
+export function migrateConfigCachesToFiles(
+	config: ModuleConfig,
+	saveConfig: (config: ModuleConfig) => void,
+): ModuleConfig {
+	const cacheDir = getCacheDir()
+	const configRecord = config as unknown as Record<string, string>
+	const updates: Record<string, string> = {}
+	let migratedAny = false
+
+	const oldHash1Json = configRecord.hash1Json ?? ''
+	if (oldHash1Json) {
+		for (const modelName of ['DM3', 'DM3S', 'DM7', 'DM7C']) {
+			const hash1File = join(cacheDir, `${modelName}-hash1.json`)
+			if (!existsSync(hash1File)) {
+				try {
+					writeFileSync(hash1File, oldHash1Json, 'utf-8')
+					logDetail(logger, `migrateConfigCachesToFiles: migrated hash1Json to ${hash1File}`)
+				} catch (err) {
+					logger.error(`migrateConfigCachesToFiles: failed to write ${hash1File}: ${String(err)}`)
+				}
+			}
+		}
+		updates.hash1Json = ''
+		migratedAny = true
+	}
+
+	for (const [key, value] of Object.entries(configRecord)) {
+		if (!key.startsWith('mmsxlitJson_') || !value) continue
+		const modelName = key.slice('mmsxlitJson_'.length)
+		const mmsxlitFile = join(cacheDir, `${modelName}-mmsxlit.json`)
+		if (!existsSync(mmsxlitFile)) {
+			try {
+				writeFileSync(mmsxlitFile, value, 'utf-8')
+				logDetail(logger, `migrateConfigCachesToFiles: migrated ${key} to ${mmsxlitFile}`)
+			} catch (err) {
+				logger.error(`migrateConfigCachesToFiles: failed to write ${mmsxlitFile}: ${String(err)}`)
+			}
+		}
+		updates[key] = ''
+		migratedAny = true
+	}
+
+	if (!migratedAny) {
+		return config
+	}
+
+	const newConfig = { ...config, ...updates }
+	saveConfig(newConfig)
+	logDetail(logger, 'migrateConfigCachesToFiles: config cleared of cached blobs — future init() calls will be fast')
+	return newConfig
+}
+
+export async function probeDmModel<TConfig extends DmInstanceTypes>(
+	instance: InstanceBase<TConfig>,
+	host: string,
+	port: number,
+	timeoutMs = 10000,
+): Promise<string | null> {
+	logDetail(logger, `probeDmModel: starting probe of ${host}:${port} (timeout=${timeoutMs}ms)`)
+	const prober = new DMProbe<TConfig>(instance, host, port)
+
+	let timeoutHandle: ReturnType<typeof setTimeout> | null = null
+	const timeout = new Promise<null>((resolve) => {
+		timeoutHandle = setTimeout(() => {
+			logger.warn(`probeDmModel: timed out after ${timeoutMs}ms waiting for ${host}:${port}`)
+			resolve(null)
+		}, timeoutMs)
+	})
+
+	try {
+		logger.debug(`probeDmModel: calling prober.connect()`)
+		void prober.connect()
+		const productName = await Promise.race([prober.waitForProductName(), timeout])
+		if (timeoutHandle !== null) clearTimeout(timeoutHandle)
+		logDetail(logger, `probeDmModel: resolved with productName="${productName ?? '(null)'}"`)
+		return productName
+	} finally {
+		logger.debug('probeDmModel: disconnecting prober')
+		await prober.disconnect()
+	}
+}

@@ -1,42 +1,279 @@
+import { createModuleLogger } from '@companion-module/base'
+import { logDetail } from './devMode.js'
+import type {
+	CompanionFeedbackDefinition,
+	CompanionFeedbackDefinitions,
+	CompanionOptionValues,
+} from '@companion-module/base'
 import type ModuleInstance from './main.js'
+import type { ParameterDef } from './parsing.js'
+import type { DataStore } from './dataStore.js'
+import {
+	scaleForDisplay,
+	makeParamLabel,
+	buildIndexedPath,
+	makeIndexDropdowns,
+	detectOptionLabelConfigs,
+	expandOptionSelections,
+	isMultiSelectableOption,
+	selectedIndices,
+	ALL_INDICES,
+	hasKnownAccessType,
+	hasReadAccess,
+	type ChannelChoicesCache,
+} from './schemaHelpers.js'
 
-export type FeedbacksSchema = {
-	sample_feedback: {
-		type: 'boolean'
-		options: {
-			num: number
-		}
-	}
+const logger = createModuleLogger('Feedbacks')
+
+export type FeedbacksSchema = Record<string, { type: 'boolean' | 'value' | 'advanced'; options: CompanionOptionValues }>
+
+type NestedValue<T> = T | NestedValue<T>[]
+
+function shapeValues<T>(values: T[], dimensions: number[]): NestedValue<T> {
+	if (dimensions.length === 0) return values[0]
+	if (dimensions.length === 1) return values.slice(0, dimensions[0])
+
+	const [size, ...remainingDimensions] = dimensions
+	const stride = remainingDimensions.reduce((product, dimension) => product * dimension, 1)
+	return Array.from({ length: size }, (_, index) =>
+		shapeValues(values.slice(index * stride, (index + 1) * stride), remainingDimensions),
+	)
 }
 
-export function UpdateFeedbacks(self: ModuleInstance): void {
-	self.setFeedbackDefinitions({
-		sample_feedback: {
-			name: 'Example Feedback',
-			type: 'boolean',
-			defaultStyle: {
-				bgcolor: 0xff0000,
-				color: 0x000000,
-			},
+function makeOptions(
+	param: ParameterDef,
+	dataStore: DataStore | null,
+	labelConfigs: ReturnType<typeof detectOptionLabelConfigs>,
+	choicesCache: ChannelChoicesCache,
+) {
+	return makeIndexDropdowns(param, dataStore, labelConfigs, choicesCache).map((dropdown) =>
+		dropdown.multiSelectable
+			? {
+					id: dropdown.id,
+					type: 'multidropdown' as const,
+					label: dropdown.label,
+					default: [1],
+					choices: [{ id: ALL_INDICES, label: 'All' }, ...dropdown.choices],
+					sortSelection: true,
+				}
+			: {
+					id: dropdown.id,
+					type: 'dropdown' as const,
+					label: dropdown.label,
+					default: 1,
+					choices: dropdown.choices,
+				},
+	)
+}
+
+const PEAK_HOLD_BLOCK_IDS = new Set<number>([
+	0x01, 0x09, 0x0a, 0x0c, 0x14, 0x15, 0x17, 0x1f, 0x20, 0x21, 0x27, 0x28, 0x29, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x38,
+	0x39,
+])
+
+function buildMeterFeedbacks(self: ModuleInstance, feedbacks: CompanionFeedbackDefinitions): void {
+	const mixer = self.getMixer()
+	if (!mixer) return
+	const schema = mixer.meter?.schema
+	if (!schema || schema.size === 0) {
+		logger.warn('no meter schema loaded — skipping meter feedbacks')
+		return
+	}
+
+	const channelTypes = [...new Set([...schema.values()].map((e) => e.channelType))]
+
+	for (const channelType of channelTypes) {
+		const entries = [...schema.values()].filter((e) => e.channelType === channelType)
+		const pickPoints = [...new Set(entries.map((e) => e.pickPoint))]
+		const feedbackId = `meter.${channelType}`
+
+		const findEntry = (opts: { pickPoint: string }) => entries.find((e) => e.pickPoint === opts.pickPoint) ?? null
+
+		const peakHoldPickPoints = entries.filter((e) => PEAK_HOLD_BLOCK_IDS.has(e.blockId)).map((e) => e.pickPoint)
+
+		const getRawType = (entry: (typeof entries)[number], opts: { peakHold: boolean }): number =>
+			entry.isGR ? 0x82 : opts.peakHold && PEAK_HOLD_BLOCK_IDS.has(entry.blockId) ? 0x81 : 0x80
+
+		const subscriptions = new Map<string, Set<string>>()
+
+		const feedback: CompanionFeedbackDefinition = {
+			name: `[Meter] ${channelType}`,
+			type: 'value',
 			options: [
 				{
-					id: 'num',
+					id: 'pickPoint',
+					type: 'dropdown',
+					label: 'Pick Point',
+					default: pickPoints[0] ?? '',
+					choices: pickPoints.map((p) => ({ id: p, label: p })),
+					disableAutoExpression: true,
+				},
+				{
+					id: 'channel',
 					type: 'number',
-					label: 'Test',
-					default: 5,
-					min: 0,
-					max: 10,
-					clampValues: true, // If value is outside the min/max, clamp it to the min/max instead of rejecting the input
+					label: 'Channel',
+					default: 1,
+					min: 1,
+					max: 40,
+				},
+				{
+					id: 'peakHold',
+					type: 'checkbox',
+					label: 'Peak Hold',
+					default: false,
+					isVisibleExpression: peakHoldPickPoints.map((p) => `$(options:pickPoint) == '${p}'`).join(' || ') || 'false',
 				},
 			],
-			callback: (feedback) => {
-				console.log('Hello world!', feedback.options.num)
-				if (feedback.options.num > 5) {
-					return true
-				} else {
-					return false
+			unsubscribe: (event: { id: string; options: CompanionOptionValues }) => {
+				const opts = event.options as { pickPoint: string; channel: number; peakHold: boolean }
+				const entry = findEntry(opts)
+				if (!entry) return
+				const rawType = getRawType(entry, opts)
+				const key = `${entry.blockId}:${rawType}:${opts.channel - 1}`
+				const instances = subscriptions.get(key)
+				if (!instances) return
+				instances.delete(event.id)
+				if (instances.size === 0) {
+					mixer.unsubscribeMeter(entry.blockId, opts.channel - 1, rawType)
+					subscriptions.delete(key)
 				}
 			},
+			callback: (event: { id: string; options: CompanionOptionValues }) => {
+				const opts = event.options as { pickPoint: string; channel: number; peakHold: boolean }
+				const entry = findEntry(opts)
+				if (!entry) return null
+				const rawType = getRawType(entry, opts)
+				const key = `${entry.blockId}:${rawType}:${opts.channel - 1}`
+				let instances = subscriptions.get(key)
+				if (!instances) {
+					instances = new Set()
+					subscriptions.set(key, instances)
+				}
+				if (!instances.has(event.id)) {
+					instances.add(event.id)
+					if (instances.size === 1) {
+						mixer.subscribeMeter(entry.blockId, opts.channel - 1, rawType, feedbackId)
+					}
+				}
+				const dBFS = mixer.getMeterValue(entry.blockId, opts.channel - 1, rawType)
+				if (dBFS === null) return null
+				const scaling = entry.scaling ?? 100
+				return dBFS / (scaling / 100)
+			},
+		}
+		feedbacks[feedbackId] = feedback
+	}
+
+	logDetail(logger, `registered ${channelTypes.length} meter feedbacks`)
+}
+
+export function BuildFeedbackDefinitions(self: ModuleInstance): CompanionFeedbackDefinitions {
+	const model = self.config.model as 'DM3' | 'DM7'
+	if (!model) {
+		logger.warn('no model in config, skipping')
+		return {}
+	}
+
+	logDetail(logger, `building feedbacks for ${model}`)
+
+	const schema = self.getMixer()?.schema
+	if (!schema) {
+		logger.warn('no schema available — skipping (will rebuild after mixer connects)')
+		return {}
+	}
+
+	const params = schema.getAllParameters()
+	logDetail(logger, `${params.length} parameters found`)
+
+	const dataStore = self.getMixer()?.dataStore ?? null
+	const labelConfigs = detectOptionLabelConfigs(params)
+	const choicesCache: ChannelChoicesCache = self.getMixer()?.choicesCache ?? new Map()
+	const feedbacks: CompanionFeedbackDefinitions = {}
+
+	for (const param of params) {
+		if (!hasKnownAccessType(param.metadata.accessType) || !hasReadAccess(param.metadata.accessType)) {
+			continue
+		}
+
+		const feedbackId = `${param.tag}.${param.id}`
+		const scaling = param.metadata.scaling ?? 1
+		const m = param.metadata
+		const hasMultiSelectableAxis = param.options.some((option) => isMultiSelectableOption(option, labelConfigs))
+		const multiSelectableAxes = param.options.filter((option) => isMultiSelectableOption(option, labelConfigs))
+		const isBoolean = param.type !== 'string' && m.minimum === 0 && m.maximum === 1
+
+		const feedback: CompanionFeedbackDefinition = {
+			name: makeParamLabel(param.tag, param.id),
+			type: 'value',
+			options: makeOptions(param, dataStore, labelConfigs, choicesCache),
+			callback: (event) => {
+				const mixer = self.getMixer()
+				const opts = event.options as Record<string, unknown>
+				const selections = expandOptionSelections(param.options, opts)
+				const fallback = param.type === 'string' ? '' : scaleForDisplay(m.default, scaling)
+				const values = selections.map((selection) => {
+					if (!mixer) return fallback
+					const path = buildIndexedPath(param.id, param.options, selection)
+					const stored = mixer.dataStore.get(param.tag, path)
+					if (!stored) return fallback
+
+					const raw = stored.value
+					if (typeof raw === 'string') return raw
+					if (typeof raw === 'boolean') return raw ? 1 : 0
+					if ((m.paramKind ?? 'number') === 'chinfo') {
+						const ch = mixer.decodeChinfo(raw)
+						return ch.type !== 'unknown' ? `${ch.type}:${ch.number}` : raw
+					}
+					return scaleForDisplay(raw, scaling)
+				})
+				if (!hasMultiSelectableAxis) return values[0] ?? fallback
+				const usesAll = multiSelectableAxes.some((axis) => {
+					const selected = opts[axis.name]
+					return Array.isArray(selected) && selected.includes(ALL_INDICES)
+				})
+				if (isBoolean && usesAll && multiSelectableAxes.length === 1) {
+					const axis = multiSelectableAxes[0]
+					const enabled = selections
+						.filter((_selection, index) => Number(values[index]) === 1)
+						.map((selection) => selection[axis.name])
+					return enabled.length === 1 ? enabled[0] : enabled
+				}
+
+				if (values.length === 1) return isBoolean ? Number(values[0]) === 1 : values[0]
+				const dimensions = multiSelectableAxes.map((axis) => selectedIndices(axis, opts[axis.name]).length)
+				if (isBoolean)
+					return shapeValues(
+						values.map((value) => Number(value) === 1),
+						dimensions,
+					)
+				return shapeValues(values, dimensions)
+			},
+		}
+		feedbacks[feedbackId] = feedback
+	}
+
+	feedbacks['eevt.selected_channel'] = {
+		name: 'Selected Channel',
+		type: 'value',
+		description: 'Returns the currently selected channel label (e.g. CH 1, MIX 3, ST A L)',
+		options: [],
+		callback: (_feedback) => {
+			return self.getMixer()?.getSelectedChannel() ?? ''
 		},
-	})
+	}
+
+	feedbacks['useTiming'] = {
+		name: 'useTiming State',
+		type: 'boolean',
+		description: 'True when useTiming is enabled (Action Recorder preserves timing between moves)',
+		options: [],
+		defaultStyle: { bgcolor: 0xff0000, color: 0xffffff },
+		callback: (_feedback) => {
+			return self.getMixer()?.recWait ?? false
+		},
+	}
+
+	buildMeterFeedbacks(self, feedbacks)
+	logDetail(logger, `built ${Object.keys(feedbacks).length} feedback definitions`)
+	return feedbacks
 }

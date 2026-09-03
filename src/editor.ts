@@ -1,0 +1,480 @@
+import * as net from 'node:net'
+import { InstanceStatus, createModuleLogger } from '@companion-module/base'
+import { logDetail } from './devMode.js'
+import {
+	TCP_PORT,
+	HEADER_LENGTH,
+	RR_INITIATOR,
+	RR_ACKNOWLEDGER,
+	FLAG_HASH_REQUEST,
+	FLAG_HASH_REPLY,
+	FLAG_COMPLETE_SIGNAL,
+	FLAG_PARAMETER_CHANGE,
+	FLAG_EEVT_CALL,
+	FLAG_LIBRARY_REQUEST,
+	FLAG_LIBRARY_ANNOUNCE,
+	EEVT_KEEPALIVE,
+	EEVT_SET_CLIENT_TYPE,
+	LOG_KEEPALIVE,
+} from './protocol.js'
+import {
+	buildPacket,
+	buildRootList,
+	buildEevtRequest,
+	buildEevtReply,
+	buildKeepalivePacket,
+	getPacketTag,
+	encodeUint8,
+	encodeUint16,
+	encodeUint32,
+	encodeString,
+	encodeByteArray,
+} from './packet.js'
+import {
+	decodePropsFromPacket,
+	propToString,
+	extractKey,
+	extractValue,
+	formatAllProps,
+	extractFunctionHash,
+} from './parsing.js'
+import { DM, type DmInstanceTypes, ConnectionState } from './DM.js'
+import type { InstanceBase } from '@companion-module/base'
+
+const logger = createModuleLogger('EditorServer')
+
+const EDITOR_RECV_TIMEOUT_MS = 10000
+
+export type EditorInstanceTypes = DmInstanceTypes
+
+export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<TConfig> {
+	private tcpServer: net.Server | null = null
+	private editorSocket: net.Socket | null = null
+	private receiveBuffer: Buffer = Buffer.alloc(0)
+
+	constructor(instance: InstanceBase<TConfig>, host: string, port: number) {
+		super(instance, host, port)
+	}
+
+	protected override rebuildDefinitions(): void {
+		logger.debug('rebuildDefinitions: rebuilding actions/feedbacks (EditorServer mode)')
+		const actionDefinitions = this.buildActionDefinitions()
+		this.setAvailableActionIds(actionDefinitions)
+		this.instance.setActionDefinitions(actionDefinitions)
+		this.instance.setFeedbackDefinitions(this.buildFeedbackDefinitions())
+		this.definitionsReady = true
+		this.processIncomingQueue()
+	}
+
+	public override async connect(): Promise<void> {
+		logDetail(logger, `Starting (${this.getModelName()})`)
+
+		if (this.getMmsxlitPacket('MPRO') === null) {
+			logger.error('No MMSXLIT cache — connect to a real mixer first')
+			this.updateStatus(InstanceStatus.BadConfig, 'Connect to a real mixer first to cache handshake data')
+			return
+		}
+		this.updateStatus(InstanceStatus.Connecting, 'Waiting for Editor connection…')
+		this.startTcpServer()
+	}
+
+	public override async disconnect(): Promise<void> {
+		logDetail(logger, 'Shutting down')
+		this.stopEditorTimers()
+		this.editorSocket?.destroy()
+		this.editorSocket = null
+
+		await new Promise<void>((resolve) => {
+			if (!this.tcpServer) {
+				resolve()
+				return
+			}
+			this.tcpServer.close(() => resolve())
+			this.tcpServer = null
+		})
+
+		this.receiveBuffer = Buffer.alloc(0)
+		this.dataStore.clear()
+		this.connected = false
+		this.connectionState = ConnectionState.DISCONNECTED
+		this.updateStatus(InstanceStatus.Disconnected)
+	}
+
+	protected override async openConnection(): Promise<void> {
+		/* handled by connect() */
+	}
+	protected override async closeConnection(): Promise<void> {
+		/* handled by disconnect() */
+	}
+
+	protected override async sendRaw(packet: Buffer, quiet = false): Promise<void> {
+		if (this.editorSocket === null) {
+			logger.warn('sendRaw: no Editor connected')
+			return
+		}
+		if (!quiet) {
+			logDetail(logger, `→ SENT tag=${getPacketTag(packet)} len=${packet.byteLength}`)
+		}
+		this.editorSocket.write(packet)
+
+		if (packet.length >= HEADER_LENGTH + 9) {
+			const flag = packet.readUInt16BE(13)
+			if (flag === FLAG_PARAMETER_CHANGE) {
+				try {
+					const tag = getPacketTag(packet)
+					const key = extractKey(packet)
+					const value = extractValue(packet)
+					const meta = this.schemaIndex.lookup(tag, key.collectionIndices, key.arrayIndices, 'sendRaw')
+					if (meta !== null) {
+						const path = `${key.functionName}.${meta.path}`
+						this.dataStore.set(tag, path, value)
+						const lookup = this.schemaIndex.lookupParam(tag, `${key.functionName}.${meta.path}`)
+						if (lookup) {
+							const feedbackId = `${tag}.${lookup.def.id}` as Extract<keyof TConfig['feedbacks'], string>
+							void this.checkFeedbacks(feedbackId)
+						} else {
+							this.checkAllFeedbacks()
+						}
+					}
+				} catch (err) {
+					logger.warn(`sendRaw: failed to pre-write dataStore: ${String(err)}`)
+				}
+			}
+		}
+	}
+
+	protected override resetKeepaliveTimer(): void {
+		/* no-op — managed by resetKeepaliveRecvTimer */
+	}
+	protected override stopKeepaliveTimer(): void {
+		/* no-op */
+	}
+
+	protected override onPacketReceived(packet: Buffer): void {
+		if (this.connectionState === ConnectionState.READY) {
+			if (packet.length >= HEADER_LENGTH + 9) {
+				const flag = packet.readUInt16BE(13)
+				const tag = getPacketTag(packet)
+				if (tag === 'EEVT' && flag === FLAG_EEVT_CALL) {
+					this.onEditorEevt(packet)
+					return
+				}
+				if (flag === FLAG_HASH_REQUEST) {
+					this.onEditorHashRequest(tag, packet)
+					return
+				}
+				if (flag === FLAG_PARAMETER_CHANGE) {
+					this.queue.enqueueIncoming(packet)
+					this.processIncomingQueue()
+					return
+				}
+				if (flag === FLAG_LIBRARY_REQUEST) {
+					this.onLibraryRequest(tag)
+					return
+				}
+				logger.debug(
+					`Editor post-READY packet not specially handled — logging only, not passed to mixer-mode ` +
+						`handling: tag=${tag} flag=0x${flag.toString(16).padStart(4, '0')} ` +
+						`len=${packet.length}: ${formatAllProps(packet)}`,
+				)
+				return
+			}
+			logger.warn(`Editor post-READY packet too short to inspect (${packet.length} bytes) — ignoring`)
+			return
+		}
+
+		if (packet.length < HEADER_LENGTH + 9) return
+
+		const tag = getPacketTag(packet)
+		const flag = packet.readUInt16BE(13)
+		const rr = packet[15] ?? 0
+
+		logger.debug(
+			`Editor → ${tag} flag=0x${flag.toString(16).padStart(4, '0')} rr=0x${rr.toString(16)} len=${packet.length}`,
+		)
+
+		if (tag === 'EEVT' && flag === FLAG_EEVT_CALL) {
+			this.onEditorEevt(packet)
+			return
+		}
+
+		switch (flag) {
+			case FLAG_HASH_REQUEST:
+				this.onEditorHashRequest(tag, packet)
+				break
+			case FLAG_HASH_REPLY:
+				this.onEditorHashReply(tag, packet)
+				break
+			case FLAG_COMPLETE_SIGNAL:
+				/* no-op during handshake */ break
+			case FLAG_PARAMETER_CHANGE:
+				this.queue.enqueueIncoming(packet)
+				this.processIncomingQueue()
+				break
+			default:
+				logger.debug(`Unhandled handshake flag=0x${flag.toString(16)} tag=${tag}`)
+		}
+	}
+
+	private onEditorEevt(packet: Buffer): void {
+		const props = decodePropsFromPacket(packet)
+		const method = props[2] !== undefined ? propToString(props[2]) : ''
+		const rr = packet[15] ?? 0
+
+		if (method === EEVT_KEEPALIVE) {
+			if (LOG_KEEPALIVE) {
+				logger.debug(`Editor EEVT KeepAlive: ${formatAllProps(packet)}`)
+			}
+			if (rr === RR_INITIATOR) void this.sendRaw(buildEevtReply(packet), !LOG_KEEPALIVE)
+			return
+		}
+
+		logger.debug(`Editor EEVT method="${method}": ${formatAllProps(packet)}`)
+
+		if (method === EEVT_SET_CLIENT_TYPE && rr === RR_INITIATOR) {
+			logDetail(logger, 'SetClientType from Editor — completing handshake')
+			void this.sendRaw(buildEevtReply(packet))
+			void this.sendRaw(this.buildMproClientTypePacket('Editor'))
+			void this.sendRaw(this.buildMproSyncDirPacket(1))
+			void this.sendRaw(buildKeepalivePacket(), !LOG_KEEPALIVE)
+			void this.sendRaw(buildEevtRequest('onSetClientType', ''))
+			void this.sendRaw(
+				buildEevtRequest(
+					'NotifySyncStatus',
+					'SCN0INI:0 SCN0REQ:0 SCN1INI:0 SCN1REQ:0 LIB0INI:0 LIB0REQ:0 LIB1INI:0 LIB1REQ:0 LIB2INI:0 LIB2REQ:0',
+				),
+			)
+			this.connectionState = ConnectionState.READY
+			this.connected = true
+			this.startKeepaliveSend()
+			this.onReady()
+			return
+		}
+
+		logger.debug(`Unhandled EEVT method="${method}" rr=0x${rr.toString(16)}`)
+	}
+
+	private static readonly LIBRARY_NAMES: Readonly<Record<string, string>> = {
+		DS_A: 'SceneUA',
+		DS_B: 'SceneUB',
+		DL_U: 'LibraryU',
+	}
+
+	private onLibraryRequest(tag: string): void {
+		const name = EditorServer.LIBRARY_NAMES[tag]
+		if (name === undefined) {
+			logger.debug(`LibraryRequest from Editor for unrecognized tag ${tag} — no known announce to send`)
+			return
+		}
+		logger.debug(`LibraryRequest from Editor for ${tag} — replying with LibraryAnnounce (${name})`)
+		void this.sendRaw(
+			buildPacket(
+				tag,
+				buildRootList(FLAG_LIBRARY_ANNOUNCE, RR_INITIATOR, [encodeUint32(0), encodeUint32(0xf0), encodeString(name)]),
+			),
+		)
+	}
+
+	private onEditorHashRequest(tag: string, packet: Buffer): void {
+		const props = decodePropsFromPacket(packet)
+		const functionName = props[0] !== undefined ? propToString(props[0]) : tag
+		logger.debug(`HashRequest from Editor for ${tag} (${functionName}): ${formatAllProps(packet)}`)
+
+		const fn = this.getModelConfig().functionTags.find((f) => f.tag === tag)
+		const name = fn?.name ?? functionName
+		const mmsxlit = this.getMmsxlitPacket(tag)
+		if (mmsxlit === null) {
+			logger.warn(`No cached MMSXLIT blob for ${tag} — cannot respond to subscription`)
+			return
+		}
+		const hash1 = extractFunctionHash(mmsxlit)
+		if (hash1 === null) {
+			logger.warn(
+				`Cached MMSXLIT blob for ${tag} has no extractable Function Hash — cannot respond to subscription. ` +
+					`Blob (${mmsxlit.byteLength} bytes): ${formatAllProps(mmsxlit)}`,
+			)
+			return
+		}
+		this.respondToSubscription(tag, name, hash1)
+	}
+
+	private onEditorHashReply(tag: string, packet: Buffer): void {
+		const props = decodePropsFromPacket(packet)
+		const functionName = props[1] !== undefined ? propToString(props[1]) : tag
+		const editorHash1 = props[2]?.data ?? Buffer.alloc(16)
+		const editorPcHash = props[3]?.data ?? Buffer.alloc(16)
+
+		logger.debug(`HashReply from Editor for ${tag} — completing subscription: ${formatAllProps(packet)}`)
+
+		void this.sendRaw(
+			buildPacket(
+				tag,
+				buildRootList(FLAG_HASH_REPLY, RR_INITIATOR, [
+					encodeUint8(0x00),
+					encodeString(functionName),
+					encodeByteArray(editorHash1),
+					encodeByteArray(editorPcHash),
+				]),
+			),
+		)
+		void this.sendRaw(buildPacket(tag, buildRootList(FLAG_COMPLETE_SIGNAL, RR_INITIATOR, [])))
+		const mmsxlit = this.getMmsxlitPacket(tag)
+		if (mmsxlit) {
+			void this.sendRaw(mmsxlit)
+			void this.handleMmsxlit(tag, mmsxlit)
+		}
+		void this.sendRaw(buildPacket(tag, buildRootList(FLAG_COMPLETE_SIGNAL, RR_ACKNOWLEDGER, [])))
+	}
+
+	private respondToSubscription(tag: string, name: string, hash1: string): void {
+		logger.debug(`Responding to ${tag} subscription`)
+		void this.sendRaw(
+			buildPacket(
+				tag,
+				buildRootList(FLAG_HASH_REPLY, RR_INITIATOR, [
+					encodeUint8(0x00),
+					encodeString(name),
+					encodeByteArray(Buffer.from(hash1, 'hex')),
+					encodeByteArray(Buffer.alloc(16)),
+				]),
+			),
+		)
+		void this.sendRaw(buildPacket(tag, buildRootList(FLAG_COMPLETE_SIGNAL, RR_INITIATOR, [])))
+		const mmsxlit = this.getMmsxlitPacket(tag)
+		if (mmsxlit) {
+			void this.sendRaw(mmsxlit)
+			void this.handleMmsxlit(tag, mmsxlit)
+		}
+		void this.sendRaw(buildPacket(tag, buildRootList(FLAG_COMPLETE_SIGNAL, RR_ACKNOWLEDGER, [])))
+	}
+
+	private buildMproClientTypePacket(value: string): Buffer {
+		const colBuf = Buffer.allocUnsafe(5 + 3 * 4)
+		colBuf[0] = 0x14
+		colBuf.writeUInt32BE(3, 1)
+		colBuf.writeUInt32BE(0, 5)
+		colBuf.writeUInt32BE(2, 9)
+		colBuf.writeUInt32BE(0, 13)
+		const arrBuf = Buffer.allocUnsafe(5 + 3 * 4)
+		arrBuf[0] = 0x14
+		arrBuf.writeUInt32BE(3, 1)
+		arrBuf.writeUInt32BE(0, 5)
+		arrBuf.writeUInt32BE(0, 9)
+		arrBuf.writeUInt32BE(0, 13)
+		return buildPacket(
+			'MPRO',
+			buildRootList(FLAG_PARAMETER_CHANGE, RR_INITIATOR, [
+				encodeUint8(0x00),
+				encodeString('Property'),
+				encodeString('Property'),
+				encodeUint16(3),
+				colBuf,
+				arrBuf,
+				encodeUint32(0xa1),
+				encodeString(value),
+			]),
+		)
+	}
+
+	private buildMproSyncDirPacket(value: number): Buffer {
+		const colBuf = Buffer.allocUnsafe(5 + 3 * 4)
+		colBuf[0] = 0x14
+		colBuf.writeUInt32BE(3, 1)
+		colBuf.writeUInt32BE(0, 5)
+		colBuf.writeUInt32BE(2, 9)
+		colBuf.writeUInt32BE(1, 13)
+		const arrBuf = Buffer.allocUnsafe(5 + 3 * 4)
+		arrBuf[0] = 0x14
+		arrBuf.writeUInt32BE(3, 1)
+		arrBuf.writeUInt32BE(0, 5)
+		arrBuf.writeUInt32BE(0, 9)
+		arrBuf.writeUInt32BE(0, 13)
+		return buildPacket(
+			'MPRO',
+			buildRootList(FLAG_PARAMETER_CHANGE, RR_INITIATOR, [
+				encodeUint8(0x00),
+				encodeString('Property'),
+				encodeString('Property'),
+				encodeUint16(3),
+				colBuf,
+				arrBuf,
+				encodeUint32(0xa1),
+				encodeUint32(value),
+			]),
+		)
+	}
+
+	private startTcpServer(): void {
+		this.tcpServer = net.createServer((socket) => {
+			if (this.editorSocket !== null) {
+				logger.warn(`Second connection rejected from ${socket.remoteAddress ?? '?'}`)
+				socket.destroy()
+				return
+			}
+
+			logDetail(logger, `Editor connected from ${socket.remoteAddress ?? '?'}`)
+			this.editorSocket = socket
+			this.receiveBuffer = Buffer.alloc(0)
+			this.connectionState = ConnectionState.HANDSHAKE_PROPERTY
+
+			socket.on('data', (data: Buffer) => {
+				this.resetKeepaliveRecvTimer()
+				this.receiveBuffer = Buffer.concat([this.receiveBuffer, data])
+				this.drainReceiveBuffer()
+			})
+
+			socket.on('close', () => {
+				logger.warn('Editor disconnected')
+				this.onEditorDisconnected()
+			})
+
+			socket.on('error', (err) => {
+				logger.error(`Socket error: ${err.message}`)
+				this.onEditorDisconnected()
+			})
+
+			this.resetKeepaliveRecvTimer()
+		})
+
+		this.tcpServer.on('error', (err) => {
+			logger.error(`TCP server error: ${err.message}`)
+			this.updateStatus(InstanceStatus.ConnectionFailure, err.message)
+		})
+
+		this.tcpServer.listen(TCP_PORT, () => {
+			logDetail(logger, `TCP server listening on port ${TCP_PORT}`)
+		})
+	}
+
+	private onEditorDisconnected(): void {
+		this.editorSocket = null
+		this.connected = false
+		this.connectionState = ConnectionState.DISCONNECTED
+		this.stopEditorTimers()
+		this.dataStore.clear()
+		this.updateStatus(InstanceStatus.Connecting, 'Waiting for Editor connection…')
+	}
+
+	private drainReceiveBuffer(): void {
+		while (this.receiveBuffer.length >= HEADER_LENGTH) {
+			const payloadLen = this.receiveBuffer.readUInt32BE(4)
+			const totalLen = HEADER_LENGTH + payloadLen
+			if (this.receiveBuffer.length < totalLen) break
+			const packet = this.receiveBuffer.slice(0, totalLen)
+			this.receiveBuffer = this.receiveBuffer.slice(totalLen)
+			this.onPacketReceived(packet)
+		}
+	}
+
+	private resetKeepaliveRecvTimer(): void {
+		this.resetWatchdog(EDITOR_RECV_TIMEOUT_MS, () => {
+			logger.warn('No data from Editor — timed out')
+			this.editorSocket?.destroy()
+		})
+	}
+
+	private stopEditorTimers(): void {
+		this.stopKeepaliveSend()
+		this.stopWatchdog()
+	}
+}

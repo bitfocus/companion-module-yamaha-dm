@@ -1,0 +1,201 @@
+import {
+	HEADER_LENGTH,
+	ROOT_LIST_MARKER,
+	RR_ACKNOWLEDGER,
+	RR_INITIATOR,
+	WIRE_UINT8,
+	WIRE_INT8,
+	WIRE_UINT16,
+	WIRE_INT16,
+	WIRE_UINT32,
+	WIRE_INT32,
+	WIRE_STRING,
+	FLAG_EEVT_CALL,
+	FLAG_PARAMETER_CHANGE,
+	EEVT_KEEPALIVE,
+} from './protocol.js'
+
+export function buildPacket(tag: string, payload: Buffer): Buffer {
+	const header = Buffer.alloc(HEADER_LENGTH)
+	Buffer.from(tag.slice(0, 4).padEnd(4, '\0'), 'ascii').copy(header, 0)
+	header.writeUInt32BE(payload.length, 4)
+	return Buffer.concat([header, payload])
+}
+
+export function buildRootList(flag: number, rr: number, props: Buffer[]): Buffer {
+	const propsBuffer = Buffer.concat(props)
+	const payloadLength = 4 + propsBuffer.length
+	const buf = Buffer.allocUnsafe(5 + payloadLength)
+	buf[0] = ROOT_LIST_MARKER
+	buf.writeUInt32BE(payloadLength, 1)
+	buf.writeUInt16BE(flag, 5)
+	buf[7] = rr
+	buf[8] = props.length
+	propsBuffer.copy(buf, 9)
+	return buf
+}
+
+export function encodeUint8(val: number): Buffer {
+	const buf = Buffer.allocUnsafe(6)
+	buf[0] = WIRE_UINT8
+	buf.writeUInt32BE(1, 1)
+	buf[5] = val & 0xff
+	return buf
+}
+
+export function encodeInt8(val: number): Buffer {
+	const buf = Buffer.allocUnsafe(6)
+	buf[0] = WIRE_INT8
+	buf.writeUInt32BE(1, 1)
+	buf.writeInt8(val, 5)
+	return buf
+}
+
+export function encodeUint16(val: number): Buffer {
+	const buf = Buffer.allocUnsafe(7)
+	buf[0] = WIRE_UINT16
+	buf.writeUInt32BE(1, 1)
+	buf.writeUInt16BE(val & 0xffff, 5)
+	return buf
+}
+
+export function encodeInt16(val: number): Buffer {
+	const buf = Buffer.allocUnsafe(7)
+	buf[0] = WIRE_INT16
+	buf.writeUInt32BE(1, 1)
+	buf.writeInt16BE(val, 5)
+	return buf
+}
+
+export function encodeUint32(val: number): Buffer {
+	const buf = Buffer.allocUnsafe(9)
+	buf[0] = WIRE_UINT32
+	buf.writeUInt32BE(1, 1)
+	buf.writeUInt32BE(val >>> 0, 5)
+	return buf
+}
+
+export function encodeInt32(val: number): Buffer {
+	const buf = Buffer.allocUnsafe(9)
+	buf[0] = WIRE_INT32
+	buf.writeUInt32BE(1, 1)
+	buf.writeInt32BE(val, 5)
+	return buf
+}
+
+export function encodeString(str: string): Buffer {
+	const strBytes = Buffer.from(str, 'ascii')
+	const itemCount = strBytes.length + 1
+	const buf = Buffer.allocUnsafe(5 + itemCount)
+	buf[0] = WIRE_STRING
+	buf.writeUInt32BE(itemCount, 1)
+	strBytes.copy(buf, 5)
+	buf[5 + strBytes.length] = 0x00
+	return buf
+}
+
+export function encodeByteArray(data: Buffer): Buffer {
+	const buf = Buffer.allocUnsafe(5 + data.length)
+	buf[0] = WIRE_UINT8
+	buf.writeUInt32BE(data.length, 1)
+	data.copy(buf, 5)
+	return buf
+}
+
+export function buildEevtRequest(method: string, args: string): Buffer {
+	return buildPacket(
+		'EEVT',
+		buildRootList(FLAG_EEVT_CALL, RR_INITIATOR, [
+			encodeUint32(0),
+			encodeUint32(0),
+			encodeString(method),
+			encodeString(args),
+		]),
+	)
+}
+
+export function buildEevtReply(incoming: Buffer): Buffer {
+	const reply = Buffer.from(incoming)
+	reply[15] = RR_ACKNOWLEDGER
+	return reply
+}
+
+export function buildKeepalivePacket(): Buffer {
+	return buildEevtRequest(EEVT_KEEPALIVE, '')
+}
+
+export function getPacketTag(packet: Buffer): string {
+	return packet.subarray(0, 4).toString('ascii').replace(/\0/g, '')
+}
+
+export function buildParameterChangePacket(
+	tag: string,
+	functionName: string,
+	collectionIndices: number[],
+	arrayIndices: number[],
+	value: number | string,
+	wireType: number,
+	magic = 0xa1,
+): Buffer {
+	const depth = collectionIndices.length
+
+	const colBuf = Buffer.allocUnsafe(5 + depth * 4)
+	colBuf[0] = WIRE_UINT32
+	colBuf.writeUInt32BE(depth, 1)
+	for (let i = 0; i < depth; i++) colBuf.writeUInt32BE(collectionIndices[i], 5 + i * 4)
+
+	const arrBuf = Buffer.allocUnsafe(5 + depth * 4)
+	arrBuf[0] = WIRE_UINT32
+	arrBuf.writeUInt32BE(depth, 1)
+	for (let i = 0; i < depth; i++) arrBuf.writeUInt32BE(arrayIndices[i], 5 + i * 4)
+
+	let valueBuf: Buffer
+	if (typeof value === 'string') {
+		valueBuf = encodeString(value)
+	} else {
+		switch (wireType) {
+			case WIRE_UINT8:
+				valueBuf = encodeUint8(value)
+				break
+			case WIRE_INT8:
+				valueBuf = encodeInt8(value)
+				break
+			case WIRE_UINT16:
+				valueBuf = encodeUint16(value)
+				break
+			case WIRE_INT16:
+				valueBuf = encodeInt16(value)
+				break
+			case WIRE_INT32:
+				valueBuf = encodeInt32(value)
+				break
+			default:
+				valueBuf = encodeUint32(value)
+				break
+		}
+	}
+
+	return buildPacket(
+		tag,
+		buildRootList(FLAG_PARAMETER_CHANGE, RR_INITIATOR, [
+			encodeUint8(0),
+			encodeString(functionName),
+			encodeString(functionName),
+			encodeUint16(depth),
+			colBuf,
+			arrBuf,
+			encodeUint32(magic),
+			valueBuf,
+		]),
+	)
+}
+
+export function clearTimer(ref: NodeJS.Timeout | null): null {
+	if (ref !== null) clearTimeout(ref)
+	return null
+}
+
+export function clearInterval_(ref: NodeJS.Timeout | null): null {
+	if (ref !== null) clearInterval(ref)
+	return null
+}

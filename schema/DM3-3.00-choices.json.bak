@@ -1,0 +1,314 @@
+{
+  "MBKU.Backup.Product.ProductName": [
+    "TF1"
+  ],
+  "MCSS.ConsoleStatus.GUI.View_FxSelectType.PluginName": [
+    "EarlyRef",
+    "RevHDHall",
+    "RevHDRoom",
+    "RevHDPlate",
+    "R3Hall",
+    "R3Room",
+    "R3Plate",
+    "GateReverb",
+    "MonoDelay",
+    "StereoDelay",
+    "DelayLCR",
+    "Echo",
+    "PingPongDelay",
+    "Chorus",
+    "Flange",
+    "Symphonic",
+    "Phaser",
+    "DualPitch"
+  ],
+  "MFX.FX.FX.Param.PluginName": [
+    "MonoDelay",
+    "EarlyRef",
+    "RevHDHall",
+    "RevHDRoom",
+    "RevHDPlate",
+    "R3Hall",
+    "R3Room",
+    "R3Plate",
+    "GateReverb",
+    "StereoDelay",
+    "DelayLCR",
+    "Echo",
+    "PingPongDelay",
+    "Chorus",
+    "Flange",
+    "Symphonic",
+    "Phaser",
+    "DualPitch"
+  ],
+  "MMIX.Mixing.InputChannel.Label.Category": [
+    "Vocal",
+    "----"
+  ],
+  "MMIX.Mixing.InputChannel.Label.Color": [
+    "Blue",
+    "Pink"
+  ],
+  "MMIX.Mixing.InputChannel.Label.Icon": [
+    "DynamicMic"
+  ],
+  "MMIX.Mixing.InputChannel.PEQ.Bank.Type": [
+    "BOLD"
+  ],
+  "MMIX.Mixing.InputChannel.PEQ.Bank.OneKnob.Mode": [
+    "Intensity",
+    "Vocal"
+  ],
+  "MMIX.Mixing.InputChannel.Gate.Bank.Type": [
+    "GATE"
+  ],
+  "MMIX.Mixing.InputChannel.Gate.KeyIn.SourceSelect": [
+    "SELF POST EQ",
+    "SELF PRE EQ"
+  ],
+  "MMIX.Mixing.InputChannel.Comp.Bank.Type": [
+    "COMP"
+  ],
+  "MMIX.Mixing.InputChannel.Comp.Bank.Compressor.Knee": [
+    "SOFT-2"
+  ],
+  "MMIX.Mixing.InputChannel.Comp.KeyIn.SourceSelect": [
+    "SELF POST EQ",
+    "SELF PRE EQ"
+  ],
+  "MMIX.Mixing.InputChannel.Library.LastRecallPreset.Title": [
+    "- - - - - - - -",
+    "test",
+    "test1",
+    "testes",
+    "twerk"
+  ],
+  "MMIX.Mixing.StInChannel.Label.Category": [
+    "Others"
+  ],
+  "MMIX.Mixing.StInChannel.Label.Color": [
+    "Blue"
+  ],
+  "MMIX.Mixing.StInChannel.Label.Icon": [
+    "Blank",
+    "Media3"
+  ],
+  "MMIX.Mixing.StInChannel.PEQ.Bank.Type": [
+    "BOLD"
+  ],
+  "MMIX.Mixing.StInChannel.PEQ.Bank.OneKnob.Mode": [
+    "Intensity"
+  ],
+  "MMIX.Mixing.StInChannel.Gate.Bank.Type": [
+    "GATE"
+  ],
+  "MMIX.Mixing.StInChannel.Gate.KeyIn.SourceSelect": [
+    "SELF POST EQ"
+  ],
+  "MMIX.Mixing.StInChannel.Comp.Bank.Type": [
+    "COMP"
+  ],
+  "MMIX.Mixing.StInChannel.Comp.Bank.Compressor.Knee": [
+    "SOFT-2"
+  ],
+  "MMIX.Mixing.StInChannel.Comp.KeyIn.SourceSelect": [
+    "SELF POST EQ"
+  ],
+  "MMIX.Mixing.StInChannel.Library.LastRecallPreset.Title": [
+    "- - - - - - - -"
+  ],
+  "MMIX.Mixing.FxRtnChannel.Label.Category": [
+    "FX RTN"
+  ],
+  "MMIX.Mixing.FxRtnChannel.Label.Color": [
+    "Blue"
+  ],
+  "MMIX.Mixing.FxRtnChannel.Label.Icon": [
+    "Effect"
+  ],
+  "MMIX.Mixing.FxRtnChannel.PEQ.Bank.Type": [
+    "BOLD"
+  ],
+  "MMIX.Mixing.FxRtnChannel.PEQ.Bank.OneKnob.Mode": [
+    "Intensity"
+  ],
+  "MMIX.Mixing.FxRtnChannel.Gate.Bank.Type": [
+    "GATE"
+  ],
+  "MMIX.Mixing.FxRtnChannel.Gate.KeyIn.SourceSelect": [
+    "SELF POST EQ"
+  ],
+  "MMIX.Mixing.FxRtnChannel.Comp.Bank.Type": [
+    "COMP"
+  ],
+  "MMIX.Mixing.FxRtnChannel.Comp.Bank.Compressor.Knee": [
+    "SOFT-2"
+  ],
+  "MMIX.Mixing.FxRtnChannel.Comp.KeyIn.SourceSelect": [
+    "SELF POST EQ"
+  ],
+  "MMIX.Mixing.FxRtnChannel.Library.LastRecallPreset.Title": [
+    "- - - - - - - -"
+  ],
+  "MMIX.Mixing.Mix.BusType": [
+    "VARI"
+  ],
+  "MMIX.Mixing.Mix.Label.Category": [
+    "Output"
+  ],
+  "MMIX.Mixing.Mix.Label.Color": [
+    "Orange"
+  ],
+  "MMIX.Mixing.Mix.Label.Icon": [
+    "Wedge"
+  ],
+  "MMIX.Mixing.Mix.PEQ.Bank.Type": [
+    "BOLD"
+  ],
+  "MMIX.Mixing.Mix.PEQ.Bank.OneKnob.Mode": [
+    "Loudness"
+  ],
+  "MMIX.Mixing.Mix.Comp.Bank.Type": [
+    "COMP"
+  ],
+  "MMIX.Mixing.Mix.Comp.Bank.Compressor.Knee": [
+    "HARD"
+  ],
+  "MMIX.Mixing.Mix.Comp.KeyIn.SourceSelect": [
+    "SELF POST EQ"
+  ],
+  "MMIX.Mixing.Mix.Library.LastRecallPreset.Title": [
+    "- - - - - - - -"
+  ],
+  "MMIX.Mixing.Matrix.Label.Category": [
+    "Output"
+  ],
+  "MMIX.Mixing.Matrix.Label.Color": [
+    "Orange"
+  ],
+  "MMIX.Mixing.Matrix.Label.Icon": [
+    "Blank"
+  ],
+  "MMIX.Mixing.Matrix.PEQ.Bank.Type": [
+    "BOLD"
+  ],
+  "MMIX.Mixing.Matrix.PEQ.Bank.OneKnob.Mode": [
+    "Loudness"
+  ],
+  "MMIX.Mixing.Matrix.Comp.Bank.Type": [
+    "COMP"
+  ],
+  "MMIX.Mixing.Matrix.Comp.Bank.Compressor.Knee": [
+    "HARD"
+  ],
+  "MMIX.Mixing.Matrix.Comp.KeyIn.SourceSelect": [
+    "SELF POST EQ"
+  ],
+  "MMIX.Mixing.Matrix.Library.LastRecallPreset.Title": [
+    "- - - - - - - -"
+  ],
+  "MMIX.Mixing.FxBus.Label.Category": [
+    "FX"
+  ],
+  "MMIX.Mixing.FxBus.Label.Color": [
+    "Orange"
+  ],
+  "MMIX.Mixing.FxBus.Label.Icon": [
+    "Effect"
+  ],
+  "MMIX.Mixing.FxBus.Library.LastRecallPreset.Title": [
+    "- - - - - - - -"
+  ],
+  "MMIX.Mixing.Stereo.Label.Category": [
+    "Output"
+  ],
+  "MMIX.Mixing.Stereo.Label.Color": [
+    "Red"
+  ],
+  "MMIX.Mixing.Stereo.Label.Icon": [
+    "Speaker"
+  ],
+  "MMIX.Mixing.Stereo.PEQ.Bank.Type": [
+    "BOLD"
+  ],
+  "MMIX.Mixing.Stereo.PEQ.Bank.OneKnob.Mode": [
+    "Loudness"
+  ],
+  "MMIX.Mixing.Stereo.Comp.Bank.Type": [
+    "COMP"
+  ],
+  "MMIX.Mixing.Stereo.Comp.Bank.Compressor.Knee": [
+    "HARD"
+  ],
+  "MMIX.Mixing.Stereo.Comp.KeyIn.SourceSelect": [
+    "SELF POST EQ"
+  ],
+  "MMIX.Mixing.Stereo.Library.LastRecallPreset.Title": [
+    "- - - - - - - -"
+  ],
+  "MPST.PresetInfo.Info.ProductName": [
+    "DM3"
+  ],
+  "MPST.PresetInfo.Info.ChType": [
+    "CH"
+  ],
+  "MPST.PresetInfo.Info.Color": [
+    "Blue"
+  ],
+  "MPRJ.ProjectInfo.Info.ProductName": [
+    "DM3"
+  ],
+  "MSCN.SceneInfo.Info.ProductName": [
+    "DM3"
+  ],
+  "MSCN.SceneInfo.Focus.DataFormat": [
+    "TF"
+  ],
+  "MSEC.Security.UserAccount.DataFormat": [
+    "DM3"
+  ],
+  "MSEC.Security.UserAccount.DM3.Account.UserName": [
+    "Administrator",
+    "Guest"
+  ],
+  "MSEC.Security.UserAccount.DM3.Account.UserType": [
+    "Administrator",
+    "Guest"
+  ],
+  "MSUP.Setup.Oscillator.Mode": [
+    "PINK",
+    "BURST",
+    "SINE 1CH"
+  ],
+  "MSUP.Setup.MIDI.Port.Tx": [
+    "USB"
+  ],
+  "MSUP.Setup.MIDI.Port.Rx": [
+    "USB"
+  ],
+  "MSUP.Setup.RecallSafe.DataFormat": [
+    "TF"
+  ],
+  "MSTA.StaticSetup.Preference.Help.Language": [
+    "English"
+  ],
+  "MSTA.StaticSetup.DateTime.CityName": [
+    "Tokyo",
+    "Mountain Time (US & Canada)"
+  ],
+  "MSTA.StaticSetup.Network.DeviceName": [
+    "Yamaha DM3"
+  ],
+  "MSTA.StaticSetup.Dante.Config.SoundNetworkMode": [
+    "Daisy Chain"
+  ],
+  "MSTS.Status.Dante.Config.SoundNetworkMode": [
+    "Daisy Chain",
+    "aisy Chain"
+  ],
+  "MSUP.Setup.WordClock.Source": [
+    "INT96000",
+    "DANTE48000"
+  ]
+}
