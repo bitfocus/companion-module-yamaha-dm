@@ -1,8 +1,5 @@
 import type { SomeCompanionConfigField } from '@companion-module/base'
-import { existsSync, readFileSync } from 'fs'
-import { join } from 'path'
-import { MODEL_VARIANTS, deriveModelFromRawModel } from './models.js'
-import { getCacheDir } from './schemaLoader.js'
+import { deriveModelFromRawModel, MODEL_VARIANTS } from './models.js'
 
 export type ModuleConfig = {
 	connectionMode: 'mixer' | 'editor'
@@ -15,9 +12,14 @@ export type ModuleConfig = {
 	mmsxlitJson_DM3S: string
 	mmsxlitJson_DM7: string
 	mmsxlitJson_DM7C: string
+	mmsxlitJson_TF1: string
+	mmsxlitJson_TF3: string
+	mmsxlitJson_TF5: string
+	mmsxlitJson_TFRack: string
+	mmsxlitJson_TF: string
 	devMode: boolean
 	unicastMetering: boolean
-	mixerClientType: 'Editor' | 'StageMix'
+	mixerClientType: 'Editor' | 'StageMix' | 'Console'
 	[key: string]: boolean | string
 }
 
@@ -44,16 +46,6 @@ export function deriveModel(config: ModuleConfig): string {
 	return deriveModelFromRawModel(parsed.rawModel)?.id ?? ''
 }
 
-function hasMmsxlitCache(json: string | undefined): boolean {
-	if (!json) return false
-	try {
-		const parsed: unknown = JSON.parse(json)
-		return typeof parsed === 'object' && parsed !== null && Object.keys(parsed).length > 0
-	} catch {
-		return false
-	}
-}
-
 export function GetConfigFields(
 	config?: ModuleConfig,
 	discovered: DiscoveredDevice[] = [],
@@ -75,20 +67,6 @@ export function GetConfigFields(
 	}
 
 	const defaultDevice = discovered[0] ? `${discovered[0].ip}|${discovered[0].rawModel}` : 'manual'
-
-	const selectedModel = config?.model ?? 'DM3'
-	const mmsxlitFile = join(getCacheDir(), `${selectedModel}-mmsxlit.json`)
-	let cachedJson: string | undefined
-	try {
-		cachedJson = existsSync(mmsxlitFile) ? readFileSync(mmsxlitFile, 'utf-8') : undefined
-	} catch {
-		cachedJson = undefined
-	}
-	const hasCache = hasMmsxlitCache(cachedJson)
-
-	const editorNoteValue = hasCache
-		? `✅ ${selectedModel} handshake data cached — Editor mode is ready. Use IP 127.0.0.1 in Editor if running on same computer as Companion.`
-		: `⚠️ No ${selectedModel} handshake data cached. Connect to a real ${selectedModel} mixer first, then switch back to Editor mode.`
 
 	const scanningNote =
 		discovered.length === 0
@@ -139,7 +117,7 @@ export function GetConfigFields(
 			type: 'dropdown',
 			id: 'model',
 			label: 'Console Type',
-			choices: MODEL_VARIANTS.map((v) => ({ id: v.id, label: v.label })),
+			choices: MODEL_VARIANTS.map(({ id, label }) => ({ id, label })),
 			default: 'DM3',
 			disableAutoExpression: true,
 			isVisibleExpression: `$(options:connectionMode) == 'editor'`,
@@ -149,7 +127,8 @@ export function GetConfigFields(
 			type: 'static-text',
 			id: 'editorNote',
 			label: '',
-			value: editorNoteValue,
+			value:
+				'Editor mode is ready.<br/>In the Editor, select "Direct IP" and enter 127.0.0.1 if running on the same computer as Companion.',
 			isVisibleExpression: `$(options:connectionMode) == 'editor'`,
 			width: 12,
 		},
@@ -175,6 +154,7 @@ export function GetConfigFields(
 			choices: [
 				{ id: 'Editor', label: 'Editor' },
 				{ id: 'StageMix', label: 'StageMix' },
+				{ id: 'Console', label: 'Console' },
 			],
 			default: 'Editor',
 			disableAutoExpression: true,
