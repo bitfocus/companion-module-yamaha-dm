@@ -24,7 +24,7 @@ const GAUGE_STOPS_LEVEL = [
 	{ value: -6, color: 0xff0000, gradient: false },
 ]
 
-type StripConfig = {
+export type StripConfig = {
 	presetId: string
 	name: string
 	faderParamId: string
@@ -36,7 +36,7 @@ type StripConfig = {
 	stereo: boolean
 }
 
-const STRIP_CONFIGS: StripConfig[] = [
+export const DEFAULT_STRIP_CONFIGS: readonly StripConfig[] = [
 	{
 		presetId: 'strip_input',
 		name: 'Input Channel Strip',
@@ -104,6 +104,11 @@ const STRIP_CONFIGS: StripConfig[] = [
 		stereo: true,
 	},
 ]
+
+export type PresetModelConfig = {
+	tapTempo: { actionId: string; options: Record<string, number>; isBpm: boolean } | null
+	stripConfigs: readonly StripConfig[]
+}
 
 type GaugeGeometry = { x: number; width: number }
 
@@ -325,6 +330,118 @@ function stripPreset(cfg: StripConfig): CompanionLayeredButtonPresetDefinition<M
 	}
 }
 
+function tapTempoPreset(
+	actionId: string,
+	actionOptions: Record<string, number>,
+	feedbackId: string,
+	feedbackOptions: Record<string, number>,
+	isBpm: boolean,
+): CompanionLayeredButtonPresetDefinition<ModuleSchema> {
+	return {
+		type: 'layered',
+		name: 'Tap Tempo',
+		keywords: ['tap', 'tempo', 'bpm', 'interval'],
+		elements: [
+			{
+				id: 'tap-background',
+				name: 'Background',
+				type: 'box',
+				x: 0,
+				y: 0,
+				width: 100,
+				height: 100,
+				color: { isExpression: true, value: 'blink($(local:tap)) ? "rgb(255,0,0)" : 0' },
+			},
+			{
+				id: 'tap-interval',
+				name: 'Interval',
+				type: 'text',
+				x: 0,
+				y: 50,
+				width: 100,
+				height: 50,
+				valign: 'center',
+				text: { isExpression: false, value: '$(local:tap)ms' },
+			},
+			{
+				id: 'tap-label',
+				name: 'Label',
+				type: 'text',
+				x: 0,
+				y: 0,
+				width: 100,
+				height: 50,
+				valign: 'center',
+				text: { isExpression: false, value: 'TAP' },
+			},
+		],
+		canvas: {},
+		steps: [
+			{
+				down: [
+					{
+						actionId,
+						options: {
+							...actionOptions,
+							value: {
+								isExpression: true,
+								value: isBpm ? 'toFixed(60000 / $(local:diff),0)' : '$(local:diff)',
+							},
+							relative: false,
+							relative_value: 0,
+							fade_time: 1000,
+						},
+					},
+					{
+						actionId: 'internal:localVariableSet',
+						options: {
+							name: 'diff',
+							value: {
+								isExpression: true,
+								value: 'let dt = unixNow() - $(local:time)\ndt < 2400 ? dt : $(local:diff)',
+							},
+						},
+					},
+					...(isBpm
+						? [
+								{
+									actionId: 'internal:localVariableSet',
+									options: {
+										name: 'tap',
+										value: { isExpression: true, value: '$(local:diff)' },
+									},
+								},
+							]
+						: []),
+					{
+						actionId: 'internal:localVariableSet',
+						options: {
+							name: 'time',
+							value: { isExpression: true, value: 'unixNow()' },
+						},
+					},
+				],
+				up: [],
+			},
+		],
+		feedbacks: [],
+		localVariables: [
+			...(isBpm
+				? [{ variableType: 'simple' as const, variableName: 'tap', startupValue: 500 }]
+				: [
+						{
+							variableType: 'feedback' as const,
+							variableName: 'tap',
+							feedbackId,
+							options: feedbackOptions,
+						},
+					]),
+			{ variableType: 'simple', variableName: 'diff', startupValue: 500 },
+			{ variableType: 'simple', variableName: 'time', startupValue: 0 },
+		],
+	}
+}
+
 export function UpdatePresets(self: ModuleInstance): void {
 	const mixer = self.getMixer()
 	if (!mixer) {
@@ -336,9 +453,36 @@ export function UpdatePresets(self: ModuleInstance): void {
 	const params = mixer.schema.getAllParameters()
 	const presets: CompanionPresetDefinitions<ModuleSchema> = {}
 	const groups: CompanionPresetGroup<ModuleSchema>[] = []
+	const utilityGroups: CompanionPresetGroup<ModuleSchema>[] = []
 	const registered: string[] = []
 
-	for (const cfg of STRIP_CONFIGS) {
+	const modelPresetConfig = mixer.getPresetConfig()
+	const tapTempo = modelPresetConfig.tapTempo
+	if (
+		tapTempo &&
+		params.some(
+			(param) =>
+				param.tag === tapTempo.actionId.split('.')[0] &&
+				param.id === tapTempo.actionId.slice(tapTempo.actionId.indexOf('.') + 1),
+		)
+	) {
+		presets.tap_tempo = tapTempoPreset(
+			tapTempo.actionId,
+			tapTempo.options,
+			tapTempo.actionId,
+			tapTempo.options,
+			tapTempo.isBpm,
+		)
+		utilityGroups.push({
+			id: 'section-utilities',
+			type: 'simple',
+			name: 'Tap Tempo',
+			presets: ['tap_tempo'],
+		})
+		registered.push(tapTempo.actionId)
+	}
+
+	for (const cfg of modelPresetConfig.stripConfigs) {
 		const faderParam = params.find((p) => p.tag === 'MMIX' && p.id === cfg.faderParamId)
 		if (!faderParam) {
 			logDetail(
@@ -376,15 +520,24 @@ export function UpdatePresets(self: ModuleInstance): void {
 	}
 
 	const modelName = mixer.getModelName()
-	const structure: CompanionPresetSection<ModuleSchema>[] = [
-		{
+	const structure: CompanionPresetSection<ModuleSchema>[] = []
+	if (groups.length > 0) {
+		structure.push({
 			id: `section-${modelName}-strips`,
 			name: 'Channel Strips',
 			description: 'Layered meter + fader strips. Set the channel on each linked preset.',
 			definitions: groups,
-		},
-	]
+		})
+	}
+	if (utilityGroups.length > 0) {
+		structure.push({
+			id: `section-${modelName}-utilities`,
+			name: 'Utilities',
+			description: 'Various functions. May need to be copied rather than linked.',
+			definitions: utilityGroups,
+		})
+	}
 
-	logDetail(logger, `UpdatePresets: registered ${registered.length} channel strip presets (${registered.join(', ')})`)
+	logDetail(logger, `UpdatePresets: registered ${registered.length} presets (${registered.join(', ')})`)
 	self.setPresetDefinitions(structure, presets)
 }
