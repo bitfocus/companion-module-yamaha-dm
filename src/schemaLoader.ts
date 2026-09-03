@@ -250,8 +250,7 @@ export function getCacheDir(): string {
 }
 
 export function seedMmsxlitCache(modelName: string): void {
-	const defaultModel =
-		modelName === 'DM3S' ? 'DM3' : modelName === 'DM7C' ? 'DM7' : modelName.startsWith('TF') ? 'TF' : modelName
+	const defaultModel = schemaModelName(modelName)
 	const cacheFile = join(getCacheDir(), `${modelName}-mmsxlit.json`)
 	if (existsSync(cacheFile)) {
 		logDevOnly(logger, `seedMmsxlitCache: cache already present for ${modelName} — not seeding`)
