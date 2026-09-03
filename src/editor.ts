@@ -12,8 +12,8 @@ import {
 	FLAG_PARAMETER_CHANGE,
 	FLAG_EEVT_CALL,
 	FLAG_LIBRARY_REQUEST,
+	FLAG_MMSXLIT_DUMP,
 	FLAG_LIBRARY_ANNOUNCE,
-	EEVT_KEEPALIVE,
 	EEVT_SET_CLIENT_TYPE,
 	LOG_KEEPALIVE,
 } from './protocol.js'
@@ -45,9 +45,21 @@ const logger = createModuleLogger('EditorServer')
 
 const EDITOR_RECV_TIMEOUT_MS = 10000
 
+function clearCachedEditorClientType(packet: Buffer): Buffer {
+	const sanitized = Buffer.from(packet)
+	const value = Buffer.from('Editor', 'ascii')
+	let offset = sanitized.indexOf(value)
+	while (offset !== -1) {
+		sanitized.fill(0, offset, offset + value.length)
+		offset = sanitized.indexOf(value, offset + value.length)
+	}
+	return sanitized
+}
+
 export type EditorInstanceTypes = DmInstanceTypes
 
 export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<TConfig> {
+	private editorSyncDirection = 1
 	private tcpServer: net.Server | null = null
 	private editorSocket: net.Socket | null = null
 	private receiveBuffer: Buffer = Buffer.alloc(0)
@@ -56,23 +68,26 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		super(instance, host, port)
 	}
 
-	protected override rebuildDefinitions(): void {
-		logger.debug('rebuildDefinitions: rebuilding actions/feedbacks (EditorServer mode)')
-		const actionDefinitions = this.buildActionDefinitions()
-		this.setAvailableActionIds(actionDefinitions)
-		this.instance.setActionDefinitions(actionDefinitions)
-		this.instance.setFeedbackDefinitions(this.buildFeedbackDefinitions())
-		this.definitionsReady = true
-		this.processIncomingQueue()
-	}
-
 	public override async connect(): Promise<void> {
 		logDetail(logger, `Starting (${this.getModelName()})`)
+
+		if (!(await this.schemaIndex.loadLatestSchema())) {
+			const available = this.schemaIndex.getAvailableFirmwareVersions()
+			const message =
+				`No module schema is available for ${this.getModelName()} in Editor mode. ` +
+				`Available firmware versions: ${available.length > 0 ? available.join(', ') : '(none)'}`
+			logger.error(message)
+			this.updateStatus(InstanceStatus.ConnectionFailure, message)
+			return
+		}
 
 		if (this.getMmsxlitPacket('MPRO') === null) {
 			logger.error('No MMSXLIT cache — connect to a real mixer first')
 			this.updateStatus(InstanceStatus.BadConfig, 'Connect to a real mixer first to cache handshake data')
 			return
+		}
+		for (const fn of this.getModelConfig().functionTags) {
+			if (this.getMmsxlitPacket(fn.tag) !== null) this.markMmsxlitAvailable(fn.tag)
 		}
 		this.updateStatus(InstanceStatus.Connecting, 'Waiting for Editor connection…')
 		this.startTcpServer()
@@ -100,13 +115,11 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		this.updateStatus(InstanceStatus.Disconnected)
 	}
 
-	protected override async openConnection(): Promise<void> {
-		/* handled by connect() */
+	protected override async openConnection(): Promise<void> {}
+	protected override async closeConnection(): Promise<void> {}
+	protected override requiresExactFirmwareSchema(): boolean {
+		return false
 	}
-	protected override async closeConnection(): Promise<void> {
-		/* handled by disconnect() */
-	}
-
 	protected override async sendRaw(packet: Buffer, quiet = false): Promise<void> {
 		if (this.editorSocket === null) {
 			logger.warn('sendRaw: no Editor connected')
@@ -143,39 +156,27 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		}
 	}
 
-	protected override resetKeepaliveTimer(): void {
-		/* no-op — managed by resetKeepaliveRecvTimer */
-	}
-	protected override stopKeepaliveTimer(): void {
-		/* no-op */
-	}
+	protected override resetKeepaliveTimer(): void {}
+	protected override stopKeepaliveTimer(): void {}
 
 	protected override onPacketReceived(packet: Buffer): void {
 		if (this.connectionState === ConnectionState.READY) {
 			if (packet.length >= HEADER_LENGTH + 9) {
-				const flag = packet.readUInt16BE(13)
-				const tag = getPacketTag(packet)
-				if (tag === 'EEVT' && flag === FLAG_EEVT_CALL) {
-					this.onEditorEevt(packet)
-					return
-				}
+				const { flag, tag } = this.readPacketHeader(packet)
+				if (this.handleCommonReadyPacket(packet)) return
 				if (flag === FLAG_HASH_REQUEST) {
 					this.onEditorHashRequest(tag, packet)
-					return
-				}
-				if (flag === FLAG_PARAMETER_CHANGE) {
-					this.queue.enqueueIncoming(packet)
-					this.processIncomingQueue()
 					return
 				}
 				if (flag === FLAG_LIBRARY_REQUEST) {
 					this.onLibraryRequest(tag)
 					return
 				}
+				const packetSummary = flag === FLAG_MMSXLIT_DUMP ? '' : `: ${formatAllProps(packet)}`
 				logger.debug(
 					`Editor post-READY packet not specially handled — logging only, not passed to mixer-mode ` +
 						`handling: tag=${tag} flag=0x${flag.toString(16).padStart(4, '0')} ` +
-						`len=${packet.length}: ${formatAllProps(packet)}`,
+						`len=${packet.length}${packetSummary}`,
 				)
 				return
 			}
@@ -185,9 +186,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 
 		if (packet.length < HEADER_LENGTH + 9) return
 
-		const tag = getPacketTag(packet)
-		const flag = packet.readUInt16BE(13)
-		const rr = packet[15] ?? 0
+		const { tag, flag, rr } = this.readPacketHeader(packet)
 
 		logger.debug(
 			`Editor → ${tag} flag=0x${flag.toString(16).padStart(4, '0')} rr=0x${rr.toString(16)} len=${packet.length}`,
@@ -206,7 +205,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 				this.onEditorHashReply(tag, packet)
 				break
 			case FLAG_COMPLETE_SIGNAL:
-				/* no-op during handshake */ break
+				break
 			case FLAG_PARAMETER_CHANGE:
 				this.queue.enqueueIncoming(packet)
 				this.processIncomingQueue()
@@ -219,23 +218,18 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 	private onEditorEevt(packet: Buffer): void {
 		const props = decodePropsFromPacket(packet)
 		const method = props[2] !== undefined ? propToString(props[2]) : ''
+		const args = props[3] !== undefined ? propToString(props[3]) : ''
 		const rr = packet[15] ?? 0
-
-		if (method === EEVT_KEEPALIVE) {
-			if (LOG_KEEPALIVE) {
-				logger.debug(`Editor EEVT KeepAlive: ${formatAllProps(packet)}`)
-			}
-			if (rr === RR_INITIATOR) void this.sendRaw(buildEevtReply(packet), !LOG_KEEPALIVE)
-			return
-		}
 
 		logger.debug(`Editor EEVT method="${method}": ${formatAllProps(packet)}`)
 
 		if (method === EEVT_SET_CLIENT_TYPE && rr === RR_INITIATOR) {
 			logDetail(logger, 'SetClientType from Editor — completing handshake')
+			const syncMatch = args.match(/(?:^|\s)SYNCDIR:(\d+)(?:\s|$)/)
+			if (syncMatch) this.editorSyncDirection = parseInt(syncMatch[1], 10)
 			void this.sendRaw(buildEevtReply(packet))
 			void this.sendRaw(this.buildMproClientTypePacket('Editor'))
-			void this.sendRaw(this.buildMproSyncDirPacket(1))
+			void this.sendRaw(this.buildMproSyncDirPacket(this.editorSyncDirection === 1 ? 2 : 1))
 			void this.sendRaw(buildKeepalivePacket(), !LOG_KEEPALIVE)
 			void this.sendRaw(buildEevtRequest('onSetClientType', ''))
 			void this.sendRaw(
@@ -248,10 +242,12 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 			this.connected = true
 			this.startKeepaliveSend()
 			this.onReady()
+			this.scheduleRebuild()
 			return
 		}
 
-		logger.debug(`Unhandled EEVT method="${method}" rr=0x${rr.toString(16)}`)
+		// All non-handshake EEVTs use the shared DM implementation.
+		super.onEevt(packet)
 	}
 
 	private static readonly LIBRARY_NAMES: Readonly<Record<string, string>> = {
@@ -320,8 +316,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		void this.sendRaw(buildPacket(tag, buildRootList(FLAG_COMPLETE_SIGNAL, RR_INITIATOR, [])))
 		const mmsxlit = this.getMmsxlitPacket(tag)
 		if (mmsxlit) {
-			void this.sendRaw(mmsxlit)
-			void this.handleMmsxlit(tag, mmsxlit)
+			void this.sendRaw(tag === 'MPRO' ? clearCachedEditorClientType(mmsxlit) : mmsxlit)
 		}
 		void this.sendRaw(buildPacket(tag, buildRootList(FLAG_COMPLETE_SIGNAL, RR_ACKNOWLEDGER, [])))
 	}
@@ -342,8 +337,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		void this.sendRaw(buildPacket(tag, buildRootList(FLAG_COMPLETE_SIGNAL, RR_INITIATOR, [])))
 		const mmsxlit = this.getMmsxlitPacket(tag)
 		if (mmsxlit) {
-			void this.sendRaw(mmsxlit)
-			void this.handleMmsxlit(tag, mmsxlit)
+			void this.sendRaw(tag === 'MPRO' ? clearCachedEditorClientType(mmsxlit) : mmsxlit)
 		}
 		void this.sendRaw(buildPacket(tag, buildRootList(FLAG_COMPLETE_SIGNAL, RR_ACKNOWLEDGER, [])))
 	}

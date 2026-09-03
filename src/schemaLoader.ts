@@ -3,7 +3,7 @@ import { join } from 'path'
 import { homedir } from 'os'
 import { createModuleLogger } from '@companion-module/base'
 import { logDevOnly } from './devMode.js'
-import type { ParameterDef, ParameterMetadata, ParameterOption } from './parsing.js'
+import { yieldToEventLoop, type ParameterDef, type ParameterMetadata, type ParameterOption } from './parsing.js'
 import { getSchemaFallbackId } from './models.js'
 import { optionPathInfo } from './schemaHelpers.js'
 
@@ -14,6 +14,56 @@ export type SchemaTreeNode =
 	| { type: 'parameter'; name: string; paramType: string; arraysize: number }
 
 const logger = createModuleLogger('SchemaLoader')
+
+// Some Yamaha MMSXLIT responses have been observed with the first character
+// missing for these choice parameters. Keep this scoped: values such as "CR"
+// are valid choices even though they are also suffixes of values like "LCR".
+const TRUNCATED_CHOICE_KEYS = new Set([
+	'MMIX.Mixing.InputChannel.Signal.StereoInputType',
+	'MSUP.Setup.Cue.Out.Mode',
+	'MSUP.Setup.Oscillator.Mode',
+	'MSUP.Setup.PY.Dante.WordClock.Fs',
+	'MSUP.Setup.PY64-MD.Redundancy.Input.Priority',
+	'MSUP.Setup.PY64-MD.InputPort.SRC.Clock',
+	'MSUP.Setup.PY64-MD.OutputPort.SRC.Clock',
+	'MSUP.Setup.PY-MIDI-GPI.Gpi.InputPort.Assign',
+	'MSUP.Setup.PY-MIDI-GPI.Gpi.OutputPort.Assign',
+	'MSUP.Setup.Gpi.InputPort.Assign',
+	'MSUP.Setup.Gpi.OutputPort.Assign',
+	'MSUP.Setup.MIDI.Port.Tx',
+	'MSUP.Setup.MIDI.Port.Rx',
+	'MSUP.Setup.PanNominalMode.Mono',
+	'MSUP.Setup.DanteNetwork.Config.SoundNetworkMode',
+	'MSUP.Setup.MixingMode.Mode',
+	'MSUP.Setup.SurroundMonitor.Source.Select',
+	'MSUP.Setup.SurroundMonitor.DownMix.Mode',
+	'MSUP.Setup.WordClock.Source',
+	'MSUP.Setup.NetworkConfig.Dante.Mode',
+	'MSUP.Setup.DM7Control.Panner.Target',
+	'MSUP.Setup.DM7Control.Scene.DecIncBehavior',
+	'MSUP.Setup.DM7Control.JogWheel.Target',
+	'MSUP.Setup.LoudnessMeter.Units',
+	'MSUP.Setup.LoudnessMeter.Scale',
+	'MSUP.Setup.LoudnessMeter.GUI.Format',
+	'MSUP.Setup.MainMeter.Target',
+	'MSTS.Status.Dante.Config.SoundNetworkMode',
+	'MSTA.StaticSetup.Dante.Config.SoundNetworkMode',
+])
+
+function removeTruncatedChoices(choiceKey: string, values: string[]): void {
+	if (!TRUNCATED_CHOICE_KEYS.has(choiceKey)) return
+	for (let i = values.length - 1; i >= 0; i--) {
+		const value = values[i]
+		if (
+			values.some(
+				(candidate, candidateIndex) =>
+					candidateIndex !== i && candidate.length === value.length + 1 && candidate.endsWith(value),
+			)
+		) {
+			values.splice(i, 1)
+		}
+	}
+}
 
 export type SchemaRow = {
 	actionId: string
@@ -39,8 +89,8 @@ export type SchemaRow = {
 	default: number | null
 	step: number | null
 	colIndex: number
-	colPath: number[] // child positions at every tree depth
-	accessType: string // 'r' | 'w' | 'rw' | other/blank — filtering happens downstream, not here
+	colPath: number[]
+	accessType: string
 	description: string
 }
 
@@ -200,12 +250,17 @@ export function getCacheDir(): string {
 }
 
 export function seedMmsxlitCache(modelName: string): void {
+	const defaultModel =
+		modelName === 'DM3S' ? 'DM3' : modelName === 'DM7C' ? 'DM7' : modelName.startsWith('TF') ? 'TF' : modelName
 	const cacheFile = join(getCacheDir(), `${modelName}-mmsxlit.json`)
 	if (existsSync(cacheFile)) {
 		logDevOnly(logger, `seedMmsxlitCache: cache already present for ${modelName} — not seeding`)
 		return
 	}
-	const seedFile = join(getSchemaDir(), `${modelName}-mmsxlit.json`)
+	// Prefer a model-specific capture (for example DM3S-Default.json). Only
+	// fall back to the family default when no variant-specific file is shipped.
+	const modelSeedFile = join(getSchemaDir(), `${modelName}-Default.json`)
+	const seedFile = existsSync(modelSeedFile) ? modelSeedFile : join(getSchemaDir(), `${defaultModel}-Default.json`)
 	if (!existsSync(seedFile)) {
 		logDevOnly(logger, `seedMmsxlitCache: no shipped default blob for ${modelName} at ${seedFile}`)
 		return
@@ -224,17 +279,40 @@ function filesForModel(schemaDir: string, modelName: string): string[] {
 		.sort()
 }
 
+function schemaModelName(modelName: string): string {
+	return getSchemaFallbackId(modelName) ?? modelName
+}
+
+export function getAvailableFirmwareVersions(modelName: string): string[] {
+	const schemaDir = getSchemaDir()
+	const effectiveModelName = schemaModelName(modelName)
+	try {
+		return filesForModel(schemaDir, effectiveModelName)
+			.map((file) => file.match(new RegExp(`^${effectiveModelName}-(.+)-Schema\\.csv$`))?.[1] ?? '')
+			.filter(Boolean)
+	} catch (err) {
+		logger.error(`SchemaLoader: cannot list firmware schemas in ${schemaDir}: ${String(err)}`)
+		return []
+	}
+}
+
 function findSchemaFile(modelName: string, firmwareVersion: string | null): string | null {
 	const schemaDir = getSchemaDir()
 	let files: string[]
+	let effectiveModelName = modelName
 	try {
-		files = filesForModel(schemaDir, modelName)
+		const fallbackId = getSchemaFallbackId(modelName)
+		const requestedFiles = filesForModel(schemaDir, modelName)
+		files = fallbackId === null ? requestedFiles : filesForModel(schemaDir, fallbackId)
+		if (fallbackId !== null && files.length > 0) {
+			effectiveModelName = fallbackId
+			logDevOnly(logger, `using ${fallbackId}'s schema for ${modelName}`)
+		}
 	} catch (err) {
 		logger.error(`SchemaLoader: cannot read schema dir ${schemaDir}: ${String(err)}`)
 		return null
 	}
 
-	let effectiveModelName = modelName
 	if (files.length === 0) {
 		const fallbackId = getSchemaFallbackId(modelName)
 		if (fallbackId !== null) {
@@ -267,19 +345,13 @@ function findSchemaFile(modelName: string, firmwareVersion: string | null): stri
 		const versionCore = firmwareVersion.match(/\d+(?:\.\d+)+/)?.[0] ?? firmwareVersion.replace(/^[Vv]/, '')
 		const exact = files.find((f) => f === `${effectiveModelName}-${versionCore}-Schema.csv`)
 		if (exact) return join(schemaDir, exact)
-		const prefix = files.find((f) => {
-			const fw = f.slice(effectiveModelName.length + 1, f.indexOf('-Schema.csv'))
-			return versionCore.startsWith(fw)
-		})
-		if (prefix) return join(schemaDir, prefix)
+		logger.warn(`SchemaLoader: no exact schema for firmware ${firmwareVersion} (parsed as ${versionCore})`)
+		return null
 	}
 
 	const latest = files.at(-1)!
 	if (firmwareVersion === null) {
 		logDevOnly(logger, `SchemaLoader: no firmware version yet — using ${latest}`)
-	} else {
-		const versionCore = firmwareVersion.match(/\d+(?:\.\d+)+/)?.[0] ?? firmwareVersion
-		logger.warn(`SchemaLoader: no match for firmware ${firmwareVersion} (parsed as ${versionCore}) — using ${latest}`)
 	}
 	return join(schemaDir, latest)
 }
@@ -296,7 +368,7 @@ function buildTree(rows: SchemaRow[]): SchemaTreeNode[] {
 	}
 
 	for (const row of rows) {
-		const segments = row.actionId.split('.').slice(2) // drop tag + function name
+		const segments = row.actionId.split('.').slice(2)
 		const rowOptions = [
 			{ name: row.option1Name, count: row.option1Count },
 			{ name: row.option2Name, count: row.option2Count },
@@ -343,13 +415,14 @@ export class SchemaLoader {
 	private backedUp: boolean = false
 	private choicesBackedUp: boolean = false
 	private rows: SchemaRow[] = []
-	private rawCsvLines: string[] = [] // original parsed lines [0]=header, [1..n]=data
-	private csvDescColIdx: number = -1 // index of 'description' column in raw CSV
+	private rawCsvLines: string[] = []
+	private csvDescColIdx: number = -1
 	private choicesMap: Record<string, string[]> = {}
 	private choicesFile: string = ''
 	private csvWriteTimer: NodeJS.Timeout | null = null
 	private choicesWriteTimer: NodeJS.Timeout | null = null
 	private rebuildCallback: (() => void) | null = null
+	private firmwareSchemaMatched = false
 
 	private lookupIndex: Map<string, Map<string, ParameterMetadata>> = new Map()
 	private paramIndex: Map<string, ParameterDef> = new Map()
@@ -359,13 +432,20 @@ export class SchemaLoader {
 
 	constructor(modelName: string) {
 		this.modelName = modelName
-		this.load(null)
 	}
 
 	public getFirmwareVersion(): string | null {
 		const base = this.currentFile.split('/').at(-1) ?? ''
 		const m = base.match(/^[^-]+-(.+)-Schema\.csv$/)
 		return m ? (m[1] ?? null) : null
+	}
+
+	public hasExactFirmwareSchema(): boolean {
+		return this.firmwareSchemaMatched
+	}
+
+	public getAvailableFirmwareVersions(): string[] {
+		return getAvailableFirmwareVersions(this.modelName)
 	}
 
 	public setRebuildCallback(fn: () => void): void {
@@ -383,6 +463,7 @@ export class SchemaLoader {
 
 	public setChoicesMap(map: Record<string, string[]>, filePath: string): void {
 		this.choicesMap = map
+		for (const [choiceKey, values] of Object.entries(this.choicesMap)) removeTruncatedChoices(choiceKey, values)
 		this.choicesFile = filePath
 		if (!this.choicesBackedUp) {
 			this.backupFile(filePath)
@@ -418,6 +499,8 @@ export class SchemaLoader {
 		if (list.includes(value)) return
 		logDevOnly(logger, `SchemaLoader: updateChoices — adding "${value}" to ${choiceKey}`)
 		list.push(value)
+		removeTruncatedChoices(choiceKey, list)
+		if (!list.includes(value)) return
 		this.scheduleChoicesWrite()
 	}
 
@@ -541,7 +624,7 @@ export class SchemaLoader {
 			occurrences.set(seg, occurrence)
 			const opt = optionsByPath.get(`${seg}:${occurrence}`)
 			if (opt) {
-				const idx = (arrIndices[depth - 1] ?? 0) + 1 // 0-based → 1-based
+				const idx = (arrIndices[depth - 1] ?? 0) + 1
 				return `${seg}[${idx}]`
 			}
 			return seg
@@ -588,11 +671,18 @@ export class SchemaLoader {
 		return this.trees.get(tag) ?? null
 	}
 
-	public updateFirmwareVersion(firmwareVersion: string): boolean {
+	public async updateFirmwareVersion(firmwareVersion: string): Promise<boolean> {
 		const newFile = findSchemaFile(this.modelName, firmwareVersion)
-		if (!newFile || newFile === this.currentFile) return false
+		if (!newFile) {
+			this.firmwareSchemaMatched = false
+			this.clearLoadedSchema()
+			return true
+		}
+		if (newFile === this.currentFile && this.firmwareSchemaMatched) return false
 		logDevOnly(logger, `SchemaLoader: reloading for firmware ${firmwareVersion} — ${newFile}`)
-		this.load(firmwareVersion)
+		const loaded = await this.load(firmwareVersion)
+		this.firmwareSchemaMatched = loaded
+		if (!loaded) return false
 		if (!this.backedUp && this.currentFile) {
 			this.backupFile(this.currentFile)
 			this.backedUp = true
@@ -600,9 +690,29 @@ export class SchemaLoader {
 		return true
 	}
 
-	private load(firmwareVersion: string | null): void {
+	public async loadLatestSchema(): Promise<boolean> {
+		const loaded = await this.load(null)
+		this.firmwareSchemaMatched = loaded
+		return loaded
+	}
+
+	private clearLoadedSchema(): void {
+		this.currentFile = ''
+		this.rows = []
+		this.rawCsvLines = []
+		this.csvDescColIdx = -1
+		this.choicesMap = {}
+		this.choicesFile = ''
+		this.lookupIndex.clear()
+		this.paramIndex.clear()
+		this.pathToIndices.clear()
+		this.trees.clear()
+		this.allParams = []
+	}
+
+	private async load(firmwareVersion: string | null): Promise<boolean> {
 		const file = findSchemaFile(this.modelName, firmwareVersion)
-		if (!file) return
+		if (!file) return false
 
 		logDevOnly(logger, `SchemaLoader: loading ${file}`)
 		let raw: string
@@ -610,17 +720,17 @@ export class SchemaLoader {
 			raw = readFileSync(file, 'utf-8')
 		} catch (err) {
 			logger.error(`SchemaLoader: cannot read ${file}: ${String(err)}`)
-			return
+			return false
 		}
 
 		const rows = parseCsv(raw, file)
-		if (rows.length === 0) return
+		if (rows.length === 0) return false
 
 		this.currentFile = file
 		this.rows = rows
 		this.rawCsvLines = raw.split(/\r\n|\r|\n/).filter((l) => l.trim() !== '')
 		this.csvDescColIdx = parseCsvLine(this.rawCsvLines[0]).indexOf('description')
-		this.buildIndices(rows)
+		await this.buildIndices(rows)
 
 		const choicesPath = file.replace(/-Schema\.csv$/, '-choices.json')
 		try {
@@ -631,9 +741,10 @@ export class SchemaLoader {
 		} catch {
 			logDevOnly(logger, `SchemaLoader: no choices file at ${choicesPath}`)
 		}
+		return true
 	}
 
-	private buildIndices(rows: SchemaRow[]): void {
+	private async buildIndices(rows: SchemaRow[]): Promise<void> {
 		const lookupIndex = new Map<string, Map<string, ParameterMetadata>>()
 		const paramIndex = new Map<string, ParameterDef>()
 		const pathToIndices = new Map<string, { collectionIndices: number[]; arrayIndices: number[] }>()
@@ -715,6 +826,7 @@ export class SchemaLoader {
 					tagLookup.set(lookupKey, { ...baseMeta, path: indexedMetaPath })
 					pathToIndices.set(`${tag}:${indexedMetaPath}`, { collectionIndices, arrayIndices })
 				}
+				if (row !== tagRows.at(-1)) await yieldToEventLoop()
 			}
 
 			lookupIndex.set(tag, tagLookup)

@@ -41,10 +41,12 @@ import {
 	formatAllProps,
 	yieldToEventLoop,
 	probeProductName,
+	probeMmsxlitProperty,
 	type WireValue,
 } from './parsing.js'
 import { Hash1Cache, MmsxlitCache } from './caches.js'
 import { SchemaLoader, getCacheDir, seedMmsxlitCache } from './schemaLoader.js'
+import type { PresetModelConfig } from './presets.js'
 import { BuildActionDefinitions } from './actions.js'
 import { BuildFeedbackDefinitions } from './feedbacks.js'
 import { BuildVariableDefinitions } from './variables.js'
@@ -82,7 +84,7 @@ function buildHashReply(tag: string, functionName: string, hash1: string): Buffe
 			encodeUint8(0x00),
 			encodeString(functionName),
 			encodeByteArray(Buffer.from(hash1, 'hex')),
-			encodeByteArray(Buffer.alloc(16)), // pcClientHash: always zero
+			encodeByteArray(Buffer.alloc(16)),
 		]),
 	)
 }
@@ -96,9 +98,15 @@ export enum ConnectionState {
 
 export type DecodedChannel = {
 	type: ChinfoChannelType | 'unknown'
-	number: number // 1-based
-	label: string // human-readable: 'CH 1', 'MIX 3', 'MATRIX 2', 'ST A L'
-	chinfo: number // raw value
+	number: number
+	label: string
+	chinfo: number
+}
+
+export type PacketHeader = {
+	tag: string
+	flag: number
+	rr: number
 }
 
 export function parseChinfoArg(args: string): number | null {
@@ -162,6 +170,14 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 	protected hash1Cache: Hash1Cache
 	protected mmsxlitCache: MmsxlitCache
 	public readonly choicesCache: ChannelChoicesCache = new Map()
+	private readonly pendingSubscriptions = new Map<string, string>()
+	private readonly activeSubscriptionTags = new Set<string>()
+	private readonly subscriptionAckTags = new Set<string>()
+	private readonly mmsxlitProcessingTags = new Set<string>()
+	private readonly mmsxlitAvailableTags = new Set<string>()
+	private clientTypeEventPending = false
+	private initialSyncComplete = false
+	private rebuildPending = false
 
 	protected storeIncomingValue(
 		tag: string,
@@ -177,8 +193,35 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 				: `${functionName}[${collectionIndices.join(',')}:${arrayIndices.join(',')}]`
 		this.dataStore.set(tag, path, value)
 		if (tag === CONSOLE_FIRMWARE_TAG && path === CONSOLE_FIRMWARE_PATH && typeof value === 'string') {
-			this.schemaIndex.updateFirmwareVersion(value)
+			void this.handleFirmwareVersion(value)
 		}
+	}
+
+	protected requiresExactFirmwareSchema(): boolean {
+		return true
+	}
+
+	private async handleFirmwareVersion(firmwareVersion: string): Promise<void> {
+		if (!this.requiresExactFirmwareSchema()) {
+			logDevOnly(logger, `Ignoring cached firmware ${firmwareVersion} in non-mixer mode`)
+			return
+		}
+		await this.schemaIndex.updateFirmwareVersion(firmwareVersion)
+		if (this.schemaIndex.hasExactFirmwareSchema()) return
+
+		const available = this.schemaIndex.getAvailableFirmwareVersions()
+		const message =
+			`Console firmware ${firmwareVersion} has no matching module schema. ` +
+			`Available module firmware versions: ${available.length > 0 ? available.join(', ') : '(none)'}`
+		logger.error(message)
+		this.updateStatus(InstanceStatus.ConnectionFailure, message)
+		this.retired = true
+		this.stopKeepaliveTimer()
+		this.stopKeepaliveSend()
+		this.queue.clear()
+		this.connectionState = ConnectionState.DISCONNECTED
+		this.connected = false
+		void this.closeConnection()
 	}
 
 	protected sendFadeStep(
@@ -258,6 +301,12 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 	public async connect(): Promise<void> {
 		logDevOnly(logger, `Connecting to ${this.host}:${this.port} — ${this.getModelName()}`)
 		this.updateStatus(InstanceStatus.Connecting)
+		this.mmsxlitAvailableTags.clear()
+		this.activeSubscriptionTags.clear()
+		this.subscriptionAckTags.clear()
+		this.mmsxlitProcessingTags.clear()
+		this.initialSyncComplete = false
+		this.rebuildPending = false
 		this.meter = this.createMeter()
 		await this.openConnection()
 	}
@@ -272,6 +321,12 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		this.queue.clear()
 		this.connectionState = ConnectionState.DISCONNECTED
 		this.dataStore.clear()
+		this.mmsxlitAvailableTags.clear()
+		this.activeSubscriptionTags.clear()
+		this.subscriptionAckTags.clear()
+		this.mmsxlitProcessingTags.clear()
+		this.initialSyncComplete = false
+		this.rebuildPending = false
 		this.choicesCache.clear()
 		this.selectedChannel = ''
 		this.selectedChannelId = ''
@@ -291,7 +346,28 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		logDetail(logger, `${this.getModelName()} ready — subscribing all functions`)
 		this.updateStatus(InstanceStatus.Ok)
 		this.startUnicastMetering()
-		this.scheduleRebuild()
+		this.maybeCompleteInitialSync()
+	}
+
+	public override scheduleRebuild(): void {
+		if (!this.initialSyncComplete) {
+			this.rebuildPending = true
+			return
+		}
+		super.scheduleRebuild()
+	}
+
+	private maybeCompleteInitialSync(): void {
+		if (this.initialSyncComplete || this.connectionState !== ConnectionState.READY) return
+		if (![...this.activeSubscriptionTags].every((tag) => this.subscriptionAckTags.has(tag))) return
+		if (this.mmsxlitProcessingTags.size > 0) return
+
+		this.initialSyncComplete = true
+		logDetail(logger, 'Initial function sync complete — rebuilding definitions once')
+		if (this.rebuildPending) {
+			this.rebuildPending = false
+			super.scheduleRebuild()
+		}
 	}
 
 	protected rebuildDefinitions(): void {
@@ -394,6 +470,10 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 	public abstract getModelName(): string
 	protected abstract getModelConfig(): ModelConfig
 
+	public getPresetConfig(): PresetModelConfig {
+		return { tapTempo: null, stripConfigs: [] }
+	}
+
 	public abstract decodeChinfo(chinfo: number): DecodedChannel
 
 	public abstract buildChinfo(type: ChinfoChannelType, num: number, stereoIndex?: 0 | 1 | 2 | 3): number | null
@@ -409,9 +489,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 	protected async openConnection(): Promise<void> {
 		logDebug(logger, `${this.getModelName()} openConnection to ${this.host}`)
 		this.network = new Network({
-			onDiscovered: () => {
-				/* not used in TCP-only mode */
-			},
+			onDiscovered: () => {},
 			onConnected: () => {
 				if (this.retired) {
 					logDebug(logger, `${this.getModelName()} onConnected fired after retirement — ignoring`)
@@ -467,9 +545,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			return
 		}
 
-		const tag = getPacketTag(packet)
-		const flag = packet.readUInt16BE(13)
-		const rr = packet[15] ?? 0
+		const { tag, flag, rr } = this.readPacketHeader(packet)
 
 		if (tag === 'EEVT' && flag === FLAG_EEVT_CALL) {
 			this.onEevt(packet)
@@ -486,14 +562,39 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			return
 		}
 
-		if (flag === FLAG_PARAMETER_CHANGE) {
-			this.queue.enqueueIncoming(packet)
-			this.processIncomingQueue()
-		} else if (flag === FLAG_HASH_REPLY || flag === FLAG_COMPLETE_SIGNAL || flag === FLAG_MMSXLIT_DUMP) {
+		if (this.handleCommonReadyPacket(packet)) return
+		if (flag === FLAG_HASH_REQUEST || flag === FLAG_HASH_REPLY || flag === FLAG_COMPLETE_SIGNAL) {
 			this.onHandshakePacket(tag, flag, rr, packet)
 		} else {
 			logDebug(logger, `← READY unhandled flag=0x${flag.toString(16).padStart(4, '0')} tag=${tag}`)
 		}
+	}
+
+	protected readPacketHeader(packet: Buffer): PacketHeader {
+		return {
+			tag: getPacketTag(packet),
+			flag: packet.readUInt16BE(13),
+			rr: packet[15] ?? 0,
+		}
+	}
+
+	protected handleCommonReadyPacket(packet: Buffer): boolean {
+		const { tag, flag } = this.readPacketHeader(packet)
+
+		if (tag === 'EEVT' && flag === FLAG_EEVT_CALL) {
+			this.onEevt(packet)
+			return true
+		}
+		if (flag === FLAG_PARAMETER_CHANGE) {
+			this.queue.enqueueIncoming(packet)
+			this.processIncomingQueue()
+			return true
+		}
+		if (flag === FLAG_MMSXLIT_DUMP) {
+			this.onMmsxlitReceived(tag, packet)
+			return true
+		}
+		return false
 	}
 
 	protected processIncomingQueue(): void {
@@ -649,14 +750,12 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 				logger.warn(`onSetClientType received in unexpected state ${this.connectionState} — ignoring`)
 				return
 			}
-			logDevOnly(logger, 'onSetClientType — subscribing all functions')
-			this.connectionState = ConnectionState.READY
-			for (const fn of this.getModelConfig().functionTags) {
-				if (fn.tag === 'MPRO') continue
-				logDevOnly(logger, `Subscribing to ${fn.tag} (${fn.name})`)
-				this.sendHashRequest(fn.tag, fn.name)
+			if (!this.schemaIndex.hasExactFirmwareSchema()) {
+				this.clientTypeEventPending = true
+				logDevOnly(logger, 'onSetClientType — waiting for exact firmware schema before subscribing')
+				return
 			}
-			this.onReady()
+			this.finishPropertyHandshake()
 			return
 		}
 
@@ -696,8 +795,24 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		}
 	}
 
+	private finishPropertyHandshake(): void {
+		if (!this.schemaIndex.hasExactFirmwareSchema()) return
+		this.clientTypeEventPending = false
+		logDevOnly(logger, 'onSetClientType — subscribing all functions')
+		this.connectionState = ConnectionState.READY
+		for (const fn of this.getModelConfig().functionTags) {
+			if (fn.tag === 'MPRO') continue
+			logDevOnly(logger, `Subscribing to ${fn.tag} (${fn.name})`)
+			this.sendHashRequest(fn.tag, fn.name)
+		}
+		this.onReady()
+	}
+
 	private onHandshakePacket(tag: string, flag: number, rr: number, packet: Buffer): void {
 		switch (flag) {
+			case FLAG_HASH_REQUEST:
+				logger.warn(`← ${tag} 0x0101 hash-request response rr=0x${rr.toString(16)}: ${formatAllProps(packet)}`)
+				break
 			case FLAG_HASH_REPLY:
 				this.onHashReply(tag, packet)
 				break
@@ -730,10 +845,15 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		if (cachedHash1 !== null) {
 			logDebug(logger, `→ ${tag} 0x0110 proactive hash reply: ${functionName} hash1=${cachedHash1}`)
 			void this.sendRaw(buildHashReply(tag, functionName, cachedHash1))
+			this.sendSubscribeRequest(tag, functionName)
 		} else {
 			logDebug(logger, `→ ${tag} hash1 not yet known for ${functionName} — awaiting mixer’s 0x0110 reply`)
+			this.pendingSubscriptions.set(tag, functionName)
 		}
+	}
 
+	private sendSubscribeRequest(tag: string, functionName: string): void {
+		if (tag !== 'MPRO') this.activeSubscriptionTags.add(tag)
 		const subscribeProps: Buffer[] = []
 		if (this.getModelConfig().hashRequestExtraProps) {
 			subscribeProps.push(encodeUint16(0x0000), encodeString(functionName))
@@ -759,6 +879,12 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 				logDebug(logger, `→ ${tag} 0x0110 hash reply (reactive): ${functionName} hash1=${hash1}`)
 				void this.sendRaw(buildHashReply(tag, functionName, hash1))
 			}
+
+			const pendingFunctionName = this.pendingSubscriptions.get(tag)
+			if (pendingFunctionName !== undefined) {
+				this.pendingSubscriptions.delete(tag)
+				this.sendSubscribeRequest(tag, pendingFunctionName)
+			}
 		} else {
 			logger.warn(`← ${tag} 0x0110 mixer hash reply: ${functionName} — missing/unexpected hash1 prop`)
 		}
@@ -776,7 +902,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		if (this.connectionState === ConnectionState.HANDSHAKE_PROPERTY && tag === 'MPRO') {
 			this.connectionState = ConnectionState.HANDSHAKE_FUNCTIONS
 			const config = this.getConfig() as ModuleConfig
-			const clientType = config.devMode && config.mixerClientType === 'StageMix' ? 'StageMix' : 'Editor'
+			const clientType = config.devMode ? config.mixerClientType : 'Console'
 			const args = `TYPE:${clientType} SYNCDIR:2`
 			logDebug(logger, `Sending SetClientType with ${args}`)
 			void this.sendRaw(buildEevtRequest(EEVT_SET_CLIENT_TYPE, args))
@@ -784,16 +910,30 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		}
 
 		if (this.connectionState === ConnectionState.READY) {
+			this.subscriptionAckTags.add(tag)
 			logDebug(logger, `${tag} subscription ACK`)
+			this.maybeCompleteInitialSync()
 		}
 	}
 
 	protected onMmsxlitReceived(tag: string, packet: Buffer): void {
-		void this.handleMmsxlit(tag, packet)
+		this.mmsxlitProcessingTags.add(tag)
+		void this.handleMmsxlit(tag, packet).finally(() => {
+			this.mmsxlitProcessingTags.delete(tag)
+			this.maybeCompleteInitialSync()
+		})
 	}
 
 	public getMmsxlitPacket(tag: string): Buffer | null {
-		return this.mmsxlitCache.getLatest(tag)
+		return this.mmsxlitCache.getLatest(tag, this.hash1Cache.get(tag))
+	}
+
+	public isMmsxlitAvailable(tag: string): boolean {
+		return this.mmsxlitAvailableTags.has(tag)
+	}
+
+	protected markMmsxlitAvailable(tag: string): void {
+		this.mmsxlitAvailableTags.add(tag)
 	}
 
 	protected async handleMmsxlit(tag: string, packet: Buffer): Promise<void> {
@@ -829,11 +969,23 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 					`Dump (${packet.byteLength} bytes): ${formatAllProps(packet)}`,
 			)
 		}
+		if (tag !== CONSOLE_FIRMWARE_TAG && !this.schemaIndex.hasExactFirmwareSchema()) {
+			logger.warn(`${tag} MMSXLIT ignored because no exact firmware schema is available`)
+			return
+		}
+		if (tag === CONSOLE_FIRMWARE_TAG && !this.schemaIndex.hasExactFirmwareSchema()) {
+			const property = probeMmsxlitProperty(packet)
+			if (property?.firmwareVersion !== null && property?.firmwareVersion !== undefined) {
+				this.dataStore.set(tag, CONSOLE_FIRMWARE_PATH, property.firmwareVersion)
+				await this.handleFirmwareVersion(property.firmwareVersion)
+				if (this.retired) return
+				if (this.clientTypeEventPending) this.finishPropertyHandshake()
+			}
+			return
+		}
 		const values = await parseMmsxlit(packet, tag, { getRootTree: (t: string) => this.schemaIndex.getRootTreeAsXml(t) })
 		logDevOnly(logger, `${tag} parsed ${values.length} values from MMSXLIT`)
 
-		// Do not allow an unparseable partial/delta dump to replace a known-good
-		// full schema snapshot. The existing data store is intentionally retained.
 		if (values.length === 0) {
 			logger.warn(
 				`${tag} MMSXLIT produced no values — retaining the previous schema/data and refusing to cache ` +
@@ -841,6 +993,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			)
 			return
 		}
+		this.mmsxlitAvailableTags.add(tag)
 
 		if (hash1 !== null) {
 			this.mmsxlitCache.set(tag, hash1, packet)
@@ -852,7 +1005,8 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		for (const { path, value } of values) {
 			this.dataStore.set(tag, path, value)
 			if (tag === CONSOLE_FIRMWARE_TAG && path === CONSOLE_FIRMWARE_PATH && typeof value === 'string') {
-				this.schemaIndex.updateFirmwareVersion(value)
+				await this.handleFirmwareVersion(value)
+				if (this.retired) return
 			}
 			if (devMode && typeof value === 'string') {
 				const lookup = this.schemaIndex.lookupParam(tag, path)
@@ -867,9 +1021,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			}
 		}
 
-		// A large dump (notably on DM7) can yield while definitions are being built,
-		// caching fallback index labels before the channel names have been stored.
-		// Rebuild from the completed data set so dropdowns include those names.
+		this.maybeCompleteInitialSync()
 		this.choicesCache.clear()
 		this.scheduleRebuild()
 		this.setVariableValues(readVariablesFromStore(this.dataStore))
@@ -1009,7 +1161,7 @@ export function migrateConfigCachesToFiles(
 
 	const oldHash1Json = configRecord.hash1Json ?? ''
 	if (oldHash1Json) {
-		for (const modelName of ['DM3', 'DM3S', 'DM7', 'DM7C']) {
+		for (const modelName of ['DM3', 'DM3S', 'DM7', 'DM7C', 'TF1', 'TF3', 'TF5', 'TFRack']) {
 			const hash1File = join(cacheDir, `${modelName}-hash1.json`)
 			if (!existsSync(hash1File)) {
 				try {

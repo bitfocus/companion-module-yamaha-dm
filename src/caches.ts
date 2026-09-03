@@ -78,6 +78,7 @@ export class MmsxlitCache {
 		try {
 			const parsed: unknown = JSON.parse(raw)
 			let migratedCount = 0
+			let discardedCount = 0
 			if (typeof parsed === 'object' && parsed !== null) {
 				for (const [tag, variants] of Object.entries(parsed as Record<string, unknown>)) {
 					if (typeof variants === 'string') {
@@ -89,32 +90,41 @@ export class MmsxlitCache {
 						continue
 					}
 					if (typeof variants !== 'object' || variants === null) continue
-					const variantMap = new Map<string, string>()
-					for (const [hash1, hex] of Object.entries(variants as Record<string, unknown>)) {
-						if (typeof hex === 'string') variantMap.set(hash1, hex)
-					}
-					if (variantMap.size > 0) this.cache.set(tag, variantMap)
+					const entries = Object.entries(variants as Record<string, unknown>).filter(
+						(entry): entry is [string, string] => typeof entry[1] === 'string',
+					)
+					const latest = entries.at(-1)
+					discardedCount += Math.max(0, entries.length - 1)
+					if (latest !== undefined) this.cache.set(tag, new Map([latest]))
 				}
 			}
 			const totalBlobs = [...this.cache.values()].reduce((sum, m) => sum + m.size, 0)
 			logDebug(
 				loggerMmsxlit,
 				`MmsxlitCache: loaded ${totalBlobs} cached blob(s) across ${this.cache.size} tag(s) from config` +
-					(migratedCount > 0 ? ` (migrated ${migratedCount} tag(s) from legacy flat format)` : ''),
+					(migratedCount > 0 ? ` (migrated ${migratedCount} tag(s) from legacy flat format)` : '') +
+					(discardedCount > 0 ? ` (discarded ${discardedCount} older variant(s))` : ''),
 			)
-			if (migratedCount > 0) {
+			if (migratedCount > 0 || discardedCount > 0) {
 				const obj = Object.fromEntries([...this.cache.entries()].map(([t, m]) => [t, Object.fromEntries(m)]))
 				this.store.save(JSON.stringify(obj))
-				logDevOnly(loggerMmsxlit, `MmsxlitCache: persisted migration of ${migratedCount} legacy tag(s) to new format`)
+				logDevOnly(
+					loggerMmsxlit,
+					`MmsxlitCache: persisted cache cleanup (${migratedCount} legacy tag(s) migrated, ${discardedCount} older variant(s) discarded)`,
+				)
 			}
 		} catch (err) {
 			loggerMmsxlit.warn(`MmsxlitCache: failed to parse mmsxlitJson from config: ${String(err)}`)
 		}
 	}
 
-	public getLatest(tag: string): Buffer | null {
+	public getLatest(tag: string, preferredHash1: string | null = null): Buffer | null {
 		const variants = this.cache.get(tag)
 		if (!variants || variants.size === 0) return null
+		if (preferredHash1 !== null) {
+			const preferred = variants.get(preferredHash1)
+			if (preferred !== undefined) return Buffer.from(preferred, 'hex')
+		}
 		const hex = [...variants.values()].at(-1)
 		return hex != null ? Buffer.from(hex, 'hex') : null
 	}
@@ -126,7 +136,8 @@ export class MmsxlitCache {
 			variants = new Map()
 			this.cache.set(tag, variants)
 		}
-		if (variants.get(hash1) === hex) return
+		if (variants.size === 1 && variants.get(hash1) === hex) return
+		variants.clear()
 		variants.set(hash1, hex)
 		const obj = Object.fromEntries([...this.cache.entries()].map(([t, m]) => [t, Object.fromEntries(m)]))
 		this.store.save(JSON.stringify(obj))
