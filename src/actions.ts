@@ -287,12 +287,7 @@ function makeOptions(
 }
 
 export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDefinitions {
-	const model = self.config.model as 'DM3' | 'DM7'
-	if (!model) {
-		logger.warn('no model in config, skipping')
-		return {}
-	}
-
+	const model = self.getMixer()?.getModelName() ?? self.config.model ?? 'unknown'
 	logDetail(logger, `building actions for ${model}`)
 
 	const schema = self.getMixer()?.schema
@@ -338,12 +333,20 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 		allChannelChoices.push({ id: `stereo:${st.id}`, label: st.label })
 	}
 	for (const choice of self.getMixer()?.getAdditionalChinfoChoices() ?? []) {
-		allChannelChoices.push(choice)
+		if (choice.id.startsWith('dca:')) {
+			const number = Number(choice.id.slice('dca:'.length))
+			const nameValue = dataStore?.get('MMIX', `Mixing.DCA[${number}].Label.Name`)
+			const name = nameValue ? String(nameValue.value).trim() : ''
+			allChannelChoices.push({ ...choice, label: name ? `DCA ${number}: ${name}` : `DCA ${number}` })
+		} else {
+			allChannelChoices.push(choice)
+		}
 	}
 
 	const actions: CompanionActionDefinitions = {}
 
 	for (const param of params) {
+		if (!self.getMixer()?.isMmsxlitAvailable(param.tag)) continue
 		if (!hasKnownAccessType(param.metadata.accessType) || !hasWriteAccess(param.metadata.accessType)) {
 			continue
 		}

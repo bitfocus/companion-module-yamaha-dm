@@ -168,12 +168,7 @@ function buildMeterFeedbacks(self: ModuleInstance, feedbacks: CompanionFeedbackD
 }
 
 export function BuildFeedbackDefinitions(self: ModuleInstance): CompanionFeedbackDefinitions {
-	const model = self.config.model as 'DM3' | 'DM7'
-	if (!model) {
-		logger.warn('no model in config, skipping')
-		return {}
-	}
-
+	const model = self.getMixer()?.getModelName() ?? self.config.model ?? 'unknown'
 	logDetail(logger, `building feedbacks for ${model}`)
 
 	const schema = self.getMixer()?.schema
@@ -191,6 +186,7 @@ export function BuildFeedbackDefinitions(self: ModuleInstance): CompanionFeedbac
 	const feedbacks: CompanionFeedbackDefinitions = {}
 
 	for (const param of params) {
+		if (!self.getMixer()?.isMmsxlitAvailable(param.tag)) continue
 		if (!hasKnownAccessType(param.metadata.accessType) || !hasReadAccess(param.metadata.accessType)) {
 			continue
 		}
@@ -255,10 +251,10 @@ export function BuildFeedbackDefinitions(self: ModuleInstance): CompanionFeedbac
 	feedbacks['eevt.selected_channel'] = {
 		name: 'Selected Channel',
 		type: 'value',
-		description: 'Returns the currently selected channel label (e.g. CH 1, MIX 3, ST A L)',
+		description: 'Returns the currently selected channel ID (e.g. input:1, mix:3, stereo:1)',
 		options: [],
 		callback: (_feedback) => {
-			return self.getMixer()?.getSelectedChannel() ?? ''
+			return self.getMixer()?.getSelectedChannelId() ?? ''
 		},
 	}
 
