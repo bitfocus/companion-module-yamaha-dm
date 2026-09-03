@@ -397,10 +397,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		return this.availableActionIds.has(actionId)
 	}
 
-	protected setAvailableActionIds(actionDefinitions: CompanionActionDefinitions): void {
-		this.availableActionIds = new Set(Object.keys(actionDefinitions))
-	}
-
 	public buildFeedbackDefinitions(): CompanionFeedbackDefinitions {
 		return BuildFeedbackDefinitions(this.instance as unknown as ModuleInstance)
 	}
