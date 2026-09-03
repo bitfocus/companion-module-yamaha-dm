@@ -298,36 +298,17 @@ export function getAvailableFirmwareVersions(modelName: string): string[] {
 
 function findSchemaFile(modelName: string, firmwareVersion: string | null): string | null {
 	const schemaDir = getSchemaDir()
+	const fallbackId = getSchemaFallbackId(modelName)
+	const effectiveModelName = fallbackId ?? modelName
 	let files: string[]
-	let effectiveModelName = modelName
 	try {
-		const fallbackId = getSchemaFallbackId(modelName)
-		const requestedFiles = filesForModel(schemaDir, modelName)
-		files = fallbackId === null ? requestedFiles : filesForModel(schemaDir, fallbackId)
-		if (fallbackId !== null && files.length > 0) {
-			effectiveModelName = fallbackId
-			logDevOnly(logger, `using ${fallbackId}'s schema for ${modelName}`)
-		}
+		files = filesForModel(schemaDir, effectiveModelName)
 	} catch (err) {
 		logger.error(`SchemaLoader: cannot read schema dir ${schemaDir}: ${String(err)}`)
 		return null
 	}
 
-	if (files.length === 0) {
-		const fallbackId = getSchemaFallbackId(modelName)
-		if (fallbackId !== null) {
-			try {
-				files = filesForModel(schemaDir, fallbackId)
-			} catch (err) {
-				logger.error(`SchemaLoader: cannot read schema dir ${schemaDir}: ${String(err)}`)
-				return null
-			}
-			if (files.length > 0) {
-				logDevOnly(logger, `SchemaLoader: no dedicated schema for ${modelName} — using ${fallbackId}'s schema instead`)
-				effectiveModelName = fallbackId
-			}
-		}
-	}
+	if (fallbackId !== null && files.length > 0) logDevOnly(logger, `using ${fallbackId}'s schema for ${modelName}`)
 
 	if (files.length === 0) {
 		if (modelName === 'DETECT') {
@@ -434,12 +415,6 @@ export class SchemaLoader {
 		this.modelName = modelName
 	}
 
-	public getFirmwareVersion(): string | null {
-		const base = this.currentFile.split('/').at(-1) ?? ''
-		const m = base.match(/^[^-]+-(.+)-Schema\.csv$/)
-		return m ? (m[1] ?? null) : null
-	}
-
 	public hasExactFirmwareSchema(): boolean {
 		return this.firmwareSchemaMatched
 	}
@@ -450,11 +425,6 @@ export class SchemaLoader {
 
 	public setRebuildCallback(fn: () => void): void {
 		this.rebuildCallback = fn
-	}
-
-	public resetBackupFlag(): void {
-		this.backedUp = false
-		this.choicesBackedUp = false
 	}
 
 	public getChoicesMap(): Record<string, string[]> {
@@ -661,10 +631,6 @@ export class SchemaLoader {
 		const entry = this.pathToIndices.get(`${tag}:${indexedPath}`) ?? null
 		if (!entry) logDevOnly(logger, `SchemaLoader: lookupByPath miss tag=${tag} path=${indexedPath}`)
 		return entry
-	}
-
-	public getRootTree(tag: string): SchemaTreeNode[] | null {
-		return this.trees.get(tag) ?? null
 	}
 
 	public getRootTreeAsXml(tag: string): any[] | null {
