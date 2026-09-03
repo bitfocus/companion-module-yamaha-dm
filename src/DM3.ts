@@ -2,6 +2,7 @@ import { ALL_FUNCTION_TAGS, type ChinfoChannelType, type ModelConfig } from './p
 import { DM, type DmInstanceTypes, type DecodedChannel } from './DM.js'
 import { EditorServer } from './editor.js'
 import { DM3Meter } from './meters.js'
+import { DEFAULT_STRIP_CONFIGS, type PresetModelConfig } from './presets.js'
 
 const DM3_INPUT_BANK = 0x000316c9
 const DM3_MIX_BANK = 0x200280bc
@@ -101,14 +102,18 @@ function dm3BuildChinfo(type: ChinfoChannelType, num: number, stereoIndex: 0 | 1
 }
 
 export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
-	public static readonly label: string = 'Yamaha DM3'
-	public static readonly rawModelStrings: readonly string[] = ['DM3']
-
 	public getModelName(): string {
 		return 'DM3'
 	}
 	protected getModelConfig(): ModelConfig {
 		return DM3_CONFIG
+	}
+
+	public override getPresetConfig(): PresetModelConfig {
+		return {
+			tapTempo: { actionId: 'MCST.ConsoleSetup.Tap.Interval', options: {}, isBpm: false },
+			stripConfigs: DEFAULT_STRIP_CONFIGS,
+		}
 	}
 	protected createMeter(): DM3Meter {
 		return new DM3Meter()
@@ -142,9 +147,6 @@ export class DM3Editor<TConfig extends DmInstanceTypes> extends EditorServer<TCo
 }
 
 export class DM3S<TConfig extends DmInstanceTypes> extends DM3<TConfig> {
-	public static readonly label = 'Yamaha DM3 Standard'
-	public static readonly rawModelStrings: readonly string[] = ['DM3S']
-
 	public getModelName(): string {
 		return 'DM3S'
 	}

@@ -5,6 +5,7 @@ import type { DiscoveredDevice } from './config.js'
 import { probeDmModel, type DM } from './DM.js'
 import { DM3, DM3Editor, DM3S, DM3SEditor } from './DM3.js'
 import { DM7, DM7Editor, DM7C, DM7CEditor } from './DM7.js'
+import { TF1, TF1Editor, TF3, TF3Editor, TF5, TF5Editor, TFRack, TFRackEditor, TFEditor } from './TF.js'
 import { Network } from './network.js'
 import { TCP_PORT } from './protocol.js'
 
@@ -12,43 +13,40 @@ const logger = createModuleLogger('Models')
 
 export interface ModelVariant {
 	id: string
-	family: string
 	label: string
 	rawModelStrings: string[]
-	confirmed: boolean
 	schemaFallbackId?: string
 }
 
 export const MODEL_VARIANTS: readonly ModelVariant[] = [
 	{
 		id: 'DM3',
-		family: 'DM',
 		label: 'Yamaha DM3',
 		rawModelStrings: ['DM3'],
-		confirmed: true,
 	},
 	{
 		id: 'DM3S',
-		family: 'DM',
 		label: 'Yamaha DM3 Standard',
 		rawModelStrings: ['DM3S'],
-		confirmed: false,
+		schemaFallbackId: 'DM3',
 	},
 	{
 		id: 'DM7',
-		family: 'DM',
 		label: 'Yamaha DM7',
 		rawModelStrings: ['DM7'],
-		confirmed: true,
 	},
 	{
 		id: 'DM7C',
-		family: 'DM',
 		label: 'Yamaha DM7C',
 		rawModelStrings: ['DM7C'],
-		confirmed: true,
 		schemaFallbackId: 'DM7',
 	},
+	...(['TF1', 'TF3', 'TF5', 'TFRack'] as const).map((id) => ({
+		id,
+		label: id === 'TFRack' ? 'Yamaha TF-Rack' : `Yamaha ${id}`,
+		rawModelStrings: [id],
+		schemaFallbackId: 'TF',
+	})),
 ]
 
 export function findModelVariant(id: string): ModelVariant | null {
@@ -111,6 +109,11 @@ const DM_MODEL_CLASSES: Readonly<Record<string, MixerClasses>> = {
 	DM3S: { mixer: DM3S, editor: DM3SEditor },
 	DM7: { mixer: DM7, editor: DM7Editor },
 	DM7C: { mixer: DM7C, editor: DM7CEditor },
+	TF1: { mixer: TF1, editor: TF1Editor },
+	TF3: { mixer: TF3, editor: TF3Editor },
+	TF5: { mixer: TF5, editor: TF5Editor },
+	TFRack: { mixer: TFRack, editor: TFRackEditor },
+	TF: { mixer: TF5, editor: TFEditor },
 }
 
 const DM_FAMILY: MixerFamily = {
