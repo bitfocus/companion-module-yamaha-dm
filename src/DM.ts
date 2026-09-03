@@ -123,7 +123,6 @@ export interface DmInstanceTypes extends InstanceTypes {
 export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig> {
 	protected connectionState: ConnectionState = ConnectionState.DISCONNECTED
 	private retired = false
-	private selectedChannel: string = ''
 	private selectedChannelId: string = ''
 	protected definitionsReady = false
 
@@ -328,7 +327,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		this.initialSyncComplete = false
 		this.rebuildPending = false
 		this.choicesCache.clear()
-		this.selectedChannel = ''
 		this.selectedChannelId = ''
 		this.fades.cancelAll()
 		this.connected = false
@@ -770,7 +768,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			if (chinfo !== null) {
 				const ch = this.decodeChinfo(chinfo)
 				logDebug(logger, `ChangeSelectedCH → ${ch.label} (0x${chinfo.toString(16).toUpperCase()})`)
-				this.selectedChannel = ch.label
 				this.selectedChannelId = ch.type !== 'unknown' ? `${ch.type}:${ch.number}` : ''
 				this.dataStore.set('EEVT', 'SelectedChannel', ch.label)
 				void this.checkFeedbacks('eevt.selected_channel')
@@ -1081,10 +1078,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			this.queue.dropFront()
 			front = this.queue.peekOutgoing()
 		}
-	}
-
-	public getSelectedChannel(): string {
-		return this.selectedChannel
 	}
 
 	public getSelectedChannelId(): string {
