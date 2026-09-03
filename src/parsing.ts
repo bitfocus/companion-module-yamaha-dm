@@ -75,7 +75,7 @@ export function decodePropsFromPacket(packet: Buffer): DecodedProp[] {
 	offset++
 
 	for (let i = 0; i < propCount; i++) {
-		if (offset >= packet.length) break
+		if (offset + 5 > packet.length) break
 
 		const wireType = packet[offset]
 		offset++
@@ -370,9 +370,6 @@ function parseMmsxlitHeader(data: Buffer): MmsxlitHeader | null {
 	const payloadStart = schemaEnd
 	const payloadEnd = payloadStart + payloadSize
 
-	// A complete MMSXLIT blob must contain both the declared schema and payload.
-	// Some consoles can emit smaller/partial updates; do not let those be parsed
-	// as if they were complete snapshots.
 	if (schemaEnd < schemaStart || payloadEnd < payloadStart || payloadEnd > data.length) {
 		return null
 	}
@@ -441,6 +438,45 @@ export function probeProductName(mmsxlitPacket: Buffer): string | null {
 
 	loggerParse.warn(`probeProductName: exceeded max depth (${maxDepth}) without finding a leaf field`)
 	return null
+}
+
+export type ProbedProperty = { productName: string | null; firmwareVersion: string | null }
+
+/** Read the identity fields from the self-describing Property MMSXLIT blob. */
+export function probeMmsxlitProperty(mmsxlitPacket: Buffer): ProbedProperty | null {
+	const props = decodePropsFromPacket(mmsxlitPacket)
+	if (props.length < 8 || props[7].wireType !== 0x11) return null
+
+	const data = props[7].data
+	const header = parseMmsxlitHeader(data)
+	if (!header) return null
+
+	let schemaOffset = header.schemaStart
+	let payloadOffset = header.payloadStart
+	let productName: string | null = null
+	let firmwareVersion: string | null = null
+
+	while (schemaOffset < header.schemaEnd && payloadOffset <= header.payloadEnd) {
+		const rec = readMmsxlitRecord(data, schemaOffset)
+		if (!rec) break
+		schemaOffset = rec.recordEnd
+		if (rec.kind !== 'PR') continue
+
+		const totalSize = (rec.prItemSize ?? 0) * (rec.prArraysize ?? 1)
+		if (payloadOffset + totalSize > header.payloadEnd) break
+		if (rec.name === 'ProductName' || rec.name === 'FirmwareVersion') {
+			const value = data
+				.subarray(payloadOffset, payloadOffset + totalSize)
+				.toString('ascii')
+				.replace(/\0.*$/, '')
+			if (rec.name === 'ProductName') productName = value || null
+			else firmwareVersion = value || null
+			if (productName !== null && firmwareVersion !== null) break
+		}
+		payloadOffset += totalSize
+	}
+
+	return { productName, firmwareVersion }
 }
 
 export async function parseMmsxlit(
