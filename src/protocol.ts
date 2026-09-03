@@ -21,9 +21,6 @@ export const FLAG_COMPLETE_SIGNAL = 0x0104
 export const FLAG_HASH_REPLY = 0x0110
 export const FLAG_PARAMETER_CHANGE = 0x0111
 export const FLAG_MMSXLIT_DUMP = 0x0114
-export const FLAG_SCENE_ANNOUNCE = 0x0201
-export const FLAG_SCENE_DATA = 0x0203
-export const FLAG_SCENE_DATA_END = 0x0205
 export const FLAG_EEVT_CALL = 0x0301
 export const FLAG_LIBRARY_ANNOUNCE = 0x0401
 export const FLAG_LIBRARY_REQUEST = 0x0402
@@ -49,10 +46,7 @@ export const EEVT_SET_CLIENT_TYPE = 'SetClientType'
 export const EEVT_ON_SET_CLIENT_TYPE = 'onSetClientType'
 export const KEEPALIVE_SEND_INTERVAL_MS = 1000
 export const YSDP_REBROADCAST_INTERVAL_MS = 5000
-export const EEVT_RECALL_SCENE = 'RecallScene'
-export const EEVT_ON_RECALLED_SCENE = 'onRecalledScene'
 export const EEVT_REQUEST_METER = 'RequestMeter'
-export const EEVT_UPDATE_SELECTED_SCENE = 'UpdateSelectedScene'
 
 export const YSDP_HEADER_LENGTH = 6
 
@@ -66,7 +60,21 @@ export interface FunctionTag {
 export type StereoChoice = { id: number; label: string }
 
 export type ChinfoChannelType =
-	'none' | 'input' | 'mix' | 'matrix' | 'stereo' | 'stin' | 'fxrtn' | 'fxbus' | 'input_insert_out' | 'usb'
+	| 'none'
+	| 'input'
+	| 'mix'
+	| 'matrix'
+	| 'stereo'
+	| 'stin'
+	| 'fxrtn'
+	| 'fxbus'
+	| 'input_insert_out'
+	| 'usb'
+	| 'dca'
+	| 'mon'
+	| 'cue'
+	| 'send_main'
+	| 'selected_ch'
 
 export type ChinfoChoice = { id: string; label: string }
 
