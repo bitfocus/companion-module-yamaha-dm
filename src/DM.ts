@@ -968,12 +968,19 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		}
 		if (tag === CONSOLE_FIRMWARE_TAG && !this.schemaIndex.hasExactFirmwareSchema()) {
 			const property = probeMmsxlitProperty(packet)
+			if (property?.productName !== null && property?.productName !== undefined)
+				this.dataStore.set(tag, 'Property.Specification.Unit.ProductName', property.productName)
+			if (property?.manufacturerName !== null && property?.manufacturerName !== undefined)
+				this.dataStore.set(tag, 'Property.Specification.Unit.ManufacturerName', property.manufacturerName)
 			if (property?.firmwareVersion !== null && property?.firmwareVersion !== undefined) {
 				this.dataStore.set(tag, CONSOLE_FIRMWARE_PATH, property.firmwareVersion)
 				await this.handleFirmwareVersion(property.firmwareVersion)
-				if (this.retired) return
-				if (this.clientTypeEventPending) this.finishPropertyHandshake()
 			}
+			if (property?.protocolVersion !== null && property?.protocolVersion !== undefined)
+				this.dataStore.set(tag, 'Property.Specification.Unit.ProtocolVersion', property.protocolVersion)
+			if (this.retired) return
+			this.setVariableValues(readVariablesFromStore(this.dataStore))
+			if (this.clientTypeEventPending) this.finishPropertyHandshake()
 			if (!this.schemaIndex.hasExactFirmwareSchema()) return
 		}
 		const values = await parseMmsxlit(packet, tag, { getRootTree: (t: string) => this.schemaIndex.getRootTreeAsXml(t) })

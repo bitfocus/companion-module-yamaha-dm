@@ -440,7 +440,12 @@ export function probeProductName(mmsxlitPacket: Buffer): string | null {
 	return null
 }
 
-export type ProbedProperty = { productName: string | null; firmwareVersion: string | null }
+export type ProbedProperty = {
+	productName: string | null
+	manufacturerName: string | null
+	firmwareVersion: string | null
+	protocolVersion: string | null
+}
 
 /** Read the identity fields from the self-describing Property MMSXLIT blob. */
 export function probeMmsxlitProperty(mmsxlitPacket: Buffer): ProbedProperty | null {
@@ -454,7 +459,9 @@ export function probeMmsxlitProperty(mmsxlitPacket: Buffer): ProbedProperty | nu
 	let schemaOffset = header.schemaStart
 	let payloadOffset = header.payloadStart
 	let productName: string | null = null
+	let manufacturerName: string | null = null
 	let firmwareVersion: string | null = null
+	let protocolVersion: string | null = null
 
 	while (schemaOffset < header.schemaEnd && payloadOffset <= header.payloadEnd) {
 		const rec = readMmsxlitRecord(data, schemaOffset)
@@ -464,19 +471,27 @@ export function probeMmsxlitProperty(mmsxlitPacket: Buffer): ProbedProperty | nu
 
 		const totalSize = (rec.prItemSize ?? 0) * (rec.prArraysize ?? 1)
 		if (payloadOffset + totalSize > header.payloadEnd) break
-		if (rec.name === 'ProductName' || rec.name === 'FirmwareVersion') {
+		if (
+			rec.name === 'ProductName' ||
+			rec.name === 'ManufacturerName' ||
+			rec.name === 'FirmwareVersion' ||
+			rec.name === 'ProtocolVersion'
+		) {
 			const value = data
 				.subarray(payloadOffset, payloadOffset + totalSize)
 				.toString('ascii')
 				.replace(/\0.*$/, '')
 			if (rec.name === 'ProductName') productName = value || null
-			else firmwareVersion = value || null
-			if (productName !== null && firmwareVersion !== null) break
+			if (rec.name === 'ManufacturerName') manufacturerName = value || null
+			if (rec.name === 'FirmwareVersion') firmwareVersion = value || null
+			if (rec.name === 'ProtocolVersion') protocolVersion = value || null
+			if (productName !== null && manufacturerName !== null && firmwareVersion !== null && protocolVersion !== null)
+				break
 		}
 		payloadOffset += totalSize
 	}
 
-	return { productName, firmwareVersion }
+	return { productName, manufacturerName, firmwareVersion, protocolVersion }
 }
 
 export async function parseMmsxlit(
