@@ -974,7 +974,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 				if (this.retired) return
 				if (this.clientTypeEventPending) this.finishPropertyHandshake()
 			}
-			return
+			if (!this.schemaIndex.hasExactFirmwareSchema()) return
 		}
 		const values = await parseMmsxlit(packet, tag, { getRootTree: (t: string) => this.schemaIndex.getRootTreeAsXml(t) })
 		logDevOnly(logger, `${tag} parsed ${values.length} values from MMSXLIT`)
