@@ -632,7 +632,7 @@ export class SchemaLoader {
 		return entry
 	}
 
-	public getRootTreeAsXml(tag: string): any[] | null {
+	public getRootTreeAsXml(tag: string): SchemaTreeNode[] | null {
 		return this.trees.get(tag) ?? null
 	}
 
@@ -641,7 +641,7 @@ export class SchemaLoader {
 		if (!newFile) {
 			this.firmwareSchemaMatched = false
 			this.clearLoadedSchema()
-			return true
+			return false
 		}
 		if (newFile === this.currentFile && this.firmwareSchemaMatched) return false
 		logDevOnly(logger, `SchemaLoader: reloading for firmware ${firmwareVersion} — ${newFile}`)
