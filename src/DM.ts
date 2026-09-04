@@ -1157,7 +1157,15 @@ export function migrateConfigCachesToFiles(
 
 	const oldHash1Json = configRecord.hash1Json ?? ''
 	if (oldHash1Json) {
-		for (const modelName of ['DM3', 'DM3S', 'DM7', 'DM7C', 'TF1', 'TF3', 'TF5', 'TFRack']) {
+		const modelNames = new Set(
+			Object.keys(configRecord)
+				.filter((key) => key.startsWith('mmsxlitJson_'))
+				.map((key) => key.slice('mmsxlitJson_'.length))
+				.filter(Boolean),
+		)
+		if (config.model) modelNames.add(config.model)
+		if (modelNames.size === 0) modelNames.add('DM3')
+		for (const modelName of modelNames) {
 			const hash1File = join(cacheDir, `${modelName}-hash1.json`)
 			if (!existsSync(hash1File)) {
 				try {
