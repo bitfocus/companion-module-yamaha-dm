@@ -4,6 +4,7 @@ import {
 	BuildVariableDefinitions,
 	setDiscoveryVariables,
 	clearDiscoveryVariables,
+	VAR,
 	type VariablesSchema,
 } from './variables.js'
 import { UpgradeScripts } from './upgrades.js'
@@ -178,6 +179,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 				this.startDiscovery()
 				return
 			}
+			this.setVariableValues({ [VAR.MIXER_IP]: this.config.host })
 
 			logDetail(logger, `Manual mode: probing ${this.config.host} to detect console type`)
 			this.updateStatus(InstanceStatus.Connecting, 'Detecting console type…')
