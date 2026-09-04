@@ -5,7 +5,6 @@ import { logDevOnly, logDebug } from './devMode.js'
 import {
 	UDP_PORT,
 	TCP_PORT,
-	HEADER_LENGTH,
 	YSDP_TAG,
 	YMDP_TAG,
 	YMDP_MULTICAST_GROUP,
@@ -17,7 +16,7 @@ import {
 	YSDP_VENDOR,
 	YSDP_REBROADCAST_INTERVAL_MS,
 } from './protocol.js'
-import { clearInterval_ } from './packet.js'
+import { clearInterval_, splitPackets } from './packet.js'
 
 const logger = createModuleLogger('Network')
 
@@ -93,8 +92,8 @@ export class Network {
 		if (this.meterSocket === null) return
 		try {
 			this.meterSocket.dropMembership(YMDP_MULTICAST_GROUP)
-		} catch {
-			/* already dropped */
+		} catch (err) {
+			logDevOnly(logger, `Meter multicast membership drop skipped: ${String(err)}`)
 		}
 		this.meterSocket.close()
 		this.meterSocket = null
@@ -275,20 +274,9 @@ export class Network {
 	private onTcpData(data: Buffer): void {
 		this.callbacks.onDataReceived?.()
 		this.receiveBuffer = Buffer.concat([this.receiveBuffer, data])
-
-		while (this.receiveBuffer.length >= HEADER_LENGTH) {
-			const payloadLength = this.receiveBuffer.readUInt32BE(4)
-			const totalLength = HEADER_LENGTH + payloadLength
-
-			if (this.receiveBuffer.length < totalLength) {
-				break
-			}
-
-			const packet = this.receiveBuffer.subarray(0, totalLength)
-			this.receiveBuffer = this.receiveBuffer.subarray(totalLength)
-
-			this.callbacks.onPacket(packet)
-		}
+		const result = splitPackets(this.receiveBuffer)
+		this.receiveBuffer = result.remainder
+		for (const packet of result.packets) this.callbacks.onPacket(packet)
 	}
 
 	sendRaw(packet: Buffer): void {
@@ -320,15 +308,15 @@ function buildYsdpRequest(modelId: string, vendor: string, modelName: string): B
 	])
 
 	const payload = Buffer.concat([
-		Buffer.from([0x00]), // msgByte: request, status=0
-		Buffer.from([0x04]), // address type: IPv4
-		Buffer.alloc(4), // client IP (zeroed)
-		Buffer.alloc(12), // padding (octets 5-16 zeroed per spec)
-		Buffer.alloc(6), // client MAC (zeroed)
-		Buffer.from([serviceBytes.length]), // service name length
-		serviceBytes, // "_ypax-dm"
-		Buffer.from([0x00]), // separator byte
-		Buffer.from([subBlock.length]), // sub-block byte count
+		Buffer.from([0x00]),
+		Buffer.from([0x04]),
+		Buffer.alloc(4),
+		Buffer.alloc(12),
+		Buffer.alloc(6),
+		Buffer.from([serviceBytes.length]),
+		serviceBytes,
+		Buffer.from([0x00]),
+		Buffer.from([subBlock.length]),
 		subBlock,
 	])
 

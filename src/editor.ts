@@ -29,6 +29,7 @@ import {
 	encodeUint32,
 	encodeString,
 	encodeByteArray,
+	splitPackets,
 } from './packet.js'
 import {
 	decodePropsFromPacket,
@@ -450,14 +451,9 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 	}
 
 	private drainReceiveBuffer(): void {
-		while (this.receiveBuffer.length >= HEADER_LENGTH) {
-			const payloadLen = this.receiveBuffer.readUInt32BE(4)
-			const totalLen = HEADER_LENGTH + payloadLen
-			if (this.receiveBuffer.length < totalLen) break
-			const packet = this.receiveBuffer.slice(0, totalLen)
-			this.receiveBuffer = this.receiveBuffer.slice(totalLen)
-			this.onPacketReceived(packet)
-		}
+		const result = splitPackets(this.receiveBuffer)
+		this.receiveBuffer = result.remainder
+		for (const packet of result.packets) this.onPacketReceived(packet)
 	}
 
 	private resetKeepaliveRecvTimer(): void {

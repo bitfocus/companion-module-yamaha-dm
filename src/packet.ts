@@ -22,6 +22,21 @@ export function buildPacket(tag: string, payload: Buffer): Buffer {
 	return Buffer.concat([header, payload])
 }
 
+export function splitPackets(buffer: Buffer): { packets: Buffer[]; remainder: Buffer } {
+	const packets: Buffer[] = []
+	let offset = 0
+
+	while (buffer.length - offset >= HEADER_LENGTH) {
+		const payloadLength = buffer.readUInt32BE(offset + 4)
+		const totalLength = HEADER_LENGTH + payloadLength
+		if (buffer.length - offset < totalLength) break
+		packets.push(buffer.subarray(offset, offset + totalLength))
+		offset += totalLength
+	}
+
+	return { packets, remainder: buffer.subarray(offset) }
+}
+
 export function buildRootList(flag: number, rr: number, props: Buffer[]): Buffer {
 	const propsBuffer = Buffer.concat(props)
 	const payloadLength = 4 + propsBuffer.length
