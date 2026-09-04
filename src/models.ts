@@ -5,17 +5,23 @@ import type { DiscoveredDevice } from './config.js'
 import { probeDmModel, type DM } from './DM.js'
 import { DM3, DM3Editor, DM3S, DM3SEditor } from './DM3.js'
 import { DM7, DM7Editor, DM7C, DM7CEditor } from './DM7.js'
-import { TF1, TF1Editor, TF3, TF3Editor, TF5, TF5Editor, TFRack, TFRackEditor, TFEditor } from './TF.js'
+import { TF1, TF1Editor, TF3, TF3Editor, TF5, TF5Editor, TFRack, TFRackEditor } from './TF.js'
 import { Network } from './network.js'
 import { TCP_PORT } from './protocol.js'
 
 const logger = createModuleLogger('Models')
+
+type MixerClasses = {
+	mixer: new (instance: ModuleInstance, host: string, port: number) => DM<ModuleSchema>
+	editor: new (instance: ModuleInstance, host: string, port: number) => DM<ModuleSchema>
+}
 
 export interface ModelVariant {
 	id: string
 	label: string
 	rawModelStrings: string[]
 	schemaFallbackId?: string
+	classes: MixerClasses
 }
 
 export const MODEL_VARIANTS: readonly ModelVariant[] = [
@@ -23,30 +29,56 @@ export const MODEL_VARIANTS: readonly ModelVariant[] = [
 		id: 'DM3',
 		label: 'Yamaha DM3',
 		rawModelStrings: ['DM3'],
+		classes: { mixer: DM3, editor: DM3Editor },
 	},
 	{
 		id: 'DM3S',
 		label: 'Yamaha DM3 Standard',
 		rawModelStrings: ['DM3S'],
 		schemaFallbackId: 'DM3',
+		classes: { mixer: DM3S, editor: DM3SEditor },
 	},
 	{
 		id: 'DM7',
 		label: 'Yamaha DM7',
 		rawModelStrings: ['DM7'],
+		classes: { mixer: DM7, editor: DM7Editor },
 	},
 	{
 		id: 'DM7C',
 		label: 'Yamaha DM7C',
 		rawModelStrings: ['DM7C'],
 		schemaFallbackId: 'DM7',
+		classes: { mixer: DM7C, editor: DM7CEditor },
 	},
-	...(['TF1', 'TF3', 'TF5', 'TFRack'] as const).map((id) => ({
-		id,
-		label: id === 'TFRack' ? 'Yamaha TF-Rack' : `Yamaha ${id}`,
-		rawModelStrings: [id],
+	{
+		id: 'TF1',
+		label: 'Yamaha TF1',
+		rawModelStrings: ['TF1'],
 		schemaFallbackId: 'TF',
-	})),
+		classes: { mixer: TF1, editor: TF1Editor },
+	},
+	{
+		id: 'TF3',
+		label: 'Yamaha TF3',
+		rawModelStrings: ['TF3'],
+		schemaFallbackId: 'TF',
+		classes: { mixer: TF3, editor: TF3Editor },
+	},
+	{
+		id: 'TF5',
+		label: 'Yamaha TF5',
+		rawModelStrings: ['TF5'],
+		schemaFallbackId: 'TF',
+		classes: { mixer: TF5, editor: TF5Editor },
+	},
+	{
+		id: 'TFRack',
+		label: 'Yamaha TF-Rack',
+		rawModelStrings: ['TFRack'],
+		schemaFallbackId: 'TF',
+		classes: { mixer: TFRack, editor: TFRackEditor },
+	},
 ]
 
 export function findModelVariant(id: string): ModelVariant | null {
@@ -90,11 +122,6 @@ export interface FamilyServices {
 	stopMeter(): void
 }
 
-type MixerClasses = {
-	mixer: new (instance: ModuleInstance, host: string, port: number) => DM<ModuleSchema>
-	editor: new (instance: ModuleInstance, host: string, port: number) => DM<ModuleSchema>
-}
-
 export interface MixerFamily {
 	id: string
 	hasModel(model: string): boolean
@@ -104,17 +131,9 @@ export interface MixerFamily {
 	createServices(callbacks: FamilyServiceCallbacks): FamilyServices
 }
 
-const DM_MODEL_CLASSES: Readonly<Record<string, MixerClasses>> = {
-	DM3: { mixer: DM3, editor: DM3Editor },
-	DM3S: { mixer: DM3S, editor: DM3SEditor },
-	DM7: { mixer: DM7, editor: DM7Editor },
-	DM7C: { mixer: DM7C, editor: DM7CEditor },
-	TF1: { mixer: TF1, editor: TF1Editor },
-	TF3: { mixer: TF3, editor: TF3Editor },
-	TF5: { mixer: TF5, editor: TF5Editor },
-	TFRack: { mixer: TFRack, editor: TFRackEditor },
-	TF: { mixer: TF5, editor: TFEditor },
-}
+const DM_MODEL_CLASSES: Readonly<Record<string, MixerClasses>> = Object.fromEntries(
+	MODEL_VARIANTS.map((variant) => [variant.id, variant.classes]),
+)
 
 const DM_FAMILY: MixerFamily = {
 	id: 'DM',
