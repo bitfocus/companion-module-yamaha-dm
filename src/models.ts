@@ -135,7 +135,7 @@ const DM_MODEL_CLASSES: Readonly<Record<string, MixerClasses>> = Object.fromEntr
 	MODEL_VARIANTS.map((variant) => [variant.id, variant.classes]),
 )
 
-const DM_FAMILY: MixerFamily = {
+export const DEFAULT_MIXER_FAMILY: MixerFamily = {
 	id: 'DM',
 
 	hasModel(model: string): boolean {
@@ -204,7 +204,7 @@ const DM_FAMILY: MixerFamily = {
 	},
 }
 
-export const MIXER_FAMILIES: readonly MixerFamily[] = [DM_FAMILY]
+export const MIXER_FAMILIES: readonly MixerFamily[] = [DEFAULT_MIXER_FAMILY]
 
 export function familyForModel(model: string): MixerFamily | null {
 	return MIXER_FAMILIES.find((f) => f.hasModel(model)) ?? null

@@ -17,7 +17,7 @@ import { logDetail } from './devMode.js'
 import {
 	deriveModelFromRawModel,
 	familyForModel,
-	MIXER_FAMILIES,
+	DEFAULT_MIXER_FAMILY,
 	type FamilyServices,
 	type FoundDevice,
 } from './models.js'
@@ -184,7 +184,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			logDetail(logger, `Manual mode: probing ${this.config.host} to detect console type`)
 			this.updateStatus(InstanceStatus.Connecting, 'Detecting console type…')
 			logger.debug(`Manual mode: probing ${this.config.host} — this can take up to 10s`)
-			const productName = await MIXER_FAMILIES[0].probeModel(this, this.config.host)
+			const productName = await DEFAULT_MIXER_FAMILY.probeModel(this, this.config.host)
 			logger.debug(`Manual mode: probe returned productName="${productName ?? '(null)'}"`)
 			const detected = productName !== null ? deriveModelFromRawModel(productName) : null
 
@@ -269,7 +269,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 
 	private startDiscovery(): void {
 		if (this.familyServices === null) {
-			this.familyServices = MIXER_FAMILIES[0].createServices({
+			this.familyServices = DEFAULT_MIXER_FAMILY.createServices({
 				onDeviceFound: (found: FoundDevice) => {
 					if (!found.available) {
 						logger.warn(`Mixer at ${found.ip} has no free connection slots — skipping`)
