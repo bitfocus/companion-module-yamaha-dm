@@ -231,11 +231,10 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		value: number,
 		wireType: number,
 	): void {
-		const wireCollectionIndices = this.getParameterChangeWireCollections(tag, fnName, colIndices)
 		const packet = buildParameterChangePacket(
 			tag,
 			fnName,
-			wireCollectionIndices,
+			colIndices,
 			arrIndices,
 			value,
 			wireType,
@@ -414,11 +413,10 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		value: number | string,
 		wireType: number,
 	): Promise<void> {
-		const wireCollectionIndices = this.getParameterChangeWireCollections(tag, functionName, collectionIndices)
 		const packet = buildParameterChangePacket(
 			tag,
 			functionName,
-			wireCollectionIndices,
+			collectionIndices,
 			arrayIndices,
 			value,
 			wireType,
@@ -443,14 +441,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			this.checkAllFeedbacks()
 		}
 		await this.send(packet)
-	}
-
-	private getParameterChangeWireCollections(tag: string, functionName: string, collectionIndices: number[]): number[] {
-		if (this.getModelName() !== 'DM7' || tag !== 'MFX' || functionName !== 'FX') return collectionIndices
-		if (collectionIndices.length === 4 && collectionIndices[3] === 0) {
-			return [0, ...collectionIndices.slice(0, 3)]
-		}
-		return [0, ...collectionIndices]
 	}
 
 	public async send(packet: Buffer): Promise<void> {
