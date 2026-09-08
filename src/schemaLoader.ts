@@ -569,6 +569,13 @@ export class SchemaLoader {
 				meta = tagLookup?.get(bankKey) ?? null
 			}
 		}
+		if (meta === null && tag === 'MFX' && collectionIndices.join(',') === '0,2,4,0' && arrayIndices.length === 4) {
+			const fxIndexKey = `0,2,4,0|${arrayIndices[0]},0,0,0`
+			meta = tagLookup?.get(fxIndexKey) ?? null
+			if (meta !== null && arrayIndices[3] !== 0) {
+				meta = { ...meta, path: meta.path.replace(/\.Value$/, `.Value[${arrayIndices[3]}]`) }
+			}
+		}
 		const suffix = reason ? ` (${reason})` : ''
 		if (meta) {
 			logDevOnly(logger, `SchemaLoader: lookup HIT tag=${tag} key=${key} → path=${meta.path}${suffix}`)

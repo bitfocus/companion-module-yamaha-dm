@@ -163,10 +163,14 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 	protected override onPacketReceived(packet: Buffer): void {
 		if (packet.length >= HEADER_LENGTH + 9) {
 			const { tag, flag, rr } = this.readPacketHeader(packet)
-			logger.debug(
-				`Editor ← RAW tag=${tag} flag=0x${flag.toString(16).padStart(4, '0')} ` +
-					`rr=0x${rr.toString(16)} len=${packet.length}: ${formatAllProps(packet)}`,
-			)
+			const isKeepAlive =
+				tag === 'EEVT' && flag === FLAG_EEVT_CALL && propToString(decodePropsFromPacket(packet)[2]) === 'KeepAlive'
+			if (LOG_KEEPALIVE || !isKeepAlive) {
+				logger.debug(
+					`Editor ← RAW tag=${tag} flag=0x${flag.toString(16).padStart(4, '0')} ` +
+						`rr=0x${rr.toString(16)} len=${packet.length}: ${formatAllProps(packet)}`,
+				)
+			}
 		} else {
 			logger.debug(`Editor ← RAW short packet len=${packet.length}: ${packet.toString('hex')}`)
 		}
