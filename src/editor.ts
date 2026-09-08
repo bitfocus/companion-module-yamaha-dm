@@ -161,6 +161,16 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 	protected override stopKeepaliveTimer(): void {}
 
 	protected override onPacketReceived(packet: Buffer): void {
+		if (packet.length >= HEADER_LENGTH + 9) {
+			const { tag, flag, rr } = this.readPacketHeader(packet)
+			logger.debug(
+				`Editor ← RAW tag=${tag} flag=0x${flag.toString(16).padStart(4, '0')} ` +
+					`rr=0x${rr.toString(16)} len=${packet.length}: ${formatAllProps(packet)}`,
+			)
+		} else {
+			logger.debug(`Editor ← RAW short packet len=${packet.length}: ${packet.toString('hex')}`)
+		}
+
 		if (this.connectionState === ConnectionState.READY) {
 			if (packet.length >= HEADER_LENGTH + 9) {
 				const { flag, tag } = this.readPacketHeader(packet)
