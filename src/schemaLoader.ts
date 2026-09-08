@@ -558,7 +558,17 @@ export class SchemaLoader {
 		reason?: string,
 	): ParameterMetadata | null {
 		const key = `${collectionIndices.join(',')}|${arrayIndices.join(',')}`
-		const meta = this.lookupIndex.get(tag)?.get(key) ?? null
+		const tagLookup = this.lookupIndex.get(tag)
+		let meta = tagLookup?.get(key) ?? null
+		if (meta === null && collectionIndices[0] === 0) {
+			const compact = collectionIndices.slice(1)
+			const compactKey = `${compact.join(',')}|${arrayIndices.join(',')}`
+			meta = tagLookup?.get(compactKey) ?? null
+			if (meta === null && compact.length > 0) {
+				const bankKey = `${compact.join(',')},0|${arrayIndices.join(',')}`
+				meta = tagLookup?.get(bankKey) ?? null
+			}
+		}
 		const suffix = reason ? ` (${reason})` : ''
 		if (meta) {
 			logDevOnly(logger, `SchemaLoader: lookup HIT tag=${tag} key=${key} → path=${meta.path}${suffix}`)

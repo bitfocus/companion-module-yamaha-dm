@@ -413,7 +413,15 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		value: number | string,
 		wireType: number,
 	): Promise<void> {
-		const packet = buildParameterChangePacket(tag, functionName, collectionIndices, arrayIndices, value, wireType)
+		const packet = buildParameterChangePacket(
+			tag,
+			functionName,
+			collectionIndices,
+			arrayIndices,
+			value,
+			wireType,
+			this.getModelConfig().magic,
+		)
 		const meta = this.schemaIndex.lookup(tag, collectionIndices, arrayIndices, 'sendParam')
 		const path = meta
 			? `${functionName}.${meta.path}`

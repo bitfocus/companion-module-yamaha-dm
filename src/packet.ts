@@ -151,8 +151,11 @@ export function buildParameterChangePacket(
 	value: number | string,
 	wireType: number,
 	magic = 0xa1,
+	preamble?: { wireType: number; value: number },
 ): Buffer {
 	const depth = collectionIndices.length
+	const packetPreamble =
+		preamble ?? (magic === 0xa0 ? { wireType: WIRE_UINT16, value: 1 } : { wireType: WIRE_UINT8, value: 0 })
 
 	const colBuf = Buffer.allocUnsafe(5 + depth * 4)
 	colBuf[0] = WIRE_UINT32
@@ -193,7 +196,7 @@ export function buildParameterChangePacket(
 	return buildPacket(
 		tag,
 		buildRootList(FLAG_PARAMETER_CHANGE, RR_INITIATOR, [
-			encodeUint8(0),
+			packetPreamble.wireType === WIRE_UINT16 ? encodeUint16(packetPreamble.value) : encodeUint8(packetPreamble.value),
 			encodeString(functionName),
 			encodeString(functionName),
 			encodeUint16(depth),
