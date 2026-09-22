@@ -250,7 +250,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			wireType,
 			this.getParameterChangeMagic(),
 		)
-		this.sendDirect(packet)
+		this.sendDirect(packet, true)
 	}
 
 	constructor(instance: InstanceBase<TConfig>, host: string, port: number) {
@@ -423,6 +423,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		value: number | string,
 		wireType: number,
 		signal?: AbortSignal,
+		quiet = false,
 	): Promise<void> {
 		signal?.throwIfAborted()
 		const packet = buildParameterChangePacket(
@@ -434,16 +435,17 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			wireType,
 			this.getParameterChangeMagic(),
 		)
-		const meta = this.schemaIndex.lookup(tag, collectionIndices, arrayIndices, 'sendParam')
+		const meta = this.schemaIndex.lookup(tag, collectionIndices, arrayIndices, 'sendParam', quiet)
 		const path = meta
 			? `${functionName}.${meta.path}`
 			: `${functionName}[${collectionIndices.join(',')}:${arrayIndices.join(',')}]`
-		logDetail(logger, `→ PARAM ${tag} ${path} = ${String(value)}`)
+		if (!quiet) logDetail(logger, `→ PARAM ${tag} ${path} = ${String(value)}`)
 		const paramLookup = this.schemaIndex.lookupParam(tag, path)
 		const writeOnly = (paramLookup?.def.metadata.accessType ?? '').trim().toLowerCase() === 'w'
 		if (writeOnly) {
 			signal?.throwIfAborted()
-			await this.send(packet)
+			if (quiet) await this.sendRaw(packet, true)
+			else await this.send(packet)
 			return
 		}
 		signal?.throwIfAborted()
@@ -454,7 +456,8 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		} else {
 			this.checkAllFeedbacks()
 		}
-		await this.send(packet)
+		if (quiet) await this.sendRaw(packet, true)
+		else await this.send(packet)
 	}
 
 	public async send(packet: Buffer): Promise<void> {
@@ -466,21 +469,21 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		this.queue.enqueueOutgoing(packet)
 	}
 
-	private sendDirect(packet: Buffer): void {
+	private sendDirect(packet: Buffer, quiet = false): void {
 		if (!this.connected) return
 		const key = extractKey(packet)
 		const tag = getPacketTag(packet)
-		const meta = this.schemaIndex.lookup(tag, key.collectionIndices, key.arrayIndices, 'sendDirect')
+		const meta = this.schemaIndex.lookup(tag, key.collectionIndices, key.arrayIndices, 'sendDirect', quiet)
 		const path = meta ? `${key.functionName}.${meta.path}` : keyToString(key)
 		const directValue = extractValue(packet)
-		logDevOnly(logger, `→ DIRECT ${tag} ${path} = ${String(directValue)}`)
+		if (!quiet) logDevOnly(logger, `→ DIRECT ${tag} ${path} = ${String(directValue)}`)
 		this.dataStore.set(tag, path, directValue)
 		const directLookup = this.schemaIndex.lookupParam(tag, path)
 		if (directLookup) {
 			const feedbackId = `${tag}.${directLookup.def.id}` as Extract<keyof TConfig['feedbacks'], string>
 			void this.checkFeedbacks(feedbackId)
 		}
-		void this.sendRaw(packet)
+		void this.sendRaw(packet, quiet)
 	}
 
 	public abstract getModelName(): string

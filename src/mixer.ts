@@ -45,7 +45,7 @@ export abstract class Mixer<TConfig extends InstanceTypes & { secrets: undefined
 			this.sendFadeStep(tag, fnName, colIndices, arrIndices, value, wireType)
 		},
 		sendFinal: (tag, fnName, colIndices, arrIndices, value, wireType): void => {
-			void this.sendParameterChange(tag, fnName, colIndices, arrIndices, value, wireType)
+			void this.sendParameterChange(tag, fnName, colIndices, arrIndices, value, wireType, undefined, true)
 		},
 	})
 	private wasRecording = false
@@ -97,6 +97,7 @@ export abstract class Mixer<TConfig extends InstanceTypes & { secrets: undefined
 		value: number | string,
 		wireType: number,
 		signal?: AbortSignal,
+		quiet?: boolean,
 	): Promise<void>
 
 	public async startFade(

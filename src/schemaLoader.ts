@@ -545,6 +545,7 @@ export class SchemaLoader {
 		collectionIndices: number[],
 		arrayIndices: number[],
 		reason?: string,
+		quiet = false,
 	): ParameterMetadata | null {
 		const key = `${collectionIndices.join(',')}|${arrayIndices.join(',')}`
 		const tagLookup = this.lookupIndex.get(tag)
@@ -565,11 +566,13 @@ export class SchemaLoader {
 				meta = { ...meta, path: meta.path.replace(/\.Value$/, `.Value[${arrayIndices[3]}]`) }
 			}
 		}
-		const suffix = reason ? ` (${reason})` : ''
-		if (meta) {
-			logDevOnly(logger, `SchemaLoader: lookup HIT tag=${tag} key=${key} → path=${meta.path}${suffix}`)
-		} else {
-			logDevOnly(logger, `SchemaLoader: lookup MISS tag=${tag} key=${key}${suffix}`)
+		if (!quiet) {
+			const suffix = reason ? ` (${reason})` : ''
+			if (meta) {
+				logDevOnly(logger, `SchemaLoader: lookup HIT tag=${tag} key=${key} → path=${meta.path}${suffix}`)
+			} else {
+				logDevOnly(logger, `SchemaLoader: lookup MISS tag=${tag} key=${key}${suffix}`)
+			}
 		}
 		return meta
 	}

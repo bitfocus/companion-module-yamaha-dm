@@ -142,7 +142,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 					const tag = getPacketTag(packet)
 					const key = extractKey(packet)
 					const value = extractValue(packet)
-					const meta = this.schemaIndex.lookup(tag, key.collectionIndices, key.arrayIndices, 'sendRaw')
+					const meta = this.schemaIndex.lookup(tag, key.collectionIndices, key.arrayIndices, 'sendRaw', quiet)
 					if (meta !== null) {
 						const path = `${key.functionName}.${meta.path}`
 						this.dataStore.set(tag, path, value)
@@ -270,7 +270,6 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		// All non-handshake EEVTs use the shared DM implementation.
 		super.onEevt(packet)
 	}
-
 
 	private static readonly LIBRARY_NAMES: Readonly<Record<string, string>> = {
 		DS_A: 'SceneUA',

@@ -445,118 +445,122 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 						logger,
 						`${actionId}: bitmap write — ${selections.length} target(s), ${selected.size}/${bitAxis.count} bits set`,
 					)
-					for (const selection of selections) {
-						for (let bit = 1; bit <= bitAxis.count; bit++) {
-							const indexedPath = buildIndexedPath(bmPath, param.options, {
-								...selection,
-								[bitAxis.name]: bit,
-							})
-							const indices = mixer.schema.lookupByPath(param.tag, indexedPath)
-							if (!indices) {
-								logger.error(`${actionId}: could not resolve indices for path "${indexedPath}"`)
-								continue
-							}
-							await mixer.sendParameterChange(
-								param.tag,
-								bmFnName,
-								indices.collectionIndices,
-								indices.arrayIndices,
-								selected.has(bit) ? 1 : 0,
-								bmWireType,
-								context.signal,
-							)
-						}
-					}
+					await Promise.all(
+						selections.flatMap((selection) =>
+							Array.from({ length: bitAxis.count }, (_, index) => index + 1).map(async (bit) => {
+								const indexedPath = buildIndexedPath(bmPath, param.options, {
+									...selection,
+									[bitAxis.name]: bit,
+								})
+								const indices = mixer.schema.lookupByPath(param.tag, indexedPath)
+								if (!indices) {
+									logger.error(`${actionId}: could not resolve indices for path "${indexedPath}"`)
+									return
+								}
+								await mixer.sendParameterChange(
+									param.tag,
+									bmFnName,
+									indices.collectionIndices,
+									indices.arrayIndices,
+									selected.has(bit) ? 1 : 0,
+									bmWireType,
+									context.signal,
+								)
+							}),
+						),
+					)
 					return
 				}
 				const fnName = TAG_TO_FUNCTION[param.tag] ?? param.tag
 				const isRelative = !isBoolean && param.type !== 'string' && paramKind !== 'chinfo' && Boolean(opts['relative'])
 				const isFade = !isBoolean && param.type !== 'string' && paramKind !== 'chinfo' && Boolean(opts['fade'])
-				for (const selection of expandOptionSelections(param.options, opts)) {
-					const dataStorePath = buildIndexedPath(param.id, param.options, selection)
-					let rawValue: number | string
-					if (paramKind === 'chinfo') {
-						const raw = typeof opts['value'] === 'string' ? opts['value'] : 'input:1'
-						const colon = raw.indexOf(':')
-						const type = raw.slice(0, colon) as ChinfoChannelType
-						const n = Number(raw.slice(colon + 1))
-						rawValue =
-							mixer.buildChinfo(
-								type,
-								type === 'stereo' || type === 'stin' ? 1 : n,
-								type === 'stereo' ? (n as 0 | 1 | 2 | 3) : 0,
-							) ?? 0
-					} else if (param.type === 'string') {
-						const value = opts['value']
-						rawValue =
-							typeof value === 'string'
-								? value
-								: typeof value === 'number' || typeof value === 'boolean'
-									? String(value)
-									: ''
-					} else {
-						const current = mixer.dataStore.get(param.tag, dataStorePath)?.value
-						const currentRaw = current != null ? Number(current) : 0
-						const displayValue = Number(opts['value'] ?? 0)
-						if (isBoolean)
-							rawValue = displayValue === TOGGLE_VALUE ? (current === 0 || current === false ? 1 : 0) : displayValue
-						else if (isRelative) {
-							const rawOffset = Math.round(Number(opts['relative_value'] ?? 0) * scaling)
-							const floor = isFaderMin ? Math.round(FADER_AUDIBLE_MIN * scaling) : null
-							if (isFaderMin && currentRaw === FADER_OFF_RAW && rawOffset <= 0) rawValue = FADER_OFF_RAW
-							else if (isFaderMin) {
-								const result = (currentRaw === FADER_OFF_RAW ? floor! : currentRaw) + rawOffset
-								rawValue = result < floor! ? FADER_OFF_RAW : Math.min(param.metadata.maximum ?? Infinity, result)
-							} else
-								rawValue = Math.max(
-									param.metadata.minimum ?? -Infinity,
-									Math.min(param.metadata.maximum ?? Infinity, currentRaw + rawOffset),
-								)
-						} else
+				await Promise.all(
+					expandOptionSelections(param.options, opts).map(async (selection) => {
+						const dataStorePath = buildIndexedPath(param.id, param.options, selection)
+						let rawValue: number | string
+						if (paramKind === 'chinfo') {
+							const raw = typeof opts['value'] === 'string' ? opts['value'] : 'input:1'
+							const colon = raw.indexOf(':')
+							const type = raw.slice(0, colon) as ChinfoChannelType
+							const n = Number(raw.slice(colon + 1))
 							rawValue =
-								param.metadata.minimum === FADER_OFF_RAW && displayValue < FADER_AUDIBLE_MIN
-									? FADER_OFF_RAW
-									: Math.round(displayValue * scaling)
-					}
-					const pathBase = param.options.some((option) => option.name === `${fnName}_2`)
-						? param.id
-						: param.id.startsWith(`${fnName}.`)
-							? param.id.slice(fnName.length + 1)
-							: param.id
-					const indexedPath = buildIndexedPath(pathBase, param.options, selection)
-					const indexedPathWithoutFn = indexedPath.startsWith(`${fnName}.`)
-						? indexedPath.slice(fnName.length + 1)
-						: indexedPath
-					const indices = mixer.schema.lookupByPath(param.tag, indexedPathWithoutFn)
-					if (!indices) {
-						logger.error(`${actionId}: could not resolve indices for path "${indexedPathWithoutFn}"`)
-						continue
-					}
-					if (isFade && typeof rawValue === 'number')
-						await mixer.startFade(
-							param.tag,
-							fnName,
-							indices.collectionIndices,
-							indices.arrayIndices,
-							wireTypeFromParamType(param.type),
-							dataStorePath,
-							rawValue,
-							Number(opts['fade_time'] ?? 1000),
-							isFaderMin ? Math.round(FADER_OFF_STEP * scaling) : undefined,
-							scaling,
-							context.signal,
-						)
-					else
-						await mixer.sendParameterChange(
-							param.tag,
-							fnName,
-							indices.collectionIndices,
-							indices.arrayIndices,
-							rawValue,
-							wireTypeFromParamType(param.type),
-							context.signal,
-						)
-				}
+								mixer.buildChinfo(
+									type,
+									type === 'stereo' || type === 'stin' ? 1 : n,
+									type === 'stereo' ? (n as 0 | 1 | 2 | 3) : 0,
+								) ?? 0
+						} else if (param.type === 'string') {
+							const value = opts['value']
+							rawValue =
+								typeof value === 'string'
+									? value
+									: typeof value === 'number' || typeof value === 'boolean'
+										? String(value)
+										: ''
+						} else {
+							const current = mixer.dataStore.get(param.tag, dataStorePath)?.value
+							const currentRaw = current != null ? Number(current) : 0
+							const displayValue = Number(opts['value'] ?? 0)
+							if (isBoolean)
+								rawValue = displayValue === TOGGLE_VALUE ? (current === 0 || current === false ? 1 : 0) : displayValue
+							else if (isRelative) {
+								const rawOffset = Math.round(Number(opts['relative_value'] ?? 0) * scaling)
+								const floor = isFaderMin ? Math.round(FADER_AUDIBLE_MIN * scaling) : null
+								if (isFaderMin && currentRaw === FADER_OFF_RAW && rawOffset <= 0) rawValue = FADER_OFF_RAW
+								else if (isFaderMin) {
+									const result = (currentRaw === FADER_OFF_RAW ? floor! : currentRaw) + rawOffset
+									rawValue = result < floor! ? FADER_OFF_RAW : Math.min(param.metadata.maximum ?? Infinity, result)
+								} else
+									rawValue = Math.max(
+										param.metadata.minimum ?? -Infinity,
+										Math.min(param.metadata.maximum ?? Infinity, currentRaw + rawOffset),
+									)
+							} else
+								rawValue =
+									param.metadata.minimum === FADER_OFF_RAW && displayValue < FADER_AUDIBLE_MIN
+										? FADER_OFF_RAW
+										: Math.round(displayValue * scaling)
+						}
+						const pathBase = param.options.some((option) => option.name === `${fnName}_2`)
+							? param.id
+							: param.id.startsWith(`${fnName}.`)
+								? param.id.slice(fnName.length + 1)
+								: param.id
+						const indexedPath = buildIndexedPath(pathBase, param.options, selection)
+						const indexedPathWithoutFn = indexedPath.startsWith(`${fnName}.`)
+							? indexedPath.slice(fnName.length + 1)
+							: indexedPath
+						const indices = mixer.schema.lookupByPath(param.tag, indexedPathWithoutFn)
+						if (!indices) {
+							logger.error(`${actionId}: could not resolve indices for path "${indexedPathWithoutFn}"`)
+							return
+						}
+						if (isFade && typeof rawValue === 'number')
+							await mixer.startFade(
+								param.tag,
+								fnName,
+								indices.collectionIndices,
+								indices.arrayIndices,
+								wireTypeFromParamType(param.type),
+								dataStorePath,
+								rawValue,
+								Number(opts['fade_time'] ?? 1000),
+								isFaderMin ? Math.round(FADER_OFF_STEP * scaling) : undefined,
+								scaling,
+								context.signal,
+							)
+						else
+							await mixer.sendParameterChange(
+								param.tag,
+								fnName,
+								indices.collectionIndices,
+								indices.arrayIndices,
+								rawValue,
+								wireTypeFromParamType(param.type),
+								context.signal,
+							)
+					}),
+				)
 			},
 		}
 		actions[actionId] = action
