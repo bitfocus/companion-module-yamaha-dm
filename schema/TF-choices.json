@@ -1,0 +1,300 @@
+{
+  "MBKU.Backup.Product.ProductName": [
+    "TF1"
+  ],
+  "MCSS.ConsoleStatus.GUI.View_FxSelectType.PluginName": [],
+  "MFX.FX.FX.Param.PluginName": [
+    "MonoDelay",
+    "DualPitch",
+    "ReverbHall"
+  ],
+  "MFX.FX.InsFX.Param.PluginName": [
+    "ReverbStage",
+    "StereoDelay"
+  ],
+  "MMIX.Mixing.InputChannel.Label.Category": [
+    "Vocal"
+  ],
+  "MMIX.Mixing.InputChannel.Label.Color": [
+    "Blue"
+  ],
+  "MMIX.Mixing.InputChannel.Label.Icon": [
+    "DynamicMic"
+  ],
+  "MMIX.Mixing.InputChannel.PEQ.Bank.Type": [
+    "BOLD"
+  ],
+  "MMIX.Mixing.InputChannel.PEQ.Bank.OneKnob.Mode": [
+    "Intensity",
+    "Vocal"
+  ],
+  "MMIX.Mixing.InputChannel.Gate.Bank.Type": [
+    "GATE"
+  ],
+  "MMIX.Mixing.InputChannel.Comp.Bank.Type": [
+    "COMP"
+  ],
+  "MMIX.Mixing.InputChannel.Comp.Bank.Compressor.Knee": [
+    "SOFT-2"
+  ],
+  "MMIX.Mixing.InputChannel.Comp.Bank.DeEsser.Type": [
+    "BPF"
+  ],
+  "MMIX.Mixing.InputChannel.Library.LastRecallPreset.Title": [
+    "- - - - - - - -"
+  ],
+  "MMIX.Mixing.StInChannel.Label.Category": [
+    "Others"
+  ],
+  "MMIX.Mixing.StInChannel.Label.Color": [
+    "Blue"
+  ],
+  "MMIX.Mixing.StInChannel.Label.Icon": [
+    "Blank",
+    "Media3",
+    "Media2"
+  ],
+  "MMIX.Mixing.StInChannel.PEQ.Bank.Type": [
+    "BOLD"
+  ],
+  "MMIX.Mixing.StInChannel.PEQ.Bank.OneKnob.Mode": [
+    "Intensity"
+  ],
+  "MMIX.Mixing.StInChannel.Library.LastRecallPreset.Title": [
+    "- - - - - - - -"
+  ],
+  "MMIX.Mixing.FxRtnChannel.Label.Category": [
+    "Others"
+  ],
+  "MMIX.Mixing.FxRtnChannel.Label.Color": [
+    "Blue"
+  ],
+  "MMIX.Mixing.FxRtnChannel.Label.Icon": [
+    "Effect"
+  ],
+  "MMIX.Mixing.FxRtnChannel.PEQ.Bank.Type": [
+    "BOLD"
+  ],
+  "MMIX.Mixing.FxRtnChannel.PEQ.Bank.OneKnob.Mode": [
+    "Intensity"
+  ],
+  "MMIX.Mixing.FxRtnChannel.Library.LastRecallPreset.Title": [
+    "- - - - - - - -"
+  ],
+  "MMIX.Mixing.Group.Label.Category": [
+    "Others"
+  ],
+  "MMIX.Mixing.Group.Label.Color": [
+    "Orange"
+  ],
+  "MMIX.Mixing.Group.Label.Icon": [
+    "Blank"
+  ],
+  "MMIX.Mixing.Group.PEQ.Bank.Type": [
+    "BOLD"
+  ],
+  "MMIX.Mixing.Group.PEQ.Bank.OneKnob.Mode": [
+    "Loudness"
+  ],
+  "MMIX.Mixing.Group.Comp.Bank.Type": [
+    "COMP"
+  ],
+  "MMIX.Mixing.Group.Comp.Bank.Compressor.Knee": [
+    "SOFT-2"
+  ],
+  "MMIX.Mixing.Mix.Label.Category": [
+    "Output"
+  ],
+  "MMIX.Mixing.Mix.Label.Color": [
+    "Orange"
+  ],
+  "MMIX.Mixing.Mix.Label.Icon": [
+    "Wedge"
+  ],
+  "MMIX.Mixing.Mix.PEQ.Bank.Type": [
+    "BOLD"
+  ],
+  "MMIX.Mixing.Mix.PEQ.Bank.OneKnob.Mode": [
+    "Loudness"
+  ],
+  "MMIX.Mixing.Mix.Comp.Bank.Type": [
+    "COMP"
+  ],
+  "MMIX.Mixing.Mix.Comp.Bank.Compressor.Knee": [
+    "HARD"
+  ],
+  "MMIX.Mixing.Mix.Library.LastRecallPreset.Title": [
+    "- - - - - - - -"
+  ],
+  "MMIX.Mixing.StMix.Label.Category": [
+    "Output"
+  ],
+  "MMIX.Mixing.StMix.Label.Color": [
+    "Orange"
+  ],
+  "MMIX.Mixing.StMix.Label.Icon": [
+    "In-Ear"
+  ],
+  "MMIX.Mixing.StMix.PEQ.Bank.Type": [
+    "BOLD"
+  ],
+  "MMIX.Mixing.StMix.PEQ.Bank.OneKnob.Mode": [
+    "Loudness"
+  ],
+  "MMIX.Mixing.StMix.Comp.Bank.Type": [
+    "COMP"
+  ],
+  "MMIX.Mixing.StMix.Comp.Bank.Compressor.Knee": [
+    "SOFT-2"
+  ],
+  "MMIX.Mixing.StMix.Library.LastRecallPreset.Title": [
+    "- - - - - - - -"
+  ],
+  "MMIX.Mixing.Matrix.Label.Category": [
+    "Output"
+  ],
+  "MMIX.Mixing.Matrix.Label.Color": [
+    "Orange"
+  ],
+  "MMIX.Mixing.Matrix.Label.Icon": [
+    "Blank"
+  ],
+  "MMIX.Mixing.Matrix.PEQ.Bank.Type": [
+    "BOLD"
+  ],
+  "MMIX.Mixing.Matrix.PEQ.Bank.OneKnob.Mode": [
+    "Loudness"
+  ],
+  "MMIX.Mixing.Matrix.Library.LastRecallPreset.Title": [
+    "- - - - - - - -"
+  ],
+  "MMIX.Mixing.Stereo.Label.Category": [
+    "Output"
+  ],
+  "MMIX.Mixing.Stereo.Label.Color": [
+    "Red"
+  ],
+  "MMIX.Mixing.Stereo.Label.Icon": [
+    "Speaker"
+  ],
+  "MMIX.Mixing.Stereo.PEQ.Bank.Type": [
+    "BOLD"
+  ],
+  "MMIX.Mixing.Stereo.PEQ.Bank.OneKnob.Mode": [
+    "Loudness"
+  ],
+  "MMIX.Mixing.Stereo.Comp.Bank.Type": [
+    "COMP"
+  ],
+  "MMIX.Mixing.Stereo.Comp.Bank.Compressor.Knee": [
+    "HARD"
+  ],
+  "MMIX.Mixing.Stereo.Library.LastRecallPreset.Title": [
+    "- - - - - - - -"
+  ],
+  "MMIX.Mixing.Mono.Label.Category": [
+    "Output"
+  ],
+  "MMIX.Mixing.Mono.Label.Color": [
+    "Yellow"
+  ],
+  "MMIX.Mixing.Mono.Label.Icon": [
+    "SubWoofer"
+  ],
+  "MMIX.Mixing.Mono.PEQ.Bank.Type": [
+    "BOLD"
+  ],
+  "MMIX.Mixing.Mono.PEQ.Bank.OneKnob.Mode": [
+    "Intensity"
+  ],
+  "MMIX.Mixing.Mono.Comp.Bank.Type": [
+    "COMP"
+  ],
+  "MMIX.Mixing.Mono.Comp.Bank.Compressor.Knee": [
+    "HARD"
+  ],
+  "MMIX.Mixing.Mono.Library.LastRecallPreset.Title": [
+    "- - - - - - - -"
+  ],
+  "MMIX.Mixing.DCA.Label.Category": [
+    "Others"
+  ],
+  "MMIX.Mixing.DCA.Label.Color": [
+    "Yellow"
+  ],
+  "MMIX.Mixing.DCA.Label.Icon": [
+    "Blank"
+  ],
+  "MPST.PresetInfo.Info.ProductName": [
+    "TF"
+  ],
+  "MPST.PresetInfo.Info.ChType": [
+    "CH"
+  ],
+  "MPST.PresetInfo.Info.Color": [
+    "Blue"
+  ],
+  "MPRJ.ProjectInfo.Info.ProductName": [
+    "TF"
+  ],
+  "MSCN.SceneInfo.Info.ProductName": [
+    "TF"
+  ],
+  "MSCN.SceneInfo.Focus.DataFormat": [
+    "TF"
+  ],
+  "MSEC.Security.UserAccount.DataFormat": [
+    "TF"
+  ],
+  "MSEC.Security.UserAccount.TF.Account.UserName": [
+    "Administrator"
+  ],
+  "MSEC.Security.UserAccount.TF.Account.UserType": [
+    "Administrator"
+  ],
+  "MSUP.Setup.Oscillator.Mode": [
+    "SINE 1CH",
+    "BURST"
+  ],
+  "MSUP.Setup.Recorder.Record.Format": [
+    "WAV",
+    "MP3 48kHz/3"
+  ],
+  "MSUP.Setup.MIDI.Port.Tx": [
+    "Console1",
+    "USB"
+  ],
+  "MSUP.Setup.MIDI.Port.Rx": [
+    "Console1",
+    "USB"
+  ],
+  "MSUP.Setup.RecallSafe.DataFormat": [
+    "TF"
+  ],
+  "MSTA.StaticSetup.DateTime.CityName": [
+    "Tokyo"
+  ],
+  "Bank": [
+    {
+      "id": 1,
+      "label": "Bank A"
+    },
+    {
+      "id": 2,
+      "label": "Bank B"
+    }
+  ],
+  "Cue": [
+    {
+      "id": 1,
+      "label": "CUE A"
+    },
+    {
+      "id": 2,
+      "label": "CUE B"
+    }
+  ],
+  "MSTA.StaticSetup.Network.DeviceName": [
+    "Yamaha TF"
+  ]
+}

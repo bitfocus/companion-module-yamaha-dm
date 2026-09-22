@@ -1,10 +1,12 @@
-# Yamaha DM3 / DM7 Protocol
+# Yamaha DM-family Protocol
 
-This document describes the confirmed TCP/UDP communication protocol between the
-Yamaha DM3/DM7 digital mixers and control clients.
+This document describes the confirmed TCP/UDP communication protocol between
+Yamaha DM-family mixers and control clients. The current implementations cover
+DM3/DM3S, DM7/DM7C, DM5/DM5C, and the TF family uses the same general Yamaha
+Editor/MMSXLIT mechanisms where applicable.
 
 **Sources (in order of reliability):**
-- XML descriptor files from Yamaha DM3/DM7 editor installations — authoritative for parameter structure
+- XML descriptor files from Yamaha DM/TF editor installations — authoritative for parameter structure
 - pcap captures from official Yamaha Editor sessions — authoritative for wire format
 - Original reverse-engineered protocol notes (`protocol_original.md`) — reference only, contains errors
 
@@ -17,7 +19,8 @@ subnet broadcast address (e.g. `192.168.1.255`). The mixer replies directly to
 the client's IP.
 
 Note: other Yamaha devices (e.g. stageboxes) also broadcast on this port using
-the `_ypa-scp` search string. Filter on `_ypax-dm` to identify DM3/DM7 mixers only.
+the `_ypa-scp` search string. Filter on `_ypax-dm` to identify DM-family
+mixers.
 
 ### Request
 
@@ -129,7 +132,9 @@ Property dump is parsed, mirroring how model detection already worked.
 
 ## TCP Connection
 
-Port **50368**. Format and handshake sequence are identical for DM3 and DM7.
+Port **50368**. The DM3, DM7, and DM5 families use the same packet framing and
+handshake structure, with model-specific schema and parameter-path details
+described below.
 
 ---
 
@@ -471,17 +476,18 @@ Used for both setting a parameter (PC → Mixer) and receiving state updates
 clients regardless of who initiated the change. No application-level ack is
 sent — it is fire-and-forget in both directions.
 
-**Property layout (DM3 and DM7 share the same prop indices):**
+**Property layout (the property indices are shared; the preamble and magic
+identify the connection role):**
 
 | Index | Type          | DM3 value                        | DM7 value |
 |-------|---------------|----------------------------------|-----------|
-| 0     | uint8 (DM3) / uint16 (DM7) | `0x00`              | `0x0000` |
+| 0     | uint8 / uint16 preamble | role-dependent; normally `0x00` | role-dependent; normally `0x0000` |
 | 1     | string        | function name (e.g. "Mixing")    | same |
 | 2     | string        | function name (repeated)         | same |
 | 3     | uint16        | tree depth                       | same |
 | 4     | uint32[depth] | collection indices (0-based child order) | **string** — slash-separated path below function root (e.g. `"InputChannel/Fader/Level"`) |
 | 5     | uint32[depth] | array indices                    | same |
-| 6     | uint32        | `0xa1` (DM3 magic)               | `0xa0` (DM7 magic) |
+| 6     | uint32        | `0xa0` client → mixer             | `0xa1` mixer → Editor |
 | 7     | any           | value                            | same |
 
 **DM3 — Tree index rule:** collection index = 0-based child order in the parent
@@ -492,8 +498,11 @@ separator (e.g. `"InputChannel/Fader/Level"`). prop[5] carries the array indices
 as uint32[depth] as on DM3. The depth in prop[3] equals the number of segments
 in the path string.
 
-**DM7 prop[0]** is `uint16` (2 bytes) vs DM3's `uint8` (1 byte) — same value
-(0x00) but different wire encoding, adding 1 byte to the property header.
+The preamble and magic are connection-role details, not model identifiers:
+client → mixer uses a `uint16` preamble and magic `0xa0`; mixer → Editor uses
+a `uint8` preamble and magic `0xa1`. DM3, DM7, DM5, and their variants use the
+same role mapping. The EditorServer therefore overrides the base DM value
+when it emulates the mixer side.
 
 **Example: DM3 fader level, InputChannel 2**
 ```
@@ -501,20 +510,20 @@ MMIX  flag=0x0111  reqReply=0x01
   prop[3] uint16      = 3          (depth)
   prop[4] uint32[3]   = [0, 15, 0] (InputChannel[0] → Fader[15] → Level[0])
   prop[5] uint32[3]   = [1, 0, 0]  (channel 2, 0-based)
-  prop[6] uint32      = 0xa1       (DM3 magic)
+  prop[6] uint32      = 0xa0       (client → mixer role magic)
   prop[7] int32       = -9200      (÷100 = -92.00 dB)
 ```
 
 **Example: DM7 fader level, InputChannel 1** (confirmed from live capture)
 ```
 MMIX  flag=0x0111  reqReply=0x01
-  prop[0] uint16      = 0x0000     (DM7 extra prefix)
+  prop[0] uint16      = 0x0000     (client → mixer preamble)
   prop[1] string      = "Mixing"
   prop[2] string      = "Mixing"   (repeated)
   prop[3] uint16      = 3          (depth = 3 path segments)
   prop[4] string      = "InputChannel/Fader/Level"
   prop[5] uint32[3]   = [0, 0, 0]  (channel 1, 0-based array indices)
-  prop[6] uint32      = 0xa0       (DM7 magic)
+  prop[6] uint32      = 0xa0       (client → mixer role magic)
   prop[7] int32       = -8800      (÷100 = -88.00 dB)
 ```
 
@@ -591,6 +600,16 @@ All numeric values *inside* the MMSXLIT blob (prop7's data) are
 **Timing:** All MMSXLIT dumps arrive within approximately 120ms of the batch
 subscription request on DM3. On DM7, large dumps (e.g. Setup's MMSXLIT can be
 ~580KB when present) may span many TCP segments and take longer.
+
+### Compact Editor MMSXLIT status response
+
+During Editor→module synchronization, the Editor may follow a full `0x0114`
+state transfer with a compact `0x0114 rr=0x10` packet containing one `uint32`
+property instead of the normal nine-property wrapper. DM7 captures show this
+form as a 26-byte packet with status value `0x80000002`. It is a valid protocol
+status response, not a truncated MMSXLIT blob. The module records the raw
+packet and status, retains the existing full state, and does not send it
+through the MMSXLIT schema parser.
 
 ```
 prop7 data (the MMSXLIT blob), all fields little-endian:
@@ -931,7 +950,7 @@ Note: the previously documented header was 7 bytes — the pad byte at position 
 
 ### DM3 Meter Block IDs
 
-DM7 note (2026-07-19): the DM7's meter schema (DM7-1_75-meters.json) is
+DM7 note (2026-07-19): the DM7-5 meter schema (DM7-5-meters.json) is
 IDENTICAL to the DM3's for all shared channel types — same pickPoints and
 same block ids — so the same PEAK_HOLD_BLOCK_IDS set is applied to both
 models. However this survey is DM3-pcap evidence; 0x81 peak-hold streams on
@@ -1203,10 +1222,17 @@ acknowledgment and doesn't require any further reply.
 All protocol constant values are confirmed from pcap captures. Import from `protocol.ts` — never inline these values elsewhere.
 
 - **Wire type bytes** (property encoding): `WIRE_UINT8=0x11`, `WIRE_UINT16=0x12`, `WIRE_UINT32=0x14`, `WIRE_INT8=0x21`, `WIRE_INT16=0x22`, `WIRE_INT32=0x24`, `WIRE_STRING=0x31`
-- **Model magic** (prop[6] of 0x0111): `DM3=0xa1`, `DM7=0xa0`
+- **Parameter-change role constants** (prop[6] of 0x0111):
+  `PARAMETER_CHANGE_MAGIC_CLIENT_TO_MIXER=0xa0` and
+  `PARAMETER_CHANGE_MAGIC_MIXER_TO_EDITOR=0xa1`. These values are selected by
+  connection role, not by mixer model.
 - **YSDP_HEADER_LENGTH=6**: TCP uses HEADER_LENGTH (8 bytes); YSDP uses a uint16 length field, so 6 bytes total header
-- **YSDP_TARGETS**: one broadcast entry per model (DM3S, DM7C) — one request packet sent per entry on discovery
-- **hash1 is NOT listed in constants** — it is supplied by the mixer (0x0110 HashReply, step 3 of the handshake), cached per model/firmware via Hash1Cache (see parsing.md), and is never hardcoded or computed by the PC
+- **YSDP_TARGETS**: one broadcast entry with empty model/name fields; the mixer
+  replies to the generic `_ypax-dm` request and the reply's model string is
+  used for model selection.
+- **hash1 is NOT listed in constants** — it is supplied by the mixer (0x0110
+  HashReply, step 3 of the handshake), cached by compatible family/firmware
+  via Hash1Cache (see parsing.md), and is never hardcoded or computed by the PC
 - **LOG_KEEPALIVE**: set to true to include EEVT keepalive packets in the debug log (disabled by default — too noisy)
 - **FUNCTION_TO_TAG / TAG_TO_FUNCTION**: maps between XML function names (e.g. `Mixing`) and 4-char wire tags (e.g. `MMIX`). Tags shorter than 4 bytes (MFX, MPR) are null-padded to 4 bytes on the wire by `buildPacket()`
 
@@ -1228,8 +1254,7 @@ Defines the full public interface with no business logic. All Companion API call
 
 Runtime values learned from the mixer are kept in the module's data store or
 file caches as appropriate. Hash1 and MMSXLIT caches are stored under the cache
-directory rather than in the user-facing instance configuration; legacy
-config-embedded cache fields are migrated once and then cleared.
+directory rather than in the user-facing instance configuration.
 
 ### config.ts — Module config
 - **Live device list**: devices found by the continuous YSDP scan. Never persisted.
@@ -1244,7 +1269,9 @@ config-embedded cache fields are migrated once and then cleared.
 - **Wire type map**: maps XML type strings to wire type bytes for building outgoing 0x0111 packets
 - **Fader -∞ sentinel**: `FADER_OFF_RAW = -32768` is the protocol sentinel for fader off (not a real dB value). The UI presents -∞ as a distinct step below the audible range (`FADER_AUDIBLE_MIN = -138 dB`). The display minimum is -139, which renders as -∞. `clampValues` ensures expression-mode values below -139 clamp to -139.
 - **Relative actions**: for relative value changes, the current raw value is read from DataStore. If the current value is `FADER_OFF_RAW` and the offset is negative, the value stays at -∞. Otherwise, `FADER_OFF_RAW` is treated as the audible floor for arithmetic, then snapped back if the result falls below the floor.
-- **choices.json loading**: loads from `schema/{Model}-{firmware}-choices.json` using the same firmware-selection logic as the schema CSV
+- **choices.json loading**: loads from one family file (`DM3-choices.json`, `DM7-5-choices.json`, or `TF-choices.json`); choice data is shared across firmware versions and model variants within that family
+- **choice entries**: ordinary equal-id string choices remain compact on disk; entries with custom labels or numeric ids use `{id, label}` objects. Both forms are normalized in memory, and numeric ids are preserved when actions are sent.
+- **choice axis labels**: indexed dropdowns marked `optionNKind: "choices"` use the bare axis key from the family choices file, while unmarked axes retain generated labels such as `Tempo 1`.
 - **chinfo channel choices**: built from the same list as the `eevt.select_channel` action
 
 ### schemaHelpers.ts — Shared action/feedback utilities
@@ -1308,7 +1335,11 @@ No active migrations. The config is current. `UpgradeScripts` is an empty array.
 
 `Meter` (abstract base) owns a dedicated UDP socket on port 50240 joined to multicast group `239.192.0.164`. The discovery socket on port 54330 handles YSDP only. `startMeter()`/`stopMeter()` are called from `main.ts` on connect/disconnect.
 
-`loadMeterSchema(model)` reads `schema/{model}-*-meters.json`. The JSON is keyed by `blockId` — the YMDP block ID high byte, which is the pick point index confirmed from pcap captures and MixingStation protocol reference. Each entry has `blockId`, `channelType`, `pickPoint`, `isGR`, `scaling`, `unit`, `min`, `max`.
+`loadMeterSchema(model)` reads the family file `DM3-meters.json`,
+`DM7-5-meters.json`, or `TF-meters.json`. The JSON is keyed by `blockId` —
+the YMDP block ID high byte, which is the pick point index confirmed from pcap
+captures and MixingStation protocol reference. Each entry has `blockId`,
+`channelType`, `pickPoint`, `isGR`, `scaling`, `unit`, `min`, `max`.
 
 `processPacket(data)` parses each block's 8-byte header: `rawType(1) + bidHi(1) + bidLo(1) + pad(1) + length(4)`. Looks up `bidHi` in the schema map. Dispatches callbacks keyed by `"bidHi:rawType:channelIndex"`.
 
@@ -1316,4 +1347,7 @@ No active migrations. The config is current. `UpgradeScripts` is an empty array.
 
 `PEAK_HOLD_BLOCK_IDS` in `feedbacks.ts` lists block IDs that have confirmed peak-hold (`lo=0x01`) variants from pcap.
 
-`generate-schema.ts --meter mms_Meter.xml` uses `DM3_BLOCK_MAP` (static, pcap/MixingStation confirmed) as the source of block IDs and pick point ordering. XML provides parameter metadata (scaling, unit, min, max). Output: `{model}-{firmware}-meters.json`.
+`generate-schema.ts --meter mms_Meter.xml` uses `DM3_BLOCK_MAP` (static,
+pcap/MixingStation confirmed) as the source of block IDs and pick point
+ordering. XML provides parameter metadata (scaling, unit, min, max). Output is
+the family meter file, independent of firmware.

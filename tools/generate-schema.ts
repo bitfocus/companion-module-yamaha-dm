@@ -39,6 +39,8 @@ type XmlNode = XmlParam | XmlCollection
 
 type OptionAxis = { name: string; count: number }
 
+type ChoiceOption = { id: string | number; label: string }
+
 function optionAxisName(pathSegments: string[], segmentName: string): string {
 	const occurrence = pathSegments.filter((segment) => segment === segmentName).length + 1
 	return occurrence === 1 ? segmentName : `${segmentName}_${occurrence}`
@@ -278,7 +280,7 @@ function walkTree(
 	counter: { value: number },
 	paramKindMap: Record<string, string>,
 	existingFields: Map<string, HandEditedFields>,
-	choicesMap: Record<string, string[]>,
+	choicesMap: Record<string, ChoiceOption[]>,
 ): void {
 	for (let childIdx = 0; childIdx < nodes.length; childIdx++) {
 		const node = nodes[childIdx]
@@ -318,12 +320,13 @@ function walkTree(
 			const opt4 = parameterOptions[3]
 			if (paramKind === 'choices') {
 				const values = (choicesMap[actionId] ??= [])
-				if (node.defaultText !== '' && !values.includes(node.defaultText)) values.push(node.defaultText)
+				if (node.defaultText !== '' && !values.some((value) => value.id === node.defaultText))
+					values.push({ id: node.defaultText, label: node.defaultText })
 			}
 			rows.push({
 				actionId,
 				wireType: node.paramType,
-				paramKind,
+				paramKind: existingFields.get(actionId)?.paramKind || paramKind,
 				option1Name: opt1?.name ?? '',
 				option1Count: opt1 ? String(opt1.count) : '',
 				option1Kind: opt1 ? existingFields.get(actionId)?.option1Kind || 'index' : '',
@@ -418,6 +421,7 @@ function parseCsvLine(line: string): string[] {
 }
 
 type HandEditedFields = {
+	paramKind: string
 	type: string
 	description: string
 	option1Kind: string
@@ -443,6 +447,7 @@ function loadExistingHandEditedFields(outFile: string): Map<string, HandEditedFi
 
 	const headers = parseCsvLine(lines[0])
 	const iActionId = headers.indexOf('actionId')
+	const iParamKind = headers.indexOf('paramKind')
 	const iType = headers.indexOf('type')
 	const iDescription = headers.indexOf('description')
 	const iOpt1Kind = headers.indexOf('option1Kind')
@@ -461,6 +466,7 @@ function loadExistingHandEditedFields(outFile: string): Map<string, HandEditedFi
 		const actionId = fields[iActionId]
 		if (actionId)
 			existing.set(actionId, {
+				paramKind: (iParamKind !== -1 ? fields[iParamKind] : '') ?? '',
 				type: fields[iType] ?? '',
 				description: fields[iDescription] ?? '',
 				option1Kind: (iOpt1Kind !== -1 ? fields[iOpt1Kind] : '') ?? '',
@@ -469,7 +475,7 @@ function loadExistingHandEditedFields(outFile: string): Map<string, HandEditedFi
 				option4Kind: (iOpt4Kind !== -1 ? fields[iOpt4Kind] : '') ?? '',
 			})
 	}
-	console.log(`  Loaded ${existing.size} existing type/description value(s) from ${outFile} to preserve hand-edits`)
+	console.log(`  Loaded ${existing.size} existing schema metadata value(s) from ${outFile} to preserve hand-edits`)
 	return existing
 }
 
@@ -512,13 +518,47 @@ function loadJson<T>(path: string, label: string): T {
 	}
 }
 
+function choicesFileModel(model: string): string {
+	if (['DM7', 'DM7C', 'DM5', 'DM5C'].includes(model)) return 'DM7-5'
+	if (['DM3', 'DM3S'].includes(model)) return 'DM3'
+	if (['TF', 'TF1', 'TF3', 'TF5', 'TFRack'].includes(model)) return 'TF'
+	return model
+}
+
+function schemaFileModel(model: string): string {
+	return ['DM7', 'DM7C', 'DM5', 'DM5C'].includes(model) ? 'DM7-5' : model
+}
+
+function normalizeChoices(raw: Record<string, unknown[]>): Record<string, ChoiceOption[]> {
+	const normalized: Record<string, ChoiceOption[]> = {}
+	for (const [key, values] of Object.entries(raw)) {
+		normalized[key] = values.flatMap((value) => {
+			if (typeof value === 'string' || typeof value === 'number') return [{ id: value, label: String(value) }]
+			if (
+				value !== null &&
+				typeof value === 'object' &&
+				'id' in value &&
+				'label' in value &&
+				(typeof value.id === 'string' || typeof value.id === 'number') &&
+				typeof value.label === 'string'
+			)
+				return [{ id: value.id, label: value.label }]
+			return []
+		})
+	}
+	return normalized
+}
+
 function mergeChoices(
-	existing: Record<string, string[]>,
-	generated: Record<string, string[]>,
-): Record<string, string[]> {
-	const merged: Record<string, string[]> = {}
+	existing: Record<string, ChoiceOption[]>,
+	generated: Record<string, ChoiceOption[]>,
+): Record<string, ChoiceOption[]> {
+	const merged: Record<string, ChoiceOption[]> = {}
 	for (const [actionId, defaults] of Object.entries(generated)) {
-		merged[actionId] = [...new Set([...(existing[actionId] ?? []), ...defaults])]
+		const values = [...(existing[actionId] ?? []), ...defaults]
+		merged[actionId] = values.filter(
+			(value, index) => values.findIndex((candidate) => candidate.id === value.id) === index,
+		)
 	}
 	for (const [key, values] of Object.entries(existing)) {
 		if (!(key in merged)) {
@@ -527,6 +567,17 @@ function mergeChoices(
 		}
 	}
 	return merged
+}
+
+function serializeChoices(choicesMap: Record<string, ChoiceOption[]>): Record<string, Array<string | ChoiceOption>> {
+	return Object.fromEntries(
+		Object.entries(choicesMap).map(([key, choices]) => [
+			key,
+			[...choices]
+				.sort((a, b) => Number(a.id === '') - Number(b.id === ''))
+				.map((choice) => (typeof choice.id === 'string' && choice.id === choice.label ? choice.id : choice)),
+		]),
+	)
 }
 
 // ─────────────────────────────────────────────────────────
@@ -638,7 +689,7 @@ function extractXmlMetadata(
 	return meta
 }
 
-function generateMeterJson(meterXmlPath: string, model: string, firmware: string, outDir: string): void {
+function generateMeterJson(meterXmlPath: string, model: string, outDir: string): void {
 	let xml: string
 	try {
 		xml = readFileSync(meterXmlPath, 'utf-8')
@@ -647,7 +698,7 @@ function generateMeterJson(meterXmlPath: string, model: string, firmware: string
 	}
 
 	const xmlMeta = extractXmlMetadata(xml)
-	const blockMap = model === 'DM3' || model === 'DM7' ? DM3_BLOCK_MAP : []
+	const blockMap = model === 'DM3' || model === 'DM7' || model === 'TF' ? DM3_BLOCK_MAP : []
 
 	if (blockMap.length === 0) {
 		throw new Error(`No meter block map defined for model ${model}`)
@@ -669,8 +720,7 @@ function generateMeterJson(meterXmlPath: string, model: string, firmware: string
 
 	console.log(`  ${model} block map → ${entries.length} meter entries`)
 
-	const fwNorm = firmware.replace(/^[Vv]/, '')
-	const outFile = join(outDir, `${model}-${fwNorm}-meters.json`)
+	const outFile = join(outDir, `${choicesFileModel(model)}-meters.json`)
 	try {
 		writeFileSync(outFile, JSON.stringify(entries, null, 2) + '\n', 'utf-8')
 	} catch (err) {
@@ -709,10 +759,10 @@ function main(): void {
 	}
 
 	const fwNorm = firmware.replace(/^[Vv]/, '')
-	const outFile = join(outDir, `${model}-${fwNorm}-Schema.csv`)
-	const choicesFile = join(outDir, `${model}-${fwNorm}-choices.json`)
+	const outFile = join(outDir, `${schemaFileModel(model)}-${fwNorm}-Schema.csv`)
+	const choicesFile = join(outDir, `${choicesFileModel(model)}-choices.json`)
 	const existingFields = loadExistingHandEditedFields(outFile)
-	const generatedChoices: Record<string, string[]> = {}
+	const generatedChoices: Record<string, ChoiceOption[]> = {}
 
 	const rows: CsvRow[] = []
 	let skipped = 0
@@ -771,10 +821,10 @@ function main(): void {
 
 	console.log(`\nWrote ${rows.length} rows to ${outFile}`)
 
-	let existingChoices: Record<string, string[]> = {}
+	let existingChoices: Record<string, ChoiceOption[]> = {}
 	if (existsSync(choicesFile)) {
 		try {
-			existingChoices = loadJson<Record<string, string[]>>(choicesFile, 'existing choices')
+			existingChoices = normalizeChoices(loadJson<Record<string, unknown[]>>(choicesFile, 'existing choices'))
 			copyFileSync(choicesFile, `${choicesFile}.bak`)
 			console.log(`Backed up existing ${choicesFile} → ${choicesFile}.bak`)
 		} catch (err) {
@@ -784,7 +834,7 @@ function main(): void {
 
 	const choices = mergeChoices(existingChoices, generatedChoices)
 	try {
-		writeFileSync(choicesFile, JSON.stringify(choices, null, 2) + '\n', 'utf-8')
+		writeFileSync(choicesFile, JSON.stringify(serializeChoices(choices), null, 2) + '\n', 'utf-8')
 	} catch (err) {
 		throw new Error(`Cannot write ${choicesFile}: ${String(err)}`, { cause: err })
 	}
@@ -794,7 +844,7 @@ function main(): void {
 
 	if (meterXml !== null) {
 		console.log(`\nGenerating meter JSON from ${meterXml}`)
-		generateMeterJson(meterXml, model, firmware, outDir)
+		generateMeterJson(meterXml, model, outDir)
 	}
 }
 

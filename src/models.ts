@@ -33,7 +33,7 @@ export const MODEL_VARIANTS: readonly ModelVariant[] = [
 	},
 	{
 		id: 'DM3S',
-		label: 'Yamaha DM3 Standard',
+		label: 'Yamaha DM3S',
 		rawModelStrings: ['DM3S'],
 		schemaFallbackId: 'DM3',
 		classes: { mixer: DM3S, editor: DM3SEditor },
@@ -50,6 +50,22 @@ export const MODEL_VARIANTS: readonly ModelVariant[] = [
 		rawModelStrings: ['DM7C'],
 		schemaFallbackId: 'DM7',
 		classes: { mixer: DM7C, editor: DM7CEditor },
+	},
+	{
+		// DM5 currently uses the DM7 protocol and schema implementation.
+		id: 'DM5',
+		label: 'Yamaha DM5',
+		rawModelStrings: ['DM5'],
+		schemaFallbackId: 'DM7',
+		classes: { mixer: DM7, editor: DM7Editor },
+	},
+	{
+		// DM5C currently uses the same DM7-family protocol and schema implementation.
+		id: 'DM5C',
+		label: 'Yamaha DM5C',
+		rawModelStrings: ['DM5C'],
+		schemaFallbackId: 'DM7',
+		classes: { mixer: DM7, editor: DM7Editor },
 	},
 	{
 		id: 'TF1',

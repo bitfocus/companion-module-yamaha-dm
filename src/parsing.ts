@@ -1,5 +1,6 @@
 import { createModuleLogger } from '@companion-module/base'
 import { logDebug } from './devMode.js'
+import { FLAG_MMSXLIT_DUMP, RR_ACKNOWLEDGER, WIRE_UINT32 } from './protocol.js'
 
 const loggerParse = createModuleLogger('parseMmsxlit')
 
@@ -16,6 +17,11 @@ export interface ParameterMetadata {
 
 	paramKind?: string
 	accessType?: string
+}
+
+export type ChoiceOption = {
+	id: string | number
+	label: string
 }
 
 export type ParameterOption = {
@@ -152,6 +158,20 @@ export function extractFunctionHash(mmsxlitPacket: Buffer): string | null {
 	if (data.subarray(0, 7).toString('ascii') !== 'MMSXLIT') return null
 	const hash = data.subarray(44, 80).toString('ascii').replace(/\0.*$/, '')
 	return hash || null
+}
+
+/**
+ * Read the compact Editor-to-module 0x0114 response observed after Editor
+ * state sync. It is a valid protocol packet, but it is not a full MMSXLIT
+ * dump: it contains one uint32 status value instead of prop7's byte array.
+ */
+export function extractCompactMmsxlitStatus(packet: Buffer): number | null {
+	if (packet.length < 16) return null
+	if (packet.readUInt16BE(13) !== FLAG_MMSXLIT_DUMP || packet[15] !== RR_ACKNOWLEDGER) return null
+
+	const props = decodePropsFromPacket(packet)
+	if (props.length !== 1 || props[0].wireType !== WIRE_UINT32 || props[0].itemCount !== 1) return null
+	return props[0].data.length === 4 ? props[0].data.readUInt32BE(0) : null
 }
 
 export interface MessageKey {
@@ -328,14 +348,64 @@ interface MmsxlitHeader {
 	payloadEnd: number
 }
 
-function findCollectionByName(nodes: XmlNode[], name: string): XmlCollectionDef | null {
+function findCollectionsByName(nodes: XmlNode[], name: string, result: XmlCollectionDef[] = []): XmlCollectionDef[] {
 	for (const node of nodes) {
-		if (node.type === 'collection' && node.name === name) return node
+		if (node.type !== 'collection') continue
+		if (node.name === name) result.push(node)
+		findCollectionsByName(node.children, name, result)
+	}
+	return result
+}
+
+function expectedSchemaRecords(nodes: XmlNode[], result: Array<{ kind: 'COL0' | 'PR'; name: string }> = []) {
+	for (const node of nodes) {
 		if (node.type === 'collection') {
-			const found = findCollectionByName(node.children, name)
-			if (found !== null) return found
+			result.push({ kind: 'COL0', name: node.name })
+			expectedSchemaRecords(node.children, result)
+		} else {
+			result.push({ kind: 'PR', name: node.name })
 		}
 	}
+	return result
+}
+
+/**
+ * Resolve a partial MMSXLIT root using its wire schema, not just its name.
+ * DM7 has several collections called (for example) "Bank". The Editor sends
+ * only the selected collection, so the name alone is ambiguous.
+ */
+function findMatchingPartialCollection(
+	rootTree: XmlNode[],
+	name: string,
+	data: Buffer,
+	schemaStart: number,
+	schemaEnd: number,
+): XmlCollectionDef | null {
+	const candidates = findCollectionsByName(rootTree, name)
+	if (candidates.length === 0) return null
+	if (candidates.length === 1) return candidates[0]
+
+	const actual: Array<{ kind: 'COL0' | 'PR'; name: string }> = []
+	let offset = schemaStart
+	while (offset < schemaEnd) {
+		const record = readMmsxlitRecord(data, offset)
+		if (!record || record.recordEnd > schemaEnd) return null
+		actual.push({ kind: record.kind, name: record.name })
+		offset = record.recordEnd
+	}
+
+	const matches = candidates.filter((candidate) => {
+		const expected = expectedSchemaRecords([candidate])
+		return (
+			expected.length === actual.length &&
+			expected.every((record, index) => record.kind === actual[index].kind && record.name === actual[index].name)
+		)
+	})
+
+	if (matches.length === 1) return matches[0]
+	loggerParse.warn(
+		`MMSXLIT: partial root ${name} is ambiguous (${candidates.length} candidates, ${matches.length} structural matches)`,
+	)
 	return null
 }
 
@@ -440,6 +510,38 @@ export function probeProductName(mmsxlitPacket: Buffer): string | null {
 	return null
 }
 
+/** Rewrite only the ProductName value inside a Property MMSXLIT packet. */
+export function rewriteMmsxlitProductName(packet: Buffer, productName: string): Buffer {
+	const rewritten = Buffer.from(packet)
+	const props = decodePropsFromPacket(rewritten)
+	if (props.length < 8 || props[7].wireType !== 0x11) return rewritten
+
+	const data = props[7].data
+	const header = parseMmsxlitHeader(data)
+	if (!header) return rewritten
+
+	let schemaOffset = header.schemaStart
+	let payloadOffset = header.payloadStart
+	while (schemaOffset < header.schemaEnd && payloadOffset <= header.payloadEnd) {
+		const rec = readMmsxlitRecord(data, schemaOffset)
+		if (!rec) return rewritten
+		schemaOffset = rec.recordEnd
+		if (rec.kind !== 'PR') continue
+
+		const totalSize = (rec.prItemSize ?? 0) * (rec.prArraysize ?? 1)
+		if (payloadOffset + totalSize > header.payloadEnd) return rewritten
+		if (rec.name === 'ProductName') {
+			const dataOffset = data.byteOffset - rewritten.byteOffset + payloadOffset
+			rewritten.fill(0, dataOffset, dataOffset + totalSize)
+			Buffer.from(productName, 'ascii').copy(rewritten, dataOffset, 0, totalSize)
+			return rewritten
+		}
+		payloadOffset += totalSize
+	}
+
+	return rewritten
+}
+
 export type ProbedProperty = {
 	productName: string | null
 	manufacturerName: string | null
@@ -497,7 +599,10 @@ export function probeMmsxlitProperty(mmsxlitPacket: Buffer): ProbedProperty | nu
 export async function parseMmsxlit(
 	packet: Buffer,
 	tag: string,
-	schemaIndex: { getRootTree(tag: string): XmlNode[] | null },
+	schemaIndex: {
+		getRootTree(tag: string): XmlNode[] | null
+		resolvePartialPath?: (tag: string, partialPath: string, values: MmsxlitValue[]) => string | null
+	},
 ): Promise<MmsxlitValue[]> {
 	const values: MmsxlitValue[] = []
 	const props = decodePropsFromPacket(packet)
@@ -533,8 +638,16 @@ export async function parseMmsxlit(
 	const firstRecord = readMmsxlitRecord(data, header.schemaStart)
 	let parseTree = rootTree
 	let partialRootName: string | null = null
+	let partialNestedRootName: string | null = null
+	let partialNestedRootIndex: number | null = null
 	if (firstRecord?.kind === 'COL0' && rootTree[0]?.name !== firstRecord.name) {
-		const partialRoot = findCollectionByName(rootTree, firstRecord.name)
+		const partialRoot = findMatchingPartialCollection(
+			rootTree,
+			firstRecord.name,
+			data,
+			header.schemaStart,
+			header.schemaEnd,
+		)
 		if (partialRoot === null) {
 			loggerParse.warn(`MMSXLIT: no schema subtree found for partial root ${firstRecord.name}`)
 			return values
@@ -542,6 +655,27 @@ export async function parseMmsxlit(
 		parseTree = [partialRoot]
 		partialRootName = firstRecord.name
 		logDebug(loggerParse, `MMSXLIT: parsing partial subtree rooted at ${partialRootName}`)
+	} else if (
+		firstRecord?.kind === 'COL0' &&
+		rootTree[0]?.name === firstRecord.name &&
+		rootTree[0]?.type === 'collection' &&
+		rootTree[0].children[0]?.type === 'collection' &&
+		rootTree[0].children[0].name === firstRecord.name &&
+		(() => {
+			const nextRecord = readMmsxlitRecord(data, firstRecord.recordEnd)
+			return nextRecord?.kind !== 'COL0' || nextRecord.name !== firstRecord.name
+		})()
+	) {
+		// Some responses omit the function-level collection record. The first
+		// record is then the repeated inner collection (for example FX[16]),
+		// while the packet's collection/array indices identify the instance.
+		parseTree = [rootTree[0].children[0]]
+		partialNestedRootName = firstRecord.name
+		partialNestedRootIndex = extractKey(packet).arrayIndices[0] ?? 0
+		logDebug(
+			loggerParse,
+			`MMSXLIT: parsing partial nested subtree ${partialNestedRootName}[${partialNestedRootIndex + 1}]`,
+		)
 	}
 
 	function skipUnknownSubtree(offset: number): { schemaEnd: number; payloadBytes: number } | null {
@@ -619,7 +753,10 @@ export async function parseMmsxlit(
 					const childPath = [...pathNames, node.name]
 					const iterCount = rec.colArraysize ?? node.arraysize
 					const iterPayloadSize = rec.colDatasize ?? 0
-					for (let arrIdx = 0; arrIdx < iterCount; arrIdx++) {
+					const payloadInstances =
+						iterPayloadSize > 0 ? Math.floor((header!.payloadEnd - payloadPos.offset) / iterPayloadSize) : iterCount
+					const availableCount = Math.min(iterCount, payloadInstances)
+					for (let arrIdx = 0; arrIdx < availableCount; arrIdx++) {
 						const iterPath = iterCount > 1 ? [...childPath.slice(0, -1), `${node.name}[${arrIdx + 1}]`] : childPath
 						const beforeOffset = payloadPos.offset
 						const result = await walk(node.children, iterPath, readSchema && arrIdx === 0, schemaOnly)
@@ -712,24 +849,44 @@ export async function parseMmsxlit(
 	}
 
 	if (partialRootName !== null) {
-		if (tag !== 'MMIX' || partialRootName !== 'InputChannel') {
-			loggerParse.warn(`MMSXLIT: partial ${tag}/${partialRootName} parsed but instance resolution is not implemented`)
+		if (tag !== 'MMIX') {
+			loggerParse.warn(`MMSXLIT: partial ${tag}/${partialRootName} instance resolution is not implemented`)
 			return []
 		}
+		if (partialRootName === 'InputChannel') {
+			const labelValue = values.find((entry) => entry.path.endsWith('.Label.Name'))?.value
+			const channelMatch = typeof labelValue === 'string' ? labelValue.match(/\bch\s*(\d+)\b/i) : null
+			if (!channelMatch) {
+				loggerParse.warn(`MMSXLIT: could not resolve MMIX InputChannel instance from label ${String(labelValue)}`)
+				return []
+			}
 
-		const labelValue = values.find((entry) => entry.path.endsWith('.Label.Name'))?.value
-		const channelMatch = typeof labelValue === 'string' ? labelValue.match(/\bch\s*(\d+)\b/i) : null
-		if (!channelMatch) {
-			loggerParse.warn(`MMSXLIT: could not resolve MMIX InputChannel instance from label ${String(labelValue)}`)
-			return []
+			const channel = Number(channelMatch[1])
+			const functionName = rootTree[0]?.name ?? header.mmsName
+			for (const entry of values) {
+				entry.path = `${functionName}.${entry.path.replace(/^InputChannel\b/, `InputChannel[${channel}]`)}`
+			}
+			logDebug(loggerParse, `MMSXLIT: resolved partial MMIX InputChannel to channel ${channel}`)
+		} else {
+			const props = decodePropsFromPacket(packet)
+			const partialPath = props[4]?.wireType === 0x31 ? propToString(props[4]).replace(/\//g, '.') : partialRootName
+			const resolvedPath = schemaIndex.resolvePartialPath?.(tag, partialPath, values) ?? null
+			if (resolvedPath === null) {
+				loggerParse.warn(`MMSXLIT: could not resolve partial ${tag}/${partialPath} instance`)
+				return []
+			}
+			for (const entry of values) {
+				entry.path = `${resolvedPath}${entry.path.slice(partialRootName.length)}`
+			}
+			logDebug(loggerParse, `MMSXLIT: resolved partial ${tag}/${partialPath} to ${resolvedPath}`)
 		}
+	}
 
-		const channel = Number(channelMatch[1])
-		const functionName = rootTree[0]?.name ?? header.mmsName
+	if (partialNestedRootName !== null && partialNestedRootIndex !== null) {
+		const rootName = rootTree[0]?.name ?? header.mmsName
 		for (const entry of values) {
-			entry.path = `${functionName}.${entry.path.replace(/^InputChannel\b/, `InputChannel[${channel}]`)}`
+			entry.path = `${rootName}.${partialNestedRootName}[${partialNestedRootIndex + 1}]${entry.path.slice(partialNestedRootName.length)}`
 		}
-		logDebug(loggerParse, `MMSXLIT: resolved partial MMIX InputChannel to channel ${channel}`)
 	}
 
 	logDebug(loggerParse, `MMSXLIT: parsed ${values.length} values for ${tag} (${header.mmsName})`)

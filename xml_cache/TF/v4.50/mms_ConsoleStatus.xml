@@ -1,0 +1,742 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<function name="ConsoleStatus" collections="74" parameters="87" datasize="816" stringsize="36">
+<collections>
+    <collection name="CommSession" datasize="32" arraysize="3">
+        <collection name="DirSyncTo" datasize="16" arraysize="1">
+            <collection name="SceneList" datasize="4" arraysize="2">
+                <parameter name="InitSyncNum" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>100</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="RequestedNum" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>100</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="LibraryList" datasize="4" arraysize="2">
+                <parameter name="InitSyncNum" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1000</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="RequestedNum" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1000</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="DirSyncFrom" datasize="16" arraysize="1">
+            <collection name="SceneList" datasize="4" arraysize="2">
+                <parameter name="InitSyncNum" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>100</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="RequestedNum" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>100</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="LibraryList" datasize="4" arraysize="2">
+                <parameter name="InitSyncNum" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1000</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="RequestedNum" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1000</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="PanelLEDState" datasize="216" arraysize="1">
+        <parameter name="Home" type="uint32_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>0xFFFFFFFFUL</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Menu" type="uint32_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>0xFFFFFFFFUL</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Library" type="uint32_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>0xFFFFFFFFUL</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Shift" type="uint32_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>0xFFFFFFFFUL</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Edit" type="uint32_t" arraysize="2">
+            <minimum>0</minimum>
+            <maximum>0xFFFFFFFFUL</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="Bank" datasize="24" arraysize="8">
+            <parameter name="UserDefinedKey" type="uint32_t" arraysize="6">
+                <minimum>0</minimum>
+                <maximum>0xFFFFFFFFUL</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="Common" datasize="1" arraysize="1">
+        <collection name="GEQOnFader" datasize="1" arraysize="1">
+            <parameter name="TargetGEQ" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>10</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="GUI" datasize="188" arraysize="1">
+        <parameter name="MainView" type="uint32_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Module" type="uint32_t" arraysize="2">
+            <minimum>0</minimum>
+            <maximum>0xFFFFFFFFUL</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="PEQ" datasize="15" arraysize="1">
+            <parameter name="EQBandSelect" type="uint8_t" arraysize="15">
+                <minimum>0</minimum>
+                <maximum>5</maximum>
+                <default>2</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="GEQ" datasize="2" arraysize="1">
+            <parameter name="KnobAssign" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="BandSelect" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>30</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="View_ToolBar" datasize="4" arraysize="1">
+            <collection name="Tab" datasize="4" arraysize="1">
+                <parameter name="Services" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>7</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="View_FxSelectType" datasize="17" arraysize="1">
+            <parameter name="PluginName" type="string" arraysize="1">
+                <maximum>17</maximum>
+            </parameter>
+        </collection>
+        <collection name="View_ServiceScene" datasize="108" arraysize="1">
+            <collection name="Fading" datasize="108" arraysize="1">
+                <parameter name="FadeTime" type="uint32_t" arraysize="1">
+                    <minimum>1000</minimum>
+                    <maximum>60000</maximum>
+                    <default>1000</default>
+                    <step>500</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                    <kind>45</kind>
+                </parameter>
+                <parameter name="On" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+                <collection name="InputChannel" datasize="1" arraysize="40">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+                <collection name="StInChannel" datasize="1" arraysize="4">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+                <collection name="FxRtnChannel" datasize="1" arraysize="4">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+                <collection name="Group" datasize="1" arraysize="16">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+                <collection name="Mix" datasize="1" arraysize="8">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+                <collection name="StMix" datasize="1" arraysize="12">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+                <collection name="Matrix" datasize="1" arraysize="4">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+                <collection name="FxBus" datasize="1" arraysize="4">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+                <collection name="Stereo" datasize="1" arraysize="2">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+                <collection name="Mono" datasize="1" arraysize="1">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+                <collection name="DCA" datasize="1" arraysize="8">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="View_ServiceMonitor" datasize="2" arraysize="1">
+            <collection name="Tab" datasize="1" arraysize="1">
+                <parameter name="Page" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>2</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="Phone" datasize="1" arraysize="1">
+                <parameter name="SelectedChannel" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="View_ServiceMeter" datasize="1" arraysize="1">
+            <collection name="Tab" datasize="1" arraysize="1">
+                <parameter name="Page" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>2</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="View_ServiceRecorder" datasize="1" arraysize="1">
+            <collection name="Tab" datasize="1" arraysize="1">
+                <parameter name="Page" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="View_SettingUserDefined" datasize="1" arraysize="1">
+            <collection name="Tab" datasize="1" arraysize="1">
+                <parameter name="Page" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>2</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="View_SettingRecallSafe" datasize="1" arraysize="1">
+            <collection name="Tab" datasize="1" arraysize="1">
+                <parameter name="Page" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>6</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="View_SettingMuteGroup" datasize="1" arraysize="1">
+            <parameter name="CurrentGroupID" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>6</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="View_SettingFaderBank" datasize="2" arraysize="1">
+            <collection name="Bank" datasize="1" arraysize="2">
+                <parameter name="SelectedFader" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>32</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="View_SettingSlotSetup" datasize="1" arraysize="1">
+            <collection name="Tab" datasize="1" arraysize="1">
+                <parameter name="Page" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>3</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="View_SettingOmniOut" datasize="1" arraysize="1">
+            <parameter name="SelectedOmniOut" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>15</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="View_SettingDCA" datasize="1" arraysize="1">
+            <parameter name="SelectedDCA" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>7</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="View_SettingAbout" datasize="1" arraysize="1">
+            <collection name="Tab" datasize="1" arraysize="1">
+                <parameter name="Page" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="View_SettingNetwork" datasize="1" arraysize="1">
+            <parameter name="Mode" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="View_SettingLoadFilter" datasize="10" arraysize="1">
+            <parameter name="OverrideSceneLibraryes" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="SelectMode" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <collection name="On" datasize="8" arraysize="1">
+                <parameter name="Scene" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Library" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="RecallSafe" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="UserDefinedControl" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="CustomFaderBank" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="UserAccount" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="View_SelChEQ" datasize="1" arraysize="1">
+            <parameter name="KnobAssign" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>4</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="View_Maintenance" datasize="2" arraysize="1">
+            <collection name="Tab" datasize="1" arraysize="1">
+                <parameter name="Page" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>6</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="ChColorCaribration" datasize="1" arraysize="1">
+                <parameter name="SelectedColor" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>7</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="View_Diag" datasize="2" arraysize="1">
+            <parameter name="CurrentCategory" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>15</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="CurrentCommand" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>102</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="View_SettingUserLevel" datasize="1" arraysize="1">
+            <collection name="Tab" datasize="1" arraysize="1">
+                <parameter name="Page" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>6</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="Fading" datasize="310" arraysize="1">
+        <parameter name="On" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+            <kind>31</kind>
+        </parameter>
+        <collection name="InputChannel" datasize="3" arraysize="40">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+                <kind>27</kind>
+            </parameter>
+        </collection>
+        <collection name="StInChannel" datasize="3" arraysize="4">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+                <kind>27</kind>
+            </parameter>
+        </collection>
+        <collection name="FxRtnChannel" datasize="3" arraysize="4">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+                <kind>27</kind>
+            </parameter>
+        </collection>
+        <collection name="Group" datasize="3" arraysize="16">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+                <kind>27</kind>
+            </parameter>
+        </collection>
+        <collection name="Mix" datasize="3" arraysize="8">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+                <kind>27</kind>
+            </parameter>
+        </collection>
+        <collection name="StMix" datasize="3" arraysize="12">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+                <kind>27</kind>
+            </parameter>
+        </collection>
+        <collection name="Matrix" datasize="3" arraysize="4">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+                <kind>27</kind>
+            </parameter>
+        </collection>
+        <collection name="FxBus" datasize="3" arraysize="4">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>0</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+                <kind>27</kind>
+            </parameter>
+        </collection>
+        <collection name="Stereo" datasize="3" arraysize="2">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+                <kind>27</kind>
+            </parameter>
+        </collection>
+        <collection name="Mono" datasize="3" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+                <kind>27</kind>
+            </parameter>
+        </collection>
+        <collection name="DCA" datasize="3" arraysize="8">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+                <kind>27</kind>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="Scene" datasize="5" arraysize="1">
+        <parameter name="RecallStatus" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>2</maximum>
+            <default>0</default>
+            <step>1</step>
+            <kind>31</kind>
+        </parameter>
+        <parameter name="RecallCount" type="uint32_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>0xFFFFFFFF</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+</collections>
+</function>

@@ -226,7 +226,7 @@ function baseElements(): SomeButtonGraphicsElement[] {
 
 function stripSteps(cfg: StripConfig): CompanionButtonStepActions<ModuleSchema>[] {
 	const faderActionId = `MMIX.${cfg.faderParamId}`
-	const axisValue = cfg.stereo ? [1, 2] : { isExpression: true as const, value: '$(local:channel)' }
+	const axisValue = cfg.stereo ? [1, 2] : { isExpression: true as const, value: '$(local:Channel)' }
 	const setLevel = (db: number) => ({
 		actionId: faderActionId,
 		options: { [cfg.axisName]: axisValue, value: db, relative: false, relative_value: 0, fade_time: 1000 },
@@ -253,7 +253,7 @@ function stripSides(cfg: StripConfig): StripSide[] {
 			{ suffix: 'r', channel: 2 },
 		]
 	}
-	return [{ suffix: '', channel: { isExpression: true, value: '$(local:channel)' } }]
+	return [{ suffix: '', channel: { isExpression: true, value: '$(local:Channel)' } }]
 }
 
 function stripLocalVariables(cfg: StripConfig): CompanionPresetLocalVariable<ModuleSchema['feedbacks']>[] {
@@ -261,7 +261,7 @@ function stripLocalVariables(cfg: StripConfig): CompanionPresetLocalVariable<Mod
 	const sides = stripSides(cfg)
 	const primary = sides[0].channel
 	const vars: CompanionPresetLocalVariable<ModuleSchema['feedbacks']>[] = []
-	if (!cfg.stereo) vars.push({ variableType: 'simple', variableName: 'channel', startupValue: 1 })
+	if (!cfg.stereo) vars.push({ variableType: 'simple', variableName: 'Channel', startupValue: 1 })
 	vars.push({
 		variableType: 'feedback',
 		variableName: 'n',
@@ -337,6 +337,10 @@ function tapTempoPreset(
 	feedbackOptions: Record<string, number>,
 	isBpm: boolean,
 ): CompanionLayeredButtonPresetDefinition<ModuleSchema> {
+	const tempoOption = { isExpression: true as const, value: '$(local:Tempo)' }
+	const tempoActionOptions = isBpm ? { ...actionOptions, Tempo: tempoOption } : actionOptions
+	const tempoFeedbackOptions = isBpm ? { ...feedbackOptions, Tempo: tempoOption } : feedbackOptions
+
 	return {
 		type: 'layered',
 		name: 'Tap Tempo',
@@ -350,7 +354,12 @@ function tapTempoPreset(
 				y: 0,
 				width: 100,
 				height: 100,
-				color: { isExpression: true, value: 'blink($(local:tap)) ? "rgb(255,0,0)" : 0' },
+				color: {
+					isExpression: true,
+					value: isBpm
+						? 'blink(toFixed(60000 / $(local:tap),0), 0.1) ? "rgb(255,0,0)" : 0'
+						: 'blink($(local:tap), 0.1) ? "rgb(255,0,0)" : 0',
+				},
 			},
 			{
 				id: 'tap-interval',
@@ -361,7 +370,10 @@ function tapTempoPreset(
 				width: 100,
 				height: 50,
 				valign: 'center',
-				text: { isExpression: false, value: '$(local:tap)ms' },
+				text: {
+					isExpression: isBpm,
+					value: isBpm ? '$(local:tap) > 0 ? `${toFixed(60000 / $(local:tap),0)}ms` : "—"' : '$(local:tap)ms',
+				},
 			},
 			{
 				id: 'tap-label',
@@ -382,7 +394,7 @@ function tapTempoPreset(
 					{
 						actionId,
 						options: {
-							...actionOptions,
+							...tempoActionOptions,
 							value: {
 								isExpression: true,
 								value: isBpm ? 'toFixed(60000 / $(local:diff),0)' : '$(local:diff)',
@@ -402,17 +414,6 @@ function tapTempoPreset(
 							},
 						},
 					},
-					...(isBpm
-						? [
-								{
-									actionId: 'internal:localVariableSet',
-									options: {
-										name: 'tap',
-										value: { isExpression: true, value: '$(local:diff)' },
-									},
-								},
-							]
-						: []),
 					{
 						actionId: 'internal:localVariableSet',
 						options: {
@@ -427,13 +428,21 @@ function tapTempoPreset(
 		feedbacks: [],
 		localVariables: [
 			...(isBpm
-				? [{ variableType: 'simple' as const, variableName: 'tap', startupValue: 500 }]
+				? [
+						{ variableType: 'simple' as const, variableName: 'Tempo', startupValue: 1 },
+						{
+							variableType: 'feedback' as const,
+							variableName: 'tap',
+							feedbackId,
+							options: tempoFeedbackOptions,
+						},
+					]
 				: [
 						{
 							variableType: 'feedback' as const,
 							variableName: 'tap',
 							feedbackId,
-							options: feedbackOptions,
+							options: tempoFeedbackOptions,
 						},
 					]),
 			{ variableType: 'simple', variableName: 'diff', startupValue: 500 },
@@ -473,12 +482,22 @@ export function UpdatePresets(self: ModuleInstance): void {
 			tapTempo.options,
 			tapTempo.isBpm,
 		)
-		utilityGroups.push({
-			id: 'section-utilities',
-			type: 'simple',
-			name: 'Tap Tempo',
-			presets: ['tap_tempo'],
-		})
+		const tapTempoGroup: CompanionPresetGroup<ModuleSchema> = tapTempo.isBpm
+			? {
+					id: 'section-utilities',
+					type: 'template',
+					name: 'Tap Tempo',
+					presetId: 'tap_tempo',
+					templateVariableName: 'Tempo',
+					templateValues: [{ name: 'Tap Tempo', value: 1 }],
+				}
+			: {
+					id: 'section-utilities',
+					type: 'simple',
+					name: 'Tap Tempo',
+					presets: ['tap_tempo'],
+				}
+		utilityGroups.push(tapTempoGroup)
 		registered.push(tapTempo.actionId)
 	}
 
@@ -507,7 +526,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 				type: 'template',
 				name: cfg.name,
 				presetId: cfg.presetId,
-				templateVariableName: 'channel',
+				templateVariableName: 'Channel',
 				templateValues: [{ name: cfg.name, value: 1 }],
 			})
 		}
@@ -533,7 +552,7 @@ export function UpdatePresets(self: ModuleInstance): void {
 		structure.push({
 			id: `section-${modelName}-utilities`,
 			name: 'Utilities',
-			description: 'Various functions. May need to be copied rather than linked.',
+			description: 'Various functions.',
 			definitions: utilityGroups,
 		})
 	}

@@ -1,4 +1,4 @@
-import { ALL_FUNCTION_TAGS, MAGIC_DM7, type ChinfoChannelType, type ModelConfig } from './protocol.js'
+import { ALL_FUNCTION_TAGS, type ChinfoChannelType, type ModelConfig } from './protocol.js'
 import { DM, type DmInstanceTypes, type DecodedChannel } from './DM.js'
 import { EditorServer } from './editor.js'
 import { DM7Meter } from './meters.js'
@@ -15,7 +15,6 @@ const DM7_INDEX_SHIFT = 16
 const DM7_CONFIG: ModelConfig = {
 	functionTags: [...ALL_FUNCTION_TAGS],
 	hashRequestExtraProps: true,
-	magic: MAGIC_DM7,
 	stereoChoices: [
 		{ id: 0, label: 'ST A L' },
 		{ id: 1, label: 'ST A R' },
@@ -31,6 +30,11 @@ const DM7_CONFIG: ModelConfig = {
 		{ id: 'send_main:1', label: 'SEND MAIN' },
 		{ id: 'selected_ch:1', label: 'SELECTED CH' },
 	],
+}
+
+const DM7_PRESET_CONFIG: PresetModelConfig = {
+	tapTempo: { actionId: 'MMIX.Mixing.Tempo.Bpm', options: { Tempo: 1 }, isBpm: true },
+	stripConfigs: DEFAULT_STRIP_CONFIGS,
 }
 
 function dm7DecodeChinfo(chinfo: number): DecodedChannel {
@@ -90,15 +94,15 @@ export class DM7<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 	public getModelName(): string {
 		return 'DM7'
 	}
+	protected override getCacheModelName(): string {
+		return 'DM7-5'
+	}
 	protected getModelConfig(): ModelConfig {
 		return DM7_CONFIG
 	}
 
 	public override getPresetConfig(): PresetModelConfig {
-		return {
-			tapTempo: { actionId: 'MMIX.Mixing.Tempo.Bpm', options: { Tempo: 1 }, isBpm: true },
-			stripConfigs: DEFAULT_STRIP_CONFIGS,
-		}
+		return DM7_PRESET_CONFIG
 	}
 	protected createMeter(): DM7Meter {
 		return new DM7Meter()
@@ -117,8 +121,14 @@ export class DM7Editor<TConfig extends DmInstanceTypes> extends EditorServer<TCo
 	public getModelName(): string {
 		return 'DM7'
 	}
+	protected override getCacheModelName(): string {
+		return 'DM7-5'
+	}
 	protected getModelConfig(): ModelConfig {
 		return DM7_CONFIG
+	}
+	public override getPresetConfig(): PresetModelConfig {
+		return DM7_PRESET_CONFIG
 	}
 	public decodeChinfo(chinfo: number): DecodedChannel {
 		return dm7DecodeChinfo(chinfo)

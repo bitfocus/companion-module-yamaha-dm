@@ -7,16 +7,6 @@ export type ModuleConfig = {
 	host: string
 	model: string
 	lastConnectedMac: string
-	hash1Json: string
-	mmsxlitJson_DM3: string
-	mmsxlitJson_DM3S: string
-	mmsxlitJson_DM7: string
-	mmsxlitJson_DM7C: string
-	mmsxlitJson_TF1: string
-	mmsxlitJson_TF3: string
-	mmsxlitJson_TF5: string
-	mmsxlitJson_TFRack: string
-	mmsxlitJson_TF: string
 	devMode: boolean
 	unicastMetering: boolean
 	mixerClientType: 'Editor' | 'StageMix' | 'Console'
@@ -128,7 +118,7 @@ export function GetConfigFields(
 			id: 'editorNote',
 			label: '',
 			value:
-				'Editor mode is ready.<br/>In the Editor, select "Direct IP" and enter 127.0.0.1 if running on the same computer as Companion.',
+				'Editor mode is ready.<br/>In the Editor, make sure to enable "Channel Select Link" in the Setup Menu.<br/>Select "Direct IP" and enter 127.0.0.1 if running on the same computer as Companion.',
 			isVisibleExpression: `$(options:connectionMode) == 'editor'`,
 			width: 12,
 		},

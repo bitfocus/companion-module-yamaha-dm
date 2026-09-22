@@ -26,6 +26,7 @@ import {
 	EEVT_ON_SET_CLIENT_TYPE,
 	RR_INITIATOR,
 	RR_ACKNOWLEDGER,
+	PARAMETER_CHANGE_MAGIC_CLIENT_TO_MIXER,
 	type ChinfoChannelType,
 	type ModelConfig,
 	type StereoChoice,
@@ -34,6 +35,7 @@ import {
 	decodePropsFromPacket,
 	propToString,
 	parseMmsxlit,
+	extractCompactMmsxlitStatus,
 	extractKey,
 	extractValue,
 	keyToString,
@@ -121,6 +123,14 @@ export interface DmInstanceTypes extends InstanceTypes {
 }
 
 export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig> {
+	protected getParameterChangeMagic(): number {
+		return PARAMETER_CHANGE_MAGIC_CLIENT_TO_MIXER
+	}
+
+	protected getCacheModelName(): string {
+		return this.getModelName()
+	}
+
 	protected connectionState: ConnectionState = ConnectionState.DISCONNECTED
 	private retired = false
 	private selectedChannelId: string = ''
@@ -238,7 +248,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			arrIndices,
 			value,
 			wireType,
-			this.getModelConfig().magic,
+			this.getParameterChangeMagic(),
 		)
 		this.sendDirect(packet)
 	}
@@ -249,7 +259,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		this.schemaIndex = new SchemaLoader(this.getModelName())
 		this.schemaIndex.setRebuildCallback(() => this.scheduleRebuild())
 
-		const modelName = this.getModelName()
+		const modelName = this.getCacheModelName()
 		const isProbe = modelName === 'DETECT'
 		if (!isProbe) seedMmsxlitCache(modelName)
 		const cacheDir = getCacheDir()
@@ -412,7 +422,9 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		arrayIndices: number[],
 		value: number | string,
 		wireType: number,
+		signal?: AbortSignal,
 	): Promise<void> {
+		signal?.throwIfAborted()
 		const packet = buildParameterChangePacket(
 			tag,
 			functionName,
@@ -420,7 +432,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			arrayIndices,
 			value,
 			wireType,
-			this.getModelConfig().magic,
+			this.getParameterChangeMagic(),
 		)
 		const meta = this.schemaIndex.lookup(tag, collectionIndices, arrayIndices, 'sendParam')
 		const path = meta
@@ -430,9 +442,11 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		const paramLookup = this.schemaIndex.lookupParam(tag, path)
 		const writeOnly = (paramLookup?.def.metadata.accessType ?? '').trim().toLowerCase() === 'w'
 		if (writeOnly) {
+			signal?.throwIfAborted()
 			await this.send(packet)
 			return
 		}
+		signal?.throwIfAborted()
 		this.dataStore.set(tag, path, value)
 		if (paramLookup) {
 			const feedbackId = `${tag}.${paramLookup.def.id}` as Extract<keyof TConfig['feedbacks'], string>
@@ -939,7 +953,17 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 
 	protected async handleMmsxlit(tag: string, packet: Buffer): Promise<void> {
 		this.resetKeepaliveTimer()
-		logDebug(logger, `${tag} MMSXLIT dump received (${packet.byteLength} bytes)`)
+		const compactStatus = extractCompactMmsxlitStatus(packet)
+		if (compactStatus === null) {
+			logDebug(logger, `${tag} MMSXLIT dump received (${packet.byteLength} bytes)`)
+		} else {
+			logDebug(
+				logger,
+				`${tag} compact MMSXLIT status received (rr=0x10, status=0x${compactStatus
+					.toString(16)
+					.padStart(8, '0')}, ${packet.byteLength} bytes)`,
+			)
+		}
 		const hash1 = extractFunctionHash(packet)
 		try {
 			const incomingDir = join(getCacheDir(), 'incoming-mmsxlit')
@@ -951,7 +975,10 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 					{
 						tag,
 						receivedAt: new Date().toISOString(),
+						responseType: compactStatus === null ? 'mmsxlit' : 'compact-status',
 						hash1,
+						statusCode: compactStatus,
+						statusCodeHex: compactStatus === null ? null : `0x${compactStatus.toString(16).padStart(8, '0')}`,
 						byteLength: packet.byteLength,
 						packetHex: packet.toString('hex'),
 					},
@@ -963,6 +990,14 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			logDebug(logger, `Saved incoming ${tag} MMSXLIT diagnostic blob to ${incomingFile}`)
 		} catch (err) {
 			logger.warn(`Failed to save incoming ${tag} MMSXLIT diagnostic blob: ${String(err)}`)
+		}
+		if (compactStatus !== null) {
+			logger.warn(
+				`${tag} compact MMSXLIT status response received (rr=0x10, status=0x${compactStatus
+					.toString(16)
+					.padStart(8, '0')}); retaining the existing schema/data`,
+			)
+			return
 		}
 		if (hash1 === null) {
 			logger.warn(
@@ -991,7 +1026,11 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			if (this.clientTypeEventPending) this.finishPropertyHandshake()
 			if (!this.schemaIndex.hasExactFirmwareSchema()) return
 		}
-		const values = await parseMmsxlit(packet, tag, { getRootTree: (t: string) => this.schemaIndex.getRootTreeAsXml(t) })
+		const values = await parseMmsxlit(packet, tag, {
+			getRootTree: (t: string) => this.schemaIndex.getRootTreeAsXml(t),
+			resolvePartialPath: (partialTag, partialPath, partialValues) =>
+				this.resolvePartialPath(partialTag, partialPath, partialValues),
+		})
 		logDevOnly(logger, `${tag} parsed ${values.length} values from MMSXLIT`)
 
 		if (values.length === 0) {
@@ -1095,6 +1134,35 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		return this.selectedChannelId
 	}
 
+	private resolvePartialPath(
+		tag: string,
+		partialPath: string,
+		values: Array<{ path: string; value: string | number }>,
+	): string | null {
+		if (tag !== 'MMIX' || partialPath !== 'InputChannel.Dynamics.Bank') return null
+		const channelMatch = this.selectedChannelId.match(/^input:(\d+)$/)
+		if (!channelMatch) {
+			logger.warn(
+				`Cannot resolve partial MMIX/${partialPath}: ChangeSelectedCH message not received — enable "Ch Select Link" in DM Editor`,
+			)
+			return null
+		}
+		const channel = Number(channelMatch[1])
+
+		const type = values.find((entry) => entry.path === 'Bank.Type')?.value
+		for (let dynamics = 1; dynamics <= 2; dynamics++) {
+			for (let bank = 1; bank <= 4; bank++) {
+				const stored = this.dataStore.get(
+					`MMIX`,
+					`Mixing.InputChannel[${channel}].Dynamics[${dynamics}].Bank[${bank}].Type`,
+				)
+				if (stored && type !== undefined && stored.value === type)
+					return `Mixing.InputChannel[${channel}].Dynamics[${dynamics}].Bank[${bank}]`
+			}
+		}
+		return `Mixing.InputChannel[${channel}].Dynamics[1].Bank[1]`
+	}
+
 	public sendEevt(method: string, args: string): void {
 		void this.sendRaw(buildEevtRequest(method, args))
 	}
@@ -1152,66 +1220,6 @@ class DMProbe<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 			resolve(productName)
 		}
 	}
-}
-
-export function migrateConfigCachesToFiles(
-	config: ModuleConfig,
-	saveConfig: (config: ModuleConfig) => void,
-): ModuleConfig {
-	const cacheDir = getCacheDir()
-	const configRecord = config as unknown as Record<string, string>
-	const updates: Record<string, string> = {}
-	let migratedAny = false
-
-	const oldHash1Json = configRecord.hash1Json ?? ''
-	if (oldHash1Json) {
-		const modelNames = new Set(
-			Object.keys(configRecord)
-				.filter((key) => key.startsWith('mmsxlitJson_'))
-				.map((key) => key.slice('mmsxlitJson_'.length))
-				.filter(Boolean),
-		)
-		if (config.model) modelNames.add(config.model)
-		if (modelNames.size === 0) modelNames.add('DM3')
-		for (const modelName of modelNames) {
-			const hash1File = join(cacheDir, `${modelName}-hash1.json`)
-			if (!existsSync(hash1File)) {
-				try {
-					writeFileSync(hash1File, oldHash1Json, 'utf-8')
-					logDetail(logger, `migrateConfigCachesToFiles: migrated hash1Json to ${hash1File}`)
-				} catch (err) {
-					logger.error(`migrateConfigCachesToFiles: failed to write ${hash1File}: ${String(err)}`)
-				}
-			}
-		}
-		updates.hash1Json = ''
-		migratedAny = true
-	}
-
-	for (const [key, value] of Object.entries(configRecord)) {
-		if (!key.startsWith('mmsxlitJson_') || !value) continue
-		const modelName = key.slice('mmsxlitJson_'.length)
-		const mmsxlitFile = join(cacheDir, `${modelName}-mmsxlit.json`)
-		if (!existsSync(mmsxlitFile)) {
-			try {
-				writeFileSync(mmsxlitFile, value, 'utf-8')
-				logDetail(logger, `migrateConfigCachesToFiles: migrated ${key} to ${mmsxlitFile}`)
-			} catch (err) {
-				logger.error(`migrateConfigCachesToFiles: failed to write ${mmsxlitFile}: ${String(err)}`)
-			}
-		}
-		updates[key] = ''
-		migratedAny = true
-	}
-
-	if (!migratedAny) {
-		return config
-	}
-
-	const newConfig = { ...config, ...updates }
-	saveConfig(newConfig)
-	logDetail(logger, 'migrateConfigCachesToFiles: config cleared of cached blobs — future init() calls will be fast')
-	return newConfig
 }
 
 export async function probeDmModel<TConfig extends DmInstanceTypes>(

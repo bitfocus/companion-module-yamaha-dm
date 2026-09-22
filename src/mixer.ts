@@ -7,6 +7,7 @@ import { FadeEngine } from './fades.js'
 import type { CompanionActionDefinitions, CompanionFeedbackDefinitions } from '@companion-module/base'
 import type { WireValue } from './parsing.js'
 import { clearTimer, clearInterval_ } from './packet.js'
+import { loadIgnoredActionIds } from './schemaLoader.js'
 
 const logger = createModuleLogger('Mixer')
 
@@ -49,6 +50,7 @@ export abstract class Mixer<TConfig extends InstanceTypes & { secrets: undefined
 	})
 	private wasRecording = false
 	private lastRecordTime: number | null = null
+	private readonly ignoredActionIds: Set<string>
 	private rebuildTimer: NodeJS.Timeout | null = null
 	private watchdogTimer: NodeJS.Timeout | null = null
 	private periodicSendTimer: NodeJS.Timeout | null = null
@@ -57,6 +59,7 @@ export abstract class Mixer<TConfig extends InstanceTypes & { secrets: undefined
 		this.instance = instance
 		this.host = host
 		this.port = port
+		this.ignoredActionIds = loadIgnoredActionIds()
 	}
 
 	public abstract connect(): Promise<void>
@@ -93,6 +96,7 @@ export abstract class Mixer<TConfig extends InstanceTypes & { secrets: undefined
 		arrayIndices: number[],
 		value: number | string,
 		wireType: number,
+		signal?: AbortSignal,
 	): Promise<void>
 
 	public async startFade(
@@ -181,6 +185,7 @@ export abstract class Mixer<TConfig extends InstanceTypes & { secrets: undefined
 		}
 		const payload = buildPayload()
 		if (payload === null) return
+		if (this.ignoredActionIds.has(payload.actionId)) return
 		if (!this.isActionAvailable(payload.actionId)) return
 		if (this.recWait) {
 			const now = Date.now()

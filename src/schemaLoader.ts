@@ -3,7 +3,13 @@ import { join } from 'path'
 import { homedir } from 'os'
 import { createModuleLogger } from '@companion-module/base'
 import { logDevOnly } from './devMode.js'
-import { yieldToEventLoop, type ParameterDef, type ParameterMetadata, type ParameterOption } from './parsing.js'
+import {
+	yieldToEventLoop,
+	type ChoiceOption,
+	type ParameterDef,
+	type ParameterMetadata,
+	type ParameterOption,
+} from './parsing.js'
 import { getSchemaFallbackId } from './models.js'
 import { optionPathInfo } from './schemaHelpers.js'
 
@@ -15,54 +21,19 @@ export type SchemaTreeNode =
 
 const logger = createModuleLogger('SchemaLoader')
 
-// Some Yamaha MMSXLIT responses have been observed with the first character
-// missing for these choice parameters. Keep this scoped: values such as "CR"
-// are valid choices even though they are also suffixes of values like "LCR".
-const TRUNCATED_CHOICE_KEYS = new Set([
-	'MMIX.Mixing.InputChannel.Signal.StereoInputType',
-	'MSUP.Setup.Cue.Out.Mode',
-	'MSUP.Setup.Oscillator.Mode',
-	'MSUP.Setup.PY.Dante.WordClock.Fs',
-	'MSUP.Setup.PY64-MD.Redundancy.Input.Priority',
-	'MSUP.Setup.PY64-MD.InputPort.SRC.Clock',
-	'MSUP.Setup.PY64-MD.OutputPort.SRC.Clock',
-	'MSUP.Setup.PY-MIDI-GPI.Gpi.InputPort.Assign',
-	'MSUP.Setup.PY-MIDI-GPI.Gpi.OutputPort.Assign',
-	'MSUP.Setup.Gpi.InputPort.Assign',
-	'MSUP.Setup.Gpi.OutputPort.Assign',
-	'MSUP.Setup.MIDI.Port.Tx',
-	'MSUP.Setup.MIDI.Port.Rx',
-	'MSUP.Setup.PanNominalMode.Mono',
-	'MSUP.Setup.DanteNetwork.Config.SoundNetworkMode',
-	'MSUP.Setup.MixingMode.Mode',
-	'MSUP.Setup.SurroundMonitor.Source.Select',
-	'MSUP.Setup.SurroundMonitor.DownMix.Mode',
-	'MSUP.Setup.WordClock.Source',
-	'MSUP.Setup.NetworkConfig.Dante.Mode',
-	'MSUP.Setup.DM7Control.Panner.Target',
-	'MSUP.Setup.DM7Control.Scene.DecIncBehavior',
-	'MSUP.Setup.DM7Control.JogWheel.Target',
-	'MSUP.Setup.LoudnessMeter.Units',
-	'MSUP.Setup.LoudnessMeter.Scale',
-	'MSUP.Setup.LoudnessMeter.GUI.Format',
-	'MSUP.Setup.MainMeter.Target',
-	'MSTS.Status.Dante.Config.SoundNetworkMode',
-	'MSTA.StaticSetup.Dante.Config.SoundNetworkMode',
-])
+function emptyChoicesLast(choices: ChoiceOption[]): ChoiceOption[] {
+	return [...choices].sort((a, b) => Number(a.id === '') - Number(b.id === ''))
+}
 
-function removeTruncatedChoices(choiceKey: string, values: string[]): void {
-	if (!TRUNCATED_CHOICE_KEYS.has(choiceKey)) return
-	for (let i = values.length - 1; i >= 0; i--) {
-		const value = values[i]
-		if (
-			values.some(
-				(candidate, candidateIndex) =>
-					candidateIndex !== i && candidate.length === value.length + 1 && candidate.endsWith(value),
-			)
-		) {
-			values.splice(i, 1)
-		}
-	}
+function serializeChoices(choicesMap: Record<string, ChoiceOption[]>): Record<string, Array<string | ChoiceOption>> {
+	return Object.fromEntries(
+		Object.entries(choicesMap).map(([key, choices]) => [
+			key,
+			emptyChoicesLast(choices).map((choice) =>
+				typeof choice.id === 'string' && choice.id === choice.label ? choice.id : choice,
+			),
+		]),
+	)
 }
 
 export type SchemaRow = {
@@ -134,19 +105,7 @@ function parseCsv(raw: string, file: string): SchemaRow[] {
 	const headers = parseCsvLine(lines[0])
 	const col = (name: string): number => {
 		const i = headers.indexOf(name)
-		const optionalCols = new Set([
-			'option3Name',
-			'option3Count',
-			'option3Kind',
-			'option4Name',
-			'option4Count',
-			'option4Kind',
-		])
-		if (i === -1) {
-			if (optionalCols.has(name))
-				logDevOnly(logger, `SchemaLoader: missing column '${name}' in ${file} (optional — older CSV)`)
-			else logger.warn(`SchemaLoader: missing column '${name}' in ${file}`)
-		}
+		if (i === -1) logger.warn(`SchemaLoader: missing column '${name}' in ${file}`)
 		return i
 	}
 
@@ -239,6 +198,26 @@ export function getSchemaDir(): string {
 	return candidates[0]
 }
 
+export function loadIgnoredActionIds(): Set<string> {
+	const file = join(getSchemaDir(), 'ignoreActionId.json')
+	if (!existsSync(file)) return new Set()
+
+	try {
+		const raw = JSON.parse(readFileSync(file, 'utf-8')) as unknown
+		if (!Array.isArray(raw)) {
+			logger.warn(`SchemaLoader: ignored action IDs in ${file} must be a JSON array`)
+			return new Set()
+		}
+
+		const actionIds = raw.filter((actionId): actionId is string => typeof actionId === 'string')
+		logDevOnly(logger, `SchemaLoader: loaded ${actionIds.length} ignored action ID(s) from ${file}`)
+		return new Set(actionIds)
+	} catch (err) {
+		logger.warn(`SchemaLoader: cannot read ignored action IDs from ${file}: ${String(err)}`)
+		return new Set()
+	}
+}
+
 export function getCacheDir(): string {
 	const dir = join(homedir(), '.yamaha-dm-companion-cache')
 	try {
@@ -250,7 +229,7 @@ export function getCacheDir(): string {
 }
 
 export function seedMmsxlitCache(modelName: string): void {
-	const defaultModel = schemaModelName(modelName)
+	const defaultModel = modelName === 'DM7-5' ? 'DM7' : schemaModelName(modelName)
 	const cacheFile = join(getCacheDir(), `${modelName}-mmsxlit.json`)
 	if (existsSync(cacheFile)) {
 		logDevOnly(logger, `seedMmsxlitCache: cache already present for ${modelName} — not seeding`)
@@ -279,7 +258,15 @@ function filesForModel(schemaDir: string, modelName: string): string[] {
 }
 
 function schemaModelName(modelName: string): string {
+	if (['DM7', 'DM7C', 'DM5', 'DM5C'].includes(modelName)) return 'DM7-5'
 	return getSchemaFallbackId(modelName) ?? modelName
+}
+
+function choicesModelName(modelName: string): string {
+	if (['DM7', 'DM7C', 'DM5', 'DM5C'].includes(modelName)) return 'DM7-5'
+	if (['DM3', 'DM3S'].includes(modelName)) return 'DM3'
+	if (['TF', 'TF1', 'TF3', 'TF5', 'TFRack'].includes(modelName)) return 'TF'
+	return modelName
 }
 
 export function getAvailableFirmwareVersions(modelName: string): string[] {
@@ -297,8 +284,7 @@ export function getAvailableFirmwareVersions(modelName: string): string[] {
 
 function findSchemaFile(modelName: string, firmwareVersion: string | null): string | null {
 	const schemaDir = getSchemaDir()
-	const fallbackId = getSchemaFallbackId(modelName)
-	const effectiveModelName = fallbackId ?? modelName
+	const effectiveModelName = schemaModelName(modelName)
 	let files: string[]
 	try {
 		files = filesForModel(schemaDir, effectiveModelName)
@@ -307,7 +293,8 @@ function findSchemaFile(modelName: string, firmwareVersion: string | null): stri
 		return null
 	}
 
-	if (fallbackId !== null && files.length > 0) logDevOnly(logger, `using ${fallbackId}'s schema for ${modelName}`)
+	if (effectiveModelName !== modelName && files.length > 0)
+		logDevOnly(logger, `using ${effectiveModelName}'s schema for ${modelName}`)
 
 	if (files.length === 0) {
 		if (modelName === 'DETECT') {
@@ -397,7 +384,7 @@ export class SchemaLoader {
 	private rows: SchemaRow[] = []
 	private rawCsvLines: string[] = []
 	private csvDescColIdx: number = -1
-	private choicesMap: Record<string, string[]> = {}
+	private choicesMap: Record<string, ChoiceOption[]> = {}
 	private choicesFile: string = ''
 	private csvWriteTimer: NodeJS.Timeout | null = null
 	private choicesWriteTimer: NodeJS.Timeout | null = null
@@ -426,13 +413,12 @@ export class SchemaLoader {
 		this.rebuildCallback = fn
 	}
 
-	public getChoicesMap(): Record<string, string[]> {
+	public getChoicesMap(): Record<string, ChoiceOption[]> {
 		return this.choicesMap
 	}
 
-	public setChoicesMap(map: Record<string, string[]>, filePath: string): void {
-		this.choicesMap = map
-		for (const [choiceKey, values] of Object.entries(this.choicesMap)) removeTruncatedChoices(choiceKey, values)
+	public setChoicesMap(map: Record<string, ChoiceOption[]>, filePath: string): void {
+		this.choicesMap = Object.fromEntries(Object.entries(map).map(([key, choices]) => [key, emptyChoicesLast(choices)]))
 		this.choicesFile = filePath
 		if (!this.choicesBackedUp) {
 			this.backupFile(filePath)
@@ -465,11 +451,14 @@ export class SchemaLoader {
 			logger.warn(`SchemaLoader: updateChoices — key not found in choicesMap: ${choiceKey}`)
 			return
 		}
-		if (list.includes(value)) return
+		if (list.some((choice) => choice.id === value)) return
 		logDevOnly(logger, `SchemaLoader: updateChoices — adding "${value}" to ${choiceKey}`)
-		list.push(value)
-		removeTruncatedChoices(choiceKey, list)
-		if (!list.includes(value)) return
+		list.push({ id: value, label: value })
+		const emptyChoices = list.filter((choice) => choice.id === '')
+		if (emptyChoices.length > 0) {
+			const nonEmptyChoices = list.filter((choice) => choice.id !== '')
+			list.splice(0, list.length, ...nonEmptyChoices, ...emptyChoices)
+		}
 		this.scheduleChoicesWrite()
 	}
 
@@ -536,7 +525,7 @@ export class SchemaLoader {
 
 	private writeChoices(): void {
 		if (!this.choicesFile) return
-		const content = JSON.stringify(this.choicesMap, null, 2)
+		const content = JSON.stringify(serializeChoices(this.choicesMap), null, 2)
 		writeFile(this.choicesFile, content, 'utf-8', (err) => {
 			if (err) {
 				logger.error(`SchemaLoader: failed to write choices ${this.choicesFile}: ${String(err)}`)
@@ -714,10 +703,26 @@ export class SchemaLoader {
 		this.csvDescColIdx = parseCsvLine(this.rawCsvLines[0]).indexOf('description')
 		await this.buildIndices(rows)
 
-		const choicesPath = file.replace(/-Schema\.csv$/, '-choices.json')
+		const choicesPath = join(getSchemaDir(), `${choicesModelName(this.modelName)}-choices.json`)
 		try {
 			const choicesRaw = readFileSync(choicesPath, 'utf-8')
-			const choicesMap = JSON.parse(choicesRaw) as Record<string, string[]>
+			const choicesRawMap = JSON.parse(choicesRaw) as Record<string, unknown[]>
+			const choicesMap: Record<string, ChoiceOption[]> = {}
+			for (const [key, values] of Object.entries(choicesRawMap)) {
+				choicesMap[key] = values.flatMap((value) => {
+					if (typeof value === 'string' || typeof value === 'number') return [{ id: value, label: String(value) }]
+					if (
+						value !== null &&
+						typeof value === 'object' &&
+						'id' in value &&
+						'label' in value &&
+						(typeof value.id === 'string' || typeof value.id === 'number') &&
+						typeof value.label === 'string'
+					)
+						return [{ id: value.id, label: value.label }]
+					return []
+				})
+			}
 			this.setChoicesMap(choicesMap, choicesPath)
 			logDevOnly(logger, `SchemaLoader: loaded choices from ${choicesPath}`)
 		} catch {

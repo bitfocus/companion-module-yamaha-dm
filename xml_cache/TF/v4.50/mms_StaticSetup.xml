@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<function name="StaticSetup" collections="16" parameters="26" datasize="420" stringsize="18">
+<collections>
+    <collection name="Brightness" datasize="13" arraysize="1">
+        <parameter name="Select" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="Bank" datasize="6" arraysize="2">
+            <parameter name="PowerSavingSecond" type="uint16_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>0xFFFF</maximum>
+                <default>0xFFFF</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="ScreenBrightness" type="uint8_t" arraysize="1">
+                <minimum>1</minimum>
+                <maximum>20</maximum>
+                <default>15</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="NameBrightness" type="uint8_t" arraysize="1">
+                <minimum>1</minimum>
+                <maximum>20</maximum>
+                <default>15</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="ChColorBrightness" type="uint8_t" arraysize="1">
+                <minimum>1</minimum>
+                <maximum>20</maximum>
+                <default>15</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="PanelBrightness" type="uint8_t" arraysize="1">
+                <minimum>1</minimum>
+                <maximum>20</maximum>
+                <default>15</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="Preference" datasize="35" arraysize="1">
+        <collection name="Help" datasize="33" arraysize="1">
+            <parameter name="Language" type="string" arraysize="1">
+                <maximum>32</maximum>
+                <default></default>
+            </parameter>
+            <parameter name="ShowAtStartup" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="TouchPanel" datasize="1" arraysize="1">
+            <parameter name="EyesightLevel" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="HomeKey" datasize="1" arraysize="1">
+            <parameter name="Mode" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>6</maximum>
+                <default>4</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="DateTime" datasize="67" arraysize="1">
+        <parameter name="CityName" type="string" arraysize="1">
+            <maximum>64</maximum>
+            <default>Tokyo</default>
+        </parameter>
+        <parameter name="SummerTime" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="DateFormat" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>2</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="TimeFormat" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="Network" datasize="32" arraysize="1">
+        <parameter name="DeviceName" type="string" arraysize="1">
+            <maximum>32</maximum>
+            <default>Yamaha TF</default>
+        </parameter>
+    </collection>
+    <collection name="Editor" datasize="272" arraysize="1">
+        <collection name="WindowSetup" datasize="6" arraysize="1">
+            <parameter name="MainAreaSize" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Maximize" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Width" type="uint16_t" arraysize="1">
+                <minimum>1200</minimum>
+                <maximum>65535</maximum>
+                <default>1200</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Height" type="uint16_t" arraysize="1">
+                <minimum>700</minimum>
+                <maximum>65535</maximum>
+                <default>700</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Layout" datasize="1" arraysize="1">
+            <collection name="LevelMeter" datasize="1" arraysize="1">
+                <parameter name="Visible" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Synchronize" datasize="265" arraysize="1">
+            <parameter name="EthernetAdapter" type="string" arraysize="1">
+                <maximum>256</maximum>
+                <default></default>
+            </parameter>
+            <parameter name="LastDeviceMAC" type="uint8_t" arraysize="6">
+                <minimum>0</minimum>
+                <maximum>255</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Direction" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <collection name="SyncSelectedCH" datasize="2" arraysize="1">
+                <parameter name="ConsoleToEditor" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="EditorToConsole" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="UserAccount" datasize="1" arraysize="1">
+        <parameter name="CurrentUserIndex" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>4</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+</collections>
+</function>

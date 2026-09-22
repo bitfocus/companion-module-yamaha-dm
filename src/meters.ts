@@ -1,9 +1,10 @@
-import { readFileSync, readdirSync } from 'fs'
+import { readFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import { createModuleLogger } from '@companion-module/base'
 import { logDevOnly, logDebug } from './devMode.js'
 import { YMDP_TAG } from './protocol.js'
 import { getSchemaDir } from './schemaLoader.js'
+import { getSchemaFallbackId } from './models.js'
 
 const logger = createModuleLogger('Meters')
 
@@ -42,23 +43,21 @@ const METER_TYPE_MAP: Record<number, MeterType> = {
 
 function loadMeterSchema(model: string): Map<number, MeterEntry> {
 	const schemaDir = getSchemaDir()
-	let files: string[]
-	try {
-		files = readdirSync(schemaDir)
-			.filter((f) => f.startsWith(model) && f.endsWith('-meters.json'))
-			.sort()
-	} catch (err) {
-		logger.error(`Cannot read schema dir ${schemaDir}: ${String(err)}`)
+	const meterModel = ['DM7', 'DM7C', 'DM5', 'DM5C'].includes(model)
+		? 'DM7-5'
+		: ['DM3', 'DM3S'].includes(model)
+			? 'DM3'
+			: ['TF', 'TF1', 'TF3', 'TF5', 'TFRack'].includes(model)
+				? 'TF'
+				: (getSchemaFallbackId(model) ?? model)
+	const file = join(schemaDir, `${meterModel}-meters.json`)
+	if (!existsSync(file)) {
+		logger.error(`No meter schema found for model ${model} at ${file}`)
 		return new Map()
 	}
-	if (files.length === 0) {
-		logger.error(`No meters.json found for model ${model} in ${schemaDir}`)
-		return new Map()
-	}
-	const file = files[files.length - 1]
 	let entries: MeterEntry[]
 	try {
-		entries = JSON.parse(readFileSync(join(schemaDir, file), 'utf-8')) as MeterEntry[]
+		entries = JSON.parse(readFileSync(file, 'utf-8')) as MeterEntry[]
 	} catch (err) {
 		logger.error(`Cannot parse ${file}: ${String(err)}`)
 		return new Map()

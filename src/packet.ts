@@ -155,7 +155,7 @@ export function buildParameterChangePacket(
 ): Buffer {
 	const depth = collectionIndices.length
 	const packetPreamble =
-		preamble ?? (magic === 0xa0 ? { wireType: WIRE_UINT16, value: 1 } : { wireType: WIRE_UINT8, value: 0 })
+		preamble ?? (magic === 0xa0 ? { wireType: WIRE_UINT16, value: 0 } : { wireType: WIRE_UINT8, value: 0 })
 
 	const colBuf = Buffer.allocUnsafe(5 + depth * 4)
 	colBuf[0] = WIRE_UINT32

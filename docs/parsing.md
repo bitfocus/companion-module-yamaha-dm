@@ -66,23 +66,28 @@ and shipped. Data learned by an end user is lost when a bundled module
 directory is replaced on update, but this is self-healing — choices
 re-learn from the mixer on the next connect.
 
-**`seedMmsxlitCache` — shipped default blobs (2026-07-18).** So Editor mode
-works on a fresh install with no mixer ever connected, a default MMSXLIT
-blob per model can ship in `schema/` as `{model}-mmsxlit.json` (same format
-as the cache file). `seedMmsxlitCache(modelName)` runs in the `DM`
-constructor (skipped for probes) and copies the shipped file to
-`getCacheDir()` only if no cache file exists for that model — a
-copy-if-absent, so a cache learned from a real mixer is never touched.
+**`seedMmsxlitCache` — shipped default blobs.** So Editor mode works on a
+fresh install with no mixer ever connected, a default MMSXLIT blob can ship in
+`schema/` as `{model}-Default.json`. The runtime cache is family-shared:
+`DM3-mmsxlit.json` for DM3/DM3S, `DM7-5-mmsxlit.json` for DM7/DM7C/DM5/DM5C,
+and `TF-mmsxlit.json` for TF1/TF3/TF5/TF-Rack. `seedMmsxlitCache()` runs in
+the `DM` constructor (skipped for probes) and copies the matching shipped
+default only if no family cache exists. A cache learned from a real mixer is
+never overwritten by seeding.
 
 ## Choices file (choices.json)
 
-`generate-schema.ts` creates and maintains `{model}-{fw}-choices.json`:
+`generate-schema.ts` creates and maintains a family choices file:
+`DM3-choices.json`, `DM7-5-choices.json`, or `TF-choices.json`.
 every choices-classified param gets a qualified key seeded with its XML
-`<default>` value. The existing file is backed up (`.bak`) and merged —
-learned values on generated keys are unioned in, and any existing key not
-produced this run (hand-curated axis-label keys, params reclassified or
-removed between XML revisions) is carried over unchanged with a console
-warning naming it. Deleting a stale key is always a human act.
+`<default>` value. On disk, ordinary string choices remain compact strings
+when the id and label are identical. Entries needing a custom label or a
+numeric id use `{id, label}` objects. The runtime normalizes both forms to
+the same in-memory representation. The existing file is backed up (`.bak`)
+and merged — learned values on generated keys are unioned in, and any
+existing key not produced this run (hand-curated axis-label keys, params
+reclassified or removed between XML revisions) is carried over unchanged
+with a console warning naming it. Deleting a stale key is always a human act.
 
 **Classification.** `resolveParamKind` classifies a string param as
 `'choices'` when its XML `<default>` is non-empty, else `'text'` — the XML
@@ -92,33 +97,32 @@ in classification; it is purely a value store. (This restores the original
 design: an earlier generator version inverted this by gating classification
 on the key already existing in the choices file, creating a bootstrap
 circle where a fresh file could never grow. With the restored rule,
-regeneration needs no choices file present at all.)
+regeneration needs no choices file present at all.) The choices file is
+independent of the firmware-specific schema CSV; regenerating another
+firmware version adds any new keys/defaults while retaining all existing
+keys and values.
 
-**Keys are fully qualified**, e.g. `MSUP.Setup.Oscillator.Mode` — never a
-bare leaf name. Leaf-name keying caused real data corruption: multiple
-params sharing a leaf (`Mode`, `Source`, …) merged their learned values
-into one list. Two key families share the file, distinguished by the
-presence of a dot:
-- **Param value lists** (dotted, e.g. `MSUP.Setup.Oscillator.Mode`) — the
-  selectable values for a choices-classified string param, learned from the
-  wire in dev mode.
-- **Axis label lists** (bare, e.g. `Course`, `Bank`) — display labels for
-  an option axis's index dropdown when the CSV marks that axis
-  `optionNKind = 'choices'`, shared across every param using that axis
-  name. Hand-curated, not wire-learned.
+**Parameter keys are fully qualified**, e.g. `MSUP.Setup.Oscillator.Mode` —
+never a bare leaf name. Leaf-name keying caused real data corruption: multiple
+params sharing a leaf (`Mode`, `Source`, …) merged their learned values into
+one list. Two key families share the file, distinguished by the presence of a
+dot:
+- **Param value lists** (dotted) — selectable values for a
+  choices-classified parameter, learned from the wire in dev mode.
+- **Axis label lists** (bare, e.g. `Tempo`, `Course`, `Bank`) — fixed labels
+  for an option axis whose CSV `optionNKind` is `choices`. Their numeric ids
+  are the one-based schema indices and their labels are hand-curated.
 
 `optionNKind` is only ever set to `'choices'` by hand-editing the CSV (the
 generator emits `'index'`), so `option1Kind`–`option4Kind` are part of the
-hand-preserved field set in `generate-schema.ts` alongside type/description
-— regeneration no longer clobbers them back to `'index'`.
+hand-preserved field set in `generate-schema.ts` alongside `paramKind`,
+type, and description — regeneration no longer clobbers them back to their
+generated defaults.
 
-**Status: axis-label substitution currently has no consumer.** It was
-restored in `makeIndexDropdowns` (after being lost once in an earlier
-dropdown-consolidation rewrite), then removed again in the
-multi-selectable-axes rewrite the same day. The CSV `optionNKind` columns
-and `mergeChoices`'s axis-key carry-forward remain in place, but nothing
-currently reads `kind === 'choices'`. Open decision: re-add the
-substitution, or retire the plumbing.
+Axis-label choices are consumed by `makeIndexDropdowns`: when an option is
+marked `optionNKind = 'choices'`, matching numeric ids from the bare choices
+key replace the generated fallback labels. The option ids remain the schema
+indices used to address collection elements.
 
 ## OptionLabelConfig (schemaHelpers.ts)
 
@@ -391,19 +395,20 @@ cached and reused on subsequent connections, letting the PC send its
 next time.
 
 **Storage: files, not instance config.** Read/written under `getCacheDir()`
-via `readFileSync`/`writeFileSync`. The legacy `ModuleConfig.hash1Json`
-config field exists only as a one-time migration source —
-`migrateConfigCachesToFiles()` (`DM.ts`) moves any old config-stored blob
-to the file and clears the config field.
+via `readFileSync`/`writeFileSync`. The current shared files are
+`DM3-hash1.json`, `DM7-5-hash1.json`, and `TF-hash1.json`.
 
 - `get(tag)` → cached hash1 hex string, or `null` if not yet learned
 - `set(tag, hash1)` → records a hash1 learned from the mixer's `0x0110`; persists immediately if changed
 
 ## MmsxlitCache (caches.ts)
 
-### Fallback cache generation
+### Shared-family cache generation
 
-The DM3S Editor accepts a DM3-derived MMSXLIT cache when the MPRO product identity is changed from `DM3` to `DM3S`.
+DM3S uses the DM3 cache, and DM7C/DM5/DM5C use the DM7-family cache. The
+underlying function data is shared, while the MPRO `ProductName` is rewritten
+when the Editor server sends the cached MPRO blob so the Editor sees the
+selected console model.
 
 The successful test changed only the fixed-width `ProductName` value in the MPRO payload:
 
@@ -413,7 +418,10 @@ DM3 -> DM3S
 
 The MMSXLIT schema, MPRO function hash, firmware version, protocol version, property layout, and remaining property values were unchanged. The DM3S Editor completed the MPRO handshake and remained connected, demonstrating that the DM3S fallback does not require a different MPRO function hash.
 
-The fallback generator is `tools/generate-fallback-mmsxlit.ts`. It accepts a known-good MMSXLIT JSON cache as a template and writes a model-specific cache. Identity replacement is performed only inside fixed-width, zero-padded fields so packet structure and declared MMSXLIT sizes remain unchanged.
+The identity rewrite is performed only inside fixed-width, zero-padded fields
+so packet structure and declared MMSXLIT sizes remain unchanged. The fallback
+generator remains available for creating model-specific test files, but normal
+runtime operation uses the shared family cache files.
 
 ```sh
 npx ts-node tools/generate-fallback-mmsxlit.ts \
@@ -430,9 +438,8 @@ Caches raw MMSXLIT packet bytes (as hex strings) keyed by function tag
 **and** hash1 — `Map<tag, Map<hash1, blob>>`, so multiple variants of the
 same tag (e.g. a DM3-Dante unit's `MPRO` blob vs. a DM3-Standard unit's)
 can coexist. Learned from a real mixer connection, persisted as
-`{model}-mmsxlit.json` under `getCacheDir()`. Legacy config fields
-(`mmsxlitJson_DM3`/`mmsxlitJson_DM7`/etc.) exist only as a one-time
-migration source.
+`{family}-mmsxlit.json` under `getCacheDir()`: `DM3`, `DM7-5`, or `TF` for
+the currently supported families.
 
 - `getLatest(tag)` → the most-recently-cached variant for a tag, regardless
   of hash1 — used when the caller just wants "whatever we have"
@@ -451,15 +458,6 @@ captured with an AES card installed, replayed against a unit that no
 longer had one, served genuinely wrong calibration data. Mixer-mode
 connections now always wait for and process the mixer's own dump; the
 cache is write-only from that path. See `network.md`'s handshake section.
-
-**Legacy format migration.** On load, any tag whose stored value is a
-plain string (the old flat format) is migrated automatically —
-`extractFunctionHash()` derives a real hash1 key from the decoded blob; if
-that fails, the blob is kept under a `'legacy'` fallback key rather than
-discarded. Migrated entries are re-persisted immediately. Known caveat: if
-a blob was corrupted *before* migration, migration faithfully preserves
-the corruption too — the fix in that case is a fresh capture, not
-migration.
 
 ## Packet decoding (decodePropsFromPacket)
 

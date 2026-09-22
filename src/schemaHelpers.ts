@@ -1,6 +1,7 @@
 import { createModuleLogger } from '@companion-module/base'
 import { FUNCTION_TO_TAG } from './protocol.js'
 import type { ParameterDef, ParameterOption } from './parsing.js'
+import type { ChoiceOption } from './parsing.js'
 import type { DataStore } from './dataStore.js'
 
 const logger = createModuleLogger('SchemaHelpers')
@@ -199,7 +200,7 @@ export function invalidateChoicesForPath(choicesCache: ChannelChoicesCache, chan
 	for (const candidate of candidates) {
 		const labelSourceName = LABEL_SOURCE_MAP[candidate] ?? candidate
 		for (const key of [...choicesCache.keys()]) {
-			if (key.startsWith(`${labelSourceName}:`)) {
+			if (key.includes(`:${labelSourceName}:`)) {
 				choicesCache.delete(key)
 				deleted.push(key)
 			}
@@ -216,6 +217,7 @@ export function makeIndexDropdowns(
 	param: ParameterDef,
 	dataStore: DataStore | null,
 	labelConfigs?: Map<string, OptionLabelConfig> | null,
+	choicesMap?: Record<string, ChoiceOption[]>,
 	choicesCache?: ChannelChoicesCache | null,
 ): IndexDropdown[] {
 	return param.options.map((opt) => {
@@ -226,11 +228,21 @@ export function makeIndexDropdowns(
 		const premiumRackBank = param.tag === 'MPR' && opt.name === 'PremiumRack2'
 		const premiumRackLr = param.tag === 'MPR' && opt.name === 'LR'
 		const labelConfig = labelConfigs?.get(labelSourceName) ?? null
-		const cacheKey = `${param.tag}:${param.id}:${opt.name}:${opt.count}`
+		const cacheKey = `${param.tag}:${param.id}:${opt.name}:${opt.count}:${opt.kind}`
 		let choices = choicesCache?.get(cacheKey)
 		if (!choices) {
-			choices =
-				dataStore && labelConfig
+			const configuredChoices = choicesMap?.[opt.name]
+				?.filter(
+					(choice): choice is ChoiceOption & { id: number } =>
+						typeof choice.id === 'number' && choice.id >= 1 && choice.id <= opt.count,
+				)
+				.map((choice) => ({ id: choice.id, label: choice.label }))
+			const useConfiguredChoices =
+				configuredChoices !== undefined &&
+				(opt.kind === 'choices' ? configuredChoices.length > 0 : configuredChoices.length === opt.count)
+			choices = useConfiguredChoices
+				? configuredChoices
+				: dataStore && labelConfig
 					? Array.from({ length: opt.count }, (_, i) => ({
 							id: i + 1,
 							label: getChannelLabel(labelSourceName, i + 1, dataStore, labelConfig),

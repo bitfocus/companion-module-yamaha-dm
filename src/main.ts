@@ -11,7 +11,7 @@ import { UpgradeScripts } from './upgrades.js'
 import type { ActionsSchema } from './actions.js'
 import type { FeedbacksSchema } from './feedbacks.js'
 import { UpdatePresets } from './presets.js'
-import { type DM, migrateConfigCachesToFiles } from './DM.js'
+import { type DM } from './DM.js'
 import { setDevMode } from './devMode.js'
 import { logDetail } from './devMode.js'
 import {
@@ -81,9 +81,6 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 
 		logDetail(logger, 'init: returning to Companion — deferring saveConfig/presets/variables/connection to next tick')
 		setImmediate(() => {
-			logger.debug('init (deferred): checking for cached blobs to migrate out of config')
-			this.config = migrateConfigCachesToFiles(this.config, (c) => this.saveConfig(c))
-
 			logger.debug('init (deferred): saving config')
 			this.saveConfig(this.config)
 

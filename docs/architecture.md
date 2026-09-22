@@ -17,12 +17,12 @@ the restructuring; every refactor step must be traceable to a line here.
 Mixer                        (abstract — the full module contract)
 └─ DM                        (DM-family protocol: MMSXLIT/EEVT/hash handshake)
    ├─ DM3   / DM3S           (DM3-specific: chinfo layout, ModelConfig, meter map)
-   ├─ DM7   / DM7C           (DM7-specific: chinfo layout, ModelConfig, meter map)
+   ├─ DM7   / DM7C / DM5 / DM5C
+   │                         (DM7-family chinfo layout, ModelConfig, meter map)
    └─ EditorServer           (DM-family feature: emulate a mixer for Yamaha Editor)
       ├─ DM3Editor / DM3SEditor
       └─ DM7Editor / DM7CEditor
 
-Future:
 └─ TF                        (TF-family protocol)
    ├─ TF1 / TF3 / TF5 / TFRack
 └─ CLQL                      (CL/QL-family protocol)
@@ -44,7 +44,7 @@ branch, it is at the wrong level.
 **Promotion rule (no repetition):** self-contained does not mean
 duplicated. Any function or data type shared by two or more models is
 written once as a *concrete* (non-abstract) member of the family class
-(e.g. shared DM3/DM3S/DM7/DM7C logic lives in `DM`). Any logic shared
+(e.g. shared DM3/DM3S/DM7/DM7C/DM5/DM5C logic lives in `DM`). Any logic shared
 by two or more families is written once as a concrete member of
 `Mixer`. A leaf class contains only what genuinely differs — the
 existing `ModelConfig` pattern (one handshake implementation in DM,
@@ -56,9 +56,21 @@ behaviour, the child overrides a method.
 
 DM model classes supply model-specific preset configuration through
 `getPresetConfig()`. Shared preset construction remains in `presets.ts`:
-DM3/DM3S provide interval-based Tap Tempo, while DM7/DM7C provide the
+DM3/DM3S provide interval-based Tap Tempo, while DM7/DM7C/DM5/DM5C provide the
 BPM-based action and its options. `UpdatePresets` has no model-selection
 branch. The preset is named `Tap Tempo` and belongs to `Utilities`.
+
+DM5 and DM5C currently reuse the DM7 protocol, schema, channel decoding, meter,
+and preset implementation. DM3S reuses the DM3 implementation, and DM7C
+reuses the DM7-family implementation except for its model identity.
+
+The Console Type dropdown is registry-driven by `MODEL_VARIANTS`, in this
+order: DM3, DM3S, DM7, DM7C, DM5, DM5C, TF1, TF3, TF5, TF-Rack.
+
+MMSXLIT and hash1 caches are shared by compatible families rather than stored
+per display model: DM3/DM3S use `DM3`, DM7/DM7C/DM5/DM5C use `DM7-5`, and
+TF1/TF3/TF5/TF-Rack use `TF`. In Editor mode, the MPRO ProductName is rewritten
+for the selected model when the shared DM7-family blob is sent.
 
 Definitions are rebuilt behind the initial-sync barrier. A new connection
 waits until the expected initial MMSXLIT function data has been received and
@@ -217,7 +229,8 @@ Consequences:
 - `MODEL_VARIANTS` is the pre-instantiation model registry. Each entry
   contains the display label, raw model string, schema fallback, and
   mixer/editor constructors.
-- Near-identical models (DM3S, DM7C) remain thin subclasses overriding
+- Near-identical models (DM3S, DM7C, DM5, DM5C) remain thin registry variants
+  or subclasses overriding
   only what differs — locality is preferred over line count here, but
   the promotion rule applies: the moment two model classes would carry
   the same function or type, it moves up to `DM` and the children keep
@@ -276,9 +289,8 @@ beyond the refactor.
 1. Extract `DataStore`, caches, and fade engine into their own files
    (no behaviour change — pure moves).
    - ✅ DataStore → dataStore.ts (2026-07-18, byte-identical move)
-   - ✅ Hash1Cache/MmsxlitCache → caches.ts (2026-07-18, byte-identical
-     move incl. store interfaces + loggers; stale "config" log wording
-     carried over, fix pending)
+   - ✅ Hash1Cache/MmsxlitCache → caches.ts (2026-07-18, moved with store
+     interfaces and loggers)
    - ✅ fade engine → fades.ts (2026-07-18, FadeEngine class behind a
      3-callback seam: getStartRaw/sendStep/sendFinal; interpolation math
      verified identical; DM.startFade delegates with unchanged signature)

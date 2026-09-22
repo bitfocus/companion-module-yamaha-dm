@@ -4,7 +4,7 @@
 	"id": "yamaha-dm",
 	"name": "yamaha-dm",
 	"shortname": "yamaha-dm",
-	"description": "A companion module for the Yamaha DM series Mixers",
+	"description": "A companion module for Yamaha DM and TF series Mixers",
 	"version": "0.0.0",
 	"license": "MIT",
 	"repository": "git+https://github.com/MeestorX/companion-module-yamaha-dm.git",
@@ -26,6 +26,6 @@
 	},
 	"legacyIds": [],
 	"manufacturer": "Yamaha",
-	"products": ["DM3", "DM7"],
+	"products": ["DM3", "DM5", "DM7", "TF"],
 	"keywords": ["Mixer"]
 }

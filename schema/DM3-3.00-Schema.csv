@@ -66,7 +66,7 @@ MCST.ConsoleSetup.Common.GEQOnFader.On,uint8_t,number,,,,,,,,,,,,,,,0,1,0,1,25,"
 MCST.ConsoleSetup.Common.GEQOnFader.Mix.StartBand,uint8_t,number,Mix,6,index,,,,,,,,,,,,0,30,0,1,26,"0,4,2,1,0",rw,
 MCST.ConsoleSetup.Common.GEQOnFader.Stereo.StartBand,uint8_t,number,Stereo,2,index,,,,,,,,,,,,0,30,0,1,27,"0,4,2,2,0",rw,
 MCST.ConsoleSetup.Common.DCAGroupRollOut.TargetCH,uint8_t,number,,,,,,,,,,,,,,,0,16,0,1,28,"0,4,3,0",rw,
-MCST.ConsoleSetup.Tap.Interval,uint16_t,number,,,,,,,,,,,,,,ms,200,2400,500,1,29,"0,5,0",rw,
+MCST.ConsoleSetup.Tap.Interval,uint16_t,number,,,,,,,,,,,,,,ms,200,2400,500,1,29,"0,5,0",rw,Tap Tempo Timing
 MCST.ConsoleSetup.FaderBank.SelectedBank,uint32_t,number,,,,,,,,,,,,,,,0,6,0,1,30,"0,6,0",rw,
 MCST.ConsoleSetup.FaderBank.Bank.SelectedCH,uint32_t,chinfo,Bank,7,index,,,,,,,,,,,,0,0,0,1,31,"0,6,1,0",rw,
 MCST.ConsoleSetup.FaderBank.Bank.ChStrip.SelectedSide,uint8_t,number,Bank,7,index,ChStrip,8,index,,,,,,,,,0,1,0,1,32,"0,6,1,1,0",rw,

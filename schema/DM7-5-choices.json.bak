@@ -1,0 +1,578 @@
+{
+  "MBKU.Backup.Product.ProductName": [
+    "TF1"
+  ],
+  "MCST.ConsoleSetup.GUI.TimeDisp.Type": [
+    "Clock"
+  ],
+  "MCST.ConsoleSetup.Course.Overview.MeterBridge.DisplayMode": [
+    "In"
+  ],
+  "MCST.ConsoleSetup.DCATemplate.Label.Color": [
+    "Yellow"
+  ],
+  "MCST.ConsoleSetup.DCATemplate.Label.Icon": [
+    "Blank"
+  ],
+  "MCSS.ConsoleStatus.Course.SelKey.Mode": [
+    "Sel"
+  ],
+  "MCSS.ConsoleStatus.NetworkConfig.Dante.Mode": [
+    "DHCP"
+  ],
+  "MCSV.ConsoleVolatile.NetworkConfig.Control.Mode": [
+    "DHCP"
+  ],
+  "MCSV.ConsoleVolatile.NetworkConfig.DanteAPI.Mode": [
+    "DHCP"
+  ],
+  "MCSV.ConsoleVolatile.Ctrl.NetworkConfig.Mode": [
+    "DHCP"
+  ],
+  "MFX.FX.FX.Param.PluginName": [
+    "Reverb Hall",
+    "Reverb Room",
+    "Rev. R3 Plate",
+    "Echo",
+    "Mono Delay",
+    "Stereo Delay",
+    "Delay LCR",
+    "Cross Delay",
+    "Ping Pong Delay",
+    "An. Delay Modern",
+    "Symphonic",
+    "Rev. HD Hall",
+    "Rev. HD Plate",
+    "Rev. R3 Hall",
+    "G Chorus",
+    "Chorus",
+    "Flanger",
+    "Gate Reverb",
+    "Early Ref.",
+    "Reverse Gate",
+    "An. Delay Retro",
+    "Phaser",
+    "Auto Pan",
+    "Ring Mod.",
+    "Classic Flanger",
+    "Dyna. Phaser",
+    "Tremolo",
+    "Dyna. Ring Mod.",
+    "Ens. Detune",
+    "VCM Flanger",
+    "Rotary Speaker",
+    "Dual Pitch",
+    "Amp Simulator",
+    "Comp Distortion",
+    "M. Band Comp",
+    "Isolator",
+    ""
+  ],
+  "MMIX.Mixing.InputChannel.Signal.StereoInputType": [
+    "STEREO"
+  ],
+  "MMIX.Mixing.InputChannel.Label.Color": [
+    "Blue",
+    "OFF",
+    "Yellow",
+    "Orange",
+    "Green",
+    "Red",
+    "SkyBlue",
+    "Pink",
+    "Purple"
+  ],
+  "MMIX.Mixing.InputChannel.Label.Icon": [
+    "Blank",
+    "Dynamic",
+    "Fx",
+    "Wireless",
+    "PC",
+    "Media2"
+  ],
+  "MMIX.Mixing.InputChannel.PEQ.Bank.Type": [
+    "PRECISE",
+    "AGGRESSIVE",
+    "SMOOTH",
+    "LEGACY"
+  ],
+  "MMIX.Mixing.InputChannel.Dynamics.Bank.Type": [
+    "GATE",
+    "PM Comp",
+    "Classic Comp",
+    "DE-ESSER",
+    "EXPANDER",
+    "DUCKING",
+    "FET LIMITER"
+  ],
+  "MMIX.Mixing.InputChannel.Dynamics.KeyIn.SourceSelect": [
+    "SELF POST EQ",
+    "OTHER PRE EQ",
+    "MIX OUT",
+    "EXTERNAL INPUT 1",
+    "EXTERNAL INPUT 2",
+    "EXTERNAL INPUT 3",
+    "EXTERNAL INPUT 4"
+  ],
+  "MMIX.Mixing.InputChannel.Dynamics.KeyIn.FilterType": [
+    "NONE",
+    "BPF",
+    "HPF",
+    "LPF"
+  ],
+  "MMIX.Mixing.InputChannel.ToStereo.PanMode": [
+    "ST/M"
+  ],
+  "MMIX.Mixing.InputChannel.ToStereo.PanType": [
+    "PAN",
+    "BALANCE"
+  ],
+  "MMIX.Mixing.Mix.BusType": [
+    "VARI",
+    "FIXED"
+  ],
+  "MMIX.Mixing.Mix.Label.Color": [
+    "Orange",
+    "Blue",
+    "Pink"
+  ],
+  "MMIX.Mixing.Mix.Label.Icon": [
+    "Blank",
+    "Fx",
+    "In-Ears",
+    "Wedge"
+  ],
+  "MMIX.Mixing.Mix.PEQ.Bank.Type": [
+    "PRECISE",
+    "SMOOTH",
+    "AGGRESSIVE",
+    "LEGACY"
+  ],
+  "MMIX.Mixing.Mix.Dynamics.Bank.Type": [
+    "Classic Comp",
+    "PM Comp"
+  ],
+  "MMIX.Mixing.Mix.Dynamics.KeyIn.SourceSelect": [
+    "SELF POST EQ"
+  ],
+  "MMIX.Mixing.Mix.Dynamics.KeyIn.FilterType": [
+    "NONE"
+  ],
+  "MMIX.Mixing.Mix.ToStereo.PanMode": [
+    "ST/M"
+  ],
+  "MMIX.Mixing.Mix.ToStereo.PanType": [
+    "PAN",
+    "BALANCE"
+  ],
+  "MMIX.Mixing.Matrix.Label.Color": [
+    "Orange",
+    "Blue",
+    "Purple",
+    "OFF",
+    "Red"
+  ],
+  "MMIX.Mixing.Matrix.Label.Icon": [
+    "Blank",
+    "FoH",
+    "Sub"
+  ],
+  "MMIX.Mixing.Matrix.PEQ.Bank.Type": [
+    "PRECISE"
+  ],
+  "MMIX.Mixing.Matrix.Dynamics.Bank.Type": [
+    "Classic Comp",
+    "PM Comp"
+  ],
+  "MMIX.Mixing.Matrix.Dynamics.KeyIn.SourceSelect": [
+    "SELF POST EQ"
+  ],
+  "MMIX.Mixing.Matrix.Dynamics.KeyIn.FilterType": [
+    "NONE"
+  ],
+  "MMIX.Mixing.Stereo.Label.Color": [
+    "Orange"
+  ],
+  "MMIX.Mixing.Stereo.Label.Icon": [
+    "Blank"
+  ],
+  "MMIX.Mixing.Stereo.PEQ.Bank.Type": [
+    "PRECISE"
+  ],
+  "MMIX.Mixing.Stereo.Dynamics.Bank.Type": [
+    "Classic Comp",
+    "PM Comp"
+  ],
+  "MMIX.Mixing.Stereo.Dynamics.KeyIn.SourceSelect": [
+    "SELF POST EQ"
+  ],
+  "MMIX.Mixing.Stereo.Dynamics.KeyIn.FilterType": [
+    "NONE"
+  ],
+  "MMIX.Mixing.Stereo.ToMatrix.PanType": [
+    "BALANCE"
+  ],
+  "MMIX.Mixing.DCA.Label.Color": [
+    "Yellow"
+  ],
+  "MMIX.Mixing.DCA.Label.Icon": [
+    "Blank"
+  ],
+  "MMIX.Mixing.GEQRack2.AB.GEQ.Limit": [
+    "+15dB_-15dB",
+    "0dB_-24dB"
+  ],
+  "MMIX.Mixing.GEQRack2.AB.PEQ.Type": [
+    "PRECISE",
+    "AGGRESSIVE",
+    "SMOOTH",
+    "LEGACY"
+  ],
+  "MMIX.Mixing.AIMixing.AutoFader.Mode": [
+    "Manual"
+  ],
+  "MPR.PremiumRack.PremiumRack2.PlugIn.PluginName": [
+    "REV-X",
+    "Dual Phaser",
+    "Analog Delay Du",
+    "U76 Dual",
+    "Portico5043 Dual",
+    "DynamicEQ4 Dual",
+    "MBC4 St",
+    ""
+  ],
+  "MPRJ.ProjectInfo.Info.Category": [
+    "All"
+  ],
+  "MPRJ.ProjectInfo.Info.UnitMode": [
+    "Default"
+  ],
+  "MPRO.Property.Specification.Unit.ProductName": [
+    "Mix-DSP",
+    "DM7",
+    "DM7C",
+    "DM3",
+    "DM5",
+    "DM5C"
+  ],
+  "MPRO.Property.Specification.Unit.ManufacturerName": [
+    "Yamaha"
+  ],
+  "MPRO.Property.Specification.Unit.ProtocolVersion": [
+    "1.0"
+  ],
+  "MPRO.Property.Configuration.Unit.UnitMode": [
+    "Default"
+  ],
+  "MSCN.SceneInfo.Focus.DataFormat": [
+    "DM7"
+  ],
+  "MSCN.SceneInfo.DCA.Label.Color": [
+    "Yellow"
+  ],
+  "MSCN.SceneInfo.DCA.Label.Icon": [
+    "Blank"
+  ],
+  "MSCN.SceneInfo.MIDI.Tx.Assign.Message": [
+    "NoAssign"
+  ],
+  "MSCS.SceneStatus.Bank.Info.DCA.Label.Color": [
+    "Yellow"
+  ],
+  "MSCS.SceneStatus.Bank.Info.DCA.Label.Icon": [
+    "Blank"
+  ],
+  "MSCS.SceneStatus.Bank.Info.MIDI.Assign.Message": [
+    "NoAssign"
+  ],
+  "MSEC.Security.UserAccount.DataFormat": [
+    "DM7",
+    "DM3"
+  ],
+  "MSEC.Security.UserAccount.Account.UserName": [
+    "Administrator"
+  ],
+  "MSUP.Setup.Console.Omni.OutputLoadImpedance": [
+    "10k",
+    "0k"
+  ],
+  "MSUP.Setup.Cue.Out.Mode": [
+    "STEREO",
+    "MONO"
+  ],
+  "MSUP.Setup.Monitor.Out.Mode": [
+    "LCR",
+    "CR"
+  ],
+  "MSUP.Setup.Monitor.Out.LastLCRMode": [
+    "LCR",
+    "CR"
+  ],
+  "MSUP.Setup.Monitor.DirectIn.LRC": [
+    "L",
+    ""
+  ],
+  "MSUP.Setup.Oscillator.Mode": [
+    "PINK NOISE",
+    "BURST NOISE",
+    "SINE 2CH",
+    "SINE 1CH"
+  ],
+  "MSUP.Setup.PY.Dante.WordClock.Fs": [
+    "DANTE96000"
+  ],
+  "MSUP.Setup.PY64-MD.Redundancy.Input.Priority": [
+    "PRI 1"
+  ],
+  "MSUP.Setup.PY64-MD.InputPort.SRC.Clock": [
+    "MADIIN"
+  ],
+  "MSUP.Setup.PY64-MD.OutputPort.SRC.Clock": [
+    "MADIIN"
+  ],
+  "MSUP.Setup.PY-MIDI-GPI.Gpi.InputPort.Assign": [
+    "0,0,0,0",
+    "NO ASSIGN,,,"
+  ],
+  "MSUP.Setup.PY-MIDI-GPI.Gpi.OutputPort.Assign": [
+    "0,0,0,0",
+    "NO ASSIGN,,,"
+  ],
+  "MSUP.Setup.MIDI.Port.Tx": [
+    "USB"
+  ],
+  "MSUP.Setup.MIDI.Port.Rx": [
+    "USB"
+  ],
+  "MSUP.Setup.PanNominalMode.Mono": [
+    "CENTER"
+  ],
+  "MSUP.Setup.PanNominalMode.Stereo": [
+    "L/R",
+    "/R"
+  ],
+  "MSUP.Setup.Gpi.InputPort.Assign": [
+    "0,0,0,0",
+    "NO ASSIGN,,,"
+  ],
+  "MSUP.Setup.Gpi.OutputPort.Assign": [
+    "0,0,0,0",
+    "NO ASSIGN,,,"
+  ],
+  "MSUP.Setup.DanteNetwork.Config.SoundNetworkMode": [
+    "Daisy Chain",
+    "Redundant"
+  ],
+  "MSUP.Setup.DanteRemoteControl.IOUnit.OutputLoadImpedance": [
+    "10k",
+    "0k"
+  ],
+  "MSUP.Setup.MixingMode.Mode": [
+    "Stereo"
+  ],
+  "MSUP.Setup.SurroundMonitor.Source.Select": [
+    "Define"
+  ],
+  "MSUP.Setup.SurroundMonitor.DownMix.Mode": [
+    "Stereo"
+  ],
+  "MSUP.Setup.Scene.Bank.Last.SceneNumber": [
+    "0.00",
+    "10.00",
+    "1.00",
+    "9.00",
+    "26.00",
+    "3.00",
+    "2.00",
+    ""
+  ],
+  "MSUP.Setup.NetworkConfig.Dante.Mode": [
+    "DHCP"
+  ],
+  "MSUP.Setup.DM7Control.Panner.Target": [
+    "AFC IMAGE"
+  ],
+  "MSUP.Setup.DM7Control.Scene.DecIncBehavior": [
+    "WITHOUT_RECALL"
+  ],
+  "MSUP.Setup.DM7Control.JogWheel.Target": [
+    "DAW"
+  ],
+  "MSUP.Setup.LoudnessMeter.Units": [
+    "LUFS"
+  ],
+  "MSUP.Setup.LoudnessMeter.Scale": [
+    "EBU+9"
+  ],
+  "MSUP.Setup.LoudnessMeter.GUI.Format": [
+    "Stereo"
+  ],
+  "MSUP.Setup.MainMeter.Target": [
+    "ST A"
+  ],
+  "MSUP.Setup.MainMeter.Scale": [
+    "YAMAHA",
+    ""
+  ],
+  "MSTA.StaticSetup.Fan.Speed": [
+    "LOW"
+  ],
+  "MSTA.StaticSetup.Preference.Name.Language": [
+    "English"
+  ],
+  "MSTA.StaticSetup.DateTime.CityName": [
+    "Tokyo"
+  ],
+  "MSTA.StaticSetup.Network.DeviceName": [
+    "Yamaha DM7"
+  ],
+  "MSTA.StaticSetup.UserAccount.DataFormat": [
+    "DM7"
+  ],
+  "MSTA.StaticSetup.UserAccount.Account.UserName": [
+    "Administrator"
+  ],
+  "MSTS.Status.PY64-MD.Redundancy.Input.Priority": [
+    "PRI 1"
+  ],
+  "MSTS.Status.PY64-MD.InputPort.SRC.Clock": [
+    "MADIIN"
+  ],
+  "MSTS.Status.PY64-MD.OutputPort.SRC.Clock": [
+    "MADIIN"
+  ],
+  "MSTS.Status.DanteNetwork.Config.SoundNetworkMode": [
+    "Redundant",
+    "Daisy Chain"
+  ],
+  "MSTS.Status.AIMixing.Trident.Channel.Icon": [
+    "Blank",
+    "Piano",
+    "Organ",
+    "Trombone",
+    "E.Guitar",
+    "A.Guitar",
+    "Strings",
+    "E.Bass",
+    "A.Bass",
+    "Male",
+    "Female",
+    "Hi-Hat",
+    "F.Tom",
+    "Tom",
+    ""
+  ],
+  "MVOL.Volatile.Cue.Active": [
+    "NONE",
+    "INPUT"
+  ],
+  "MVOL.Volatile.SurroundCue.Active": [
+    "NONE"
+  ],
+  "Bank": [
+    {
+      "id": 1,
+      "label": "Bank A"
+    },
+    {
+      "id": 2,
+      "label": "Bank B"
+    }
+  ],
+  "Cue": [
+    {
+      "id": 1,
+      "label": "CUE A"
+    },
+    {
+      "id": 2,
+      "label": "CUE B"
+    }
+  ],
+  "MSUP.Setup.WordClock.Source": [
+    "DANTE96000"
+  ],
+  "MCSV.ConsoleVolatile.NetworkConfig.WiFi.Mode": [
+    "DHCP"
+  ],
+  "MMIX.Mixing.AIMixing.AutoFader.SplitSide.PresetName": [
+    "balance.jsonl"
+  ],
+  "MSTA.StaticSetup.Wireless.Country.Name": [
+    "Other countries"
+  ],
+  "Tempo": [
+    {
+      "id": 1,
+      "label": "Tempo 1"
+    },
+    {
+      "id": 2,
+      "label": "Tempo 2"
+    },
+    {
+      "id": 3,
+      "label": "Tempo 3"
+    },
+    {
+      "id": 4,
+      "label": "Tempo 4"
+    },
+    {
+      "id": 5,
+      "label": "MIDI CLK"
+    }
+  ],
+  "MFX.FX.FX.Param.TempoAssign": [
+    {
+      "id": 0,
+      "label": "OFF"
+    },
+    {
+      "id": 1,
+      "label": "Tempo 1"
+    },
+    {
+      "id": 2,
+      "label": "Tempo 2"
+    },
+    {
+      "id": 3,
+      "label": "Tempo 3"
+    },
+    {
+      "id": 4,
+      "label": "Tempo 4"
+    },
+    {
+      "id": 5,
+      "label": "MIDI CLK"
+    }
+  ],
+  "MPR.PremiumRack.PremiumRack2.PlugIn.LR.TempoAssign": [
+    {
+      "id": 0,
+      "label": "OFF"
+    },
+    {
+      "id": 1,
+      "label": "Tempo 1"
+    },
+    {
+      "id": 2,
+      "label": "Tempo 2"
+    },
+    {
+      "id": 3,
+      "label": "Tempo 3"
+    },
+    {
+      "id": 4,
+      "label": "Tempo 4"
+    },
+    {
+      "id": 5,
+      "label": "MIDI CLK"
+    }
+  ]
+}

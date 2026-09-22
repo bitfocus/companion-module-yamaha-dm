@@ -44,9 +44,10 @@ function makeOptions(
 	param: ParameterDef,
 	dataStore: DataStore | null,
 	labelConfigs: ReturnType<typeof detectOptionLabelConfigs>,
+	choicesMap: Record<string, import('./parsing.js').ChoiceOption[]>,
 	choicesCache: ChannelChoicesCache,
 ) {
-	return makeIndexDropdowns(param, dataStore, labelConfigs, choicesCache).map((dropdown) =>
+	return makeIndexDropdowns(param, dataStore, labelConfigs, choicesMap, choicesCache).map((dropdown) =>
 		dropdown.multiSelectable
 			? {
 					id: dropdown.id,
@@ -183,6 +184,7 @@ export function BuildFeedbackDefinitions(self: ModuleInstance): CompanionFeedbac
 	const dataStore = self.getMixer()?.dataStore ?? null
 	const labelConfigs = detectOptionLabelConfigs(params)
 	const choicesCache: ChannelChoicesCache = self.getMixer()?.choicesCache ?? new Map()
+	const choicesMap = schema.getChoicesMap()
 	const feedbacks: CompanionFeedbackDefinitions = {}
 
 	for (const param of params) {
@@ -201,7 +203,7 @@ export function BuildFeedbackDefinitions(self: ModuleInstance): CompanionFeedbac
 		const feedback: CompanionFeedbackDefinition = {
 			name: makeParamLabel(param.tag, param.id),
 			type: 'value',
-			options: makeOptions(param, dataStore, labelConfigs, choicesCache),
+			options: makeOptions(param, dataStore, labelConfigs, choicesMap, choicesCache),
 			callback: (event) => {
 				const mixer = self.getMixer()
 				const opts = event.options as Record<string, unknown>

@@ -12,10 +12,10 @@ import {
 	FLAG_PARAMETER_CHANGE,
 	FLAG_EEVT_CALL,
 	FLAG_LIBRARY_REQUEST,
-	FLAG_MMSXLIT_DUMP,
 	FLAG_LIBRARY_ANNOUNCE,
 	EEVT_SET_CLIENT_TYPE,
 	LOG_KEEPALIVE,
+	PARAMETER_CHANGE_MAGIC_MIXER_TO_EDITOR,
 } from './protocol.js'
 import {
 	buildPacket,
@@ -36,8 +36,8 @@ import {
 	propToString,
 	extractKey,
 	extractValue,
-	formatAllProps,
 	extractFunctionHash,
+	rewriteMmsxlitProductName,
 } from './parsing.js'
 import { DM, type DmInstanceTypes, ConnectionState } from './DM.js'
 import type { InstanceBase } from '@companion-module/base'
@@ -67,6 +67,10 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 
 	constructor(instance: InstanceBase<TConfig>, host: string, port: number) {
 		super(instance, host, port)
+	}
+
+	protected override getParameterChangeMagic(): number {
+		return PARAMETER_CHANGE_MAGIC_MIXER_TO_EDITOR
 	}
 
 	public override async connect(): Promise<void> {
@@ -168,11 +172,11 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 			if (LOG_KEEPALIVE || !isKeepAlive) {
 				logger.debug(
 					`Editor ← RAW tag=${tag} flag=0x${flag.toString(16).padStart(4, '0')} ` +
-						`rr=0x${rr.toString(16)} len=${packet.length}: ${formatAllProps(packet)}`,
+						`rr=0x${rr.toString(16)} len=${packet.length}`,
 				)
 			}
 		} else {
-			logger.debug(`Editor ← RAW short packet len=${packet.length}: ${packet.toString('hex')}`)
+			logger.debug(`Editor ← RAW short packet len=${packet.length}`)
 		}
 
 		if (this.connectionState === ConnectionState.READY) {
@@ -187,11 +191,10 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 					this.onLibraryRequest(tag)
 					return
 				}
-				const packetSummary = flag === FLAG_MMSXLIT_DUMP ? '' : `: ${formatAllProps(packet)}`
 				logger.debug(
 					`Editor post-READY packet not specially handled — logging only, not passed to mixer-mode ` +
 						`handling: tag=${tag} flag=0x${flag.toString(16).padStart(4, '0')} ` +
-						`len=${packet.length}${packetSummary}`,
+						`len=${packet.length}`,
 				)
 				return
 			}
@@ -236,7 +239,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		const args = props[3] !== undefined ? propToString(props[3]) : ''
 		const rr = packet[15] ?? 0
 
-		logger.debug(`Editor EEVT method="${method}": ${formatAllProps(packet)}`)
+		logger.debug(`Editor EEVT method="${method}" args="${args}" rr=0x${rr.toString(16)}`)
 
 		if (method === EEVT_SET_CLIENT_TYPE && rr === RR_INITIATOR) {
 			logDetail(logger, 'SetClientType from Editor — completing handshake')
@@ -244,7 +247,10 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 			if (syncMatch) this.editorSyncDirection = parseInt(syncMatch[1], 10)
 			void this.sendRaw(buildEevtReply(packet))
 			void this.sendRaw(this.buildMproClientTypePacket('Editor'))
-			void this.sendRaw(this.buildMproSyncDirPacket(this.editorSyncDirection === 1 ? 2 : 1))
+			// Mirror the Editor's requested synchronization direction. The real
+			// DM7 emulator replies to SYNCDIR:2 with SyncDirection=2; sending the
+			// inverse leaves the Editor in the wrong authority/session state.
+			void this.sendRaw(this.buildMproSyncDirPacket(this.editorSyncDirection))
 			void this.sendRaw(buildKeepalivePacket(), !LOG_KEEPALIVE)
 			void this.sendRaw(buildEevtRequest('onSetClientType', ''))
 			void this.sendRaw(
@@ -264,6 +270,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		// All non-handshake EEVTs use the shared DM implementation.
 		super.onEevt(packet)
 	}
+
 
 	private static readonly LIBRARY_NAMES: Readonly<Record<string, string>> = {
 		DS_A: 'SceneUA',
@@ -289,7 +296,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 	private onEditorHashRequest(tag: string, packet: Buffer): void {
 		const props = decodePropsFromPacket(packet)
 		const functionName = props[0] !== undefined ? propToString(props[0]) : tag
-		logger.debug(`HashRequest from Editor for ${tag} (${functionName}): ${formatAllProps(packet)}`)
+		logger.debug(`HashRequest from Editor for ${tag} (${functionName})`)
 
 		const fn = this.getModelConfig().functionTags.find((f) => f.tag === tag)
 		const name = fn?.name ?? functionName
@@ -301,8 +308,8 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		const hash1 = extractFunctionHash(mmsxlit)
 		if (hash1 === null) {
 			logger.warn(
-				`Cached MMSXLIT blob for ${tag} has no extractable Function Hash — cannot respond to subscription. ` +
-					`Blob (${mmsxlit.byteLength} bytes): ${formatAllProps(mmsxlit)}`,
+				`Cached MMSXLIT blob for ${tag} has no extractable Function Hash — cannot respond to subscription ` +
+					`(${mmsxlit.byteLength} bytes)`,
 			)
 			return
 		}
@@ -315,7 +322,10 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		const editorHash1 = props[2]?.data ?? Buffer.alloc(16)
 		const editorPcHash = props[3]?.data ?? Buffer.alloc(16)
 
-		logger.debug(`HashReply from Editor for ${tag} — completing subscription: ${formatAllProps(packet)}`)
+		logger.debug(
+			`HashReply from Editor for ${tag} (${functionName}) — completing subscription ` +
+				`editorHash1=${editorHash1.toString('hex')} editorPcHash=${editorPcHash.toString('hex')}`,
+		)
 
 		void this.sendRaw(
 			buildPacket(
@@ -331,7 +341,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		void this.sendRaw(buildPacket(tag, buildRootList(FLAG_COMPLETE_SIGNAL, RR_INITIATOR, [])))
 		const mmsxlit = this.getMmsxlitPacket(tag)
 		if (mmsxlit) {
-			void this.sendRaw(tag === 'MPRO' ? clearCachedEditorClientType(mmsxlit) : mmsxlit)
+			void this.sendRaw(tag === 'MPRO' ? this.prepareMproForEditor(mmsxlit) : mmsxlit)
 		}
 		void this.sendRaw(buildPacket(tag, buildRootList(FLAG_COMPLETE_SIGNAL, RR_ACKNOWLEDGER, [])))
 	}
@@ -352,9 +362,14 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		void this.sendRaw(buildPacket(tag, buildRootList(FLAG_COMPLETE_SIGNAL, RR_INITIATOR, [])))
 		const mmsxlit = this.getMmsxlitPacket(tag)
 		if (mmsxlit) {
-			void this.sendRaw(tag === 'MPRO' ? clearCachedEditorClientType(mmsxlit) : mmsxlit)
+			void this.sendRaw(tag === 'MPRO' ? this.prepareMproForEditor(mmsxlit) : mmsxlit)
 		}
 		void this.sendRaw(buildPacket(tag, buildRootList(FLAG_COMPLETE_SIGNAL, RR_ACKNOWLEDGER, [])))
+	}
+
+	private prepareMproForEditor(packet: Buffer): Buffer {
+		const model = (this.getConfig() as { model?: string }).model || this.getModelName()
+		return clearCachedEditorClientType(rewriteMmsxlitProductName(packet, model))
 	}
 
 	private buildMproClientTypePacket(value: string): Buffer {

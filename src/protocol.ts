@@ -38,8 +38,10 @@ export const WIRE_INT16 = 0x22
 export const WIRE_INT32 = 0x24
 export const WIRE_STRING = 0x31
 
-export const MAGIC_DM3 = 0xa1
-export const MAGIC_DM7 = 0xa0
+// MMIX 0x0111 parameter-change packets identify the connection role rather
+// than the mixer model.
+export const PARAMETER_CHANGE_MAGIC_CLIENT_TO_MIXER = 0xa0
+export const PARAMETER_CHANGE_MAGIC_MIXER_TO_EDITOR = 0xa1
 
 export const EEVT_KEEPALIVE = 'KeepAlive'
 export const EEVT_SET_CLIENT_TYPE = 'SetClientType'
@@ -83,7 +85,6 @@ export interface ModelConfig {
 	hashRequestExtraProps?: boolean
 	stereoChoices: readonly StereoChoice[]
 	chinfoChoices?: readonly ChinfoChoice[]
-	magic?: number
 }
 
 export const ALL_FUNCTION_TAGS: ReadonlyArray<FunctionTag> = [

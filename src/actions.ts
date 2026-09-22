@@ -7,9 +7,9 @@ import type {
 import { createModuleLogger } from '@companion-module/base'
 import { logDetail } from './devMode.js'
 import type ModuleInstance from './main.js'
-import type { ParameterDef } from './parsing.js'
+import type { ChoiceOption, ParameterDef } from './parsing.js'
 import type { DataStore } from './dataStore.js'
-import { WIRE_INT8, WIRE_INT16, WIRE_INT32, WIRE_UINT8, WIRE_UINT16, WIRE_UINT32, WIRE_STRING } from './protocol.js'
+import { WIRE_INT32, WIRE_UINT32, WIRE_STRING } from './protocol.js'
 import type { ChinfoChannelType } from './protocol.js'
 import {
 	TAG_TO_FUNCTION,
@@ -41,17 +41,18 @@ function escapeRecorderFilename(filename: string): string {
 }
 
 function wireTypeFromParamType(paramType: string): number {
+	// The XML type describes the logical/storage type. ParameterChange packets
+	// encode scalar values in 32-bit fields on the wire.
 	switch (paramType) {
 		case 'uint8_t':
-			return WIRE_UINT8
+		case 'bit':
 		case 'uint16_t':
-			return WIRE_UINT16
+			return WIRE_UINT32
 		case 'uint32_t':
 			return WIRE_UINT32
 		case 'int8_t':
-			return WIRE_INT8
 		case 'int16_t':
-			return WIRE_INT16
+			return WIRE_INT32
 		case 'int32_t':
 			return WIRE_INT32
 		case 'string':
@@ -88,7 +89,7 @@ function makeOptions(
 	dataStore: DataStore | null,
 	labelConfigs: ReturnType<typeof detectOptionLabelConfigs>,
 	allChannelChoices: { id: string; label: string }[],
-	choicesMap: Record<string, string[]>,
+	choicesMap: Record<string, ChoiceOption[]>,
 	devMode: boolean,
 	currentDescription: string,
 	choicesCache: ChannelChoicesCache,
@@ -98,7 +99,7 @@ function makeOptions(
 	const scaling = m.scaling ?? 1
 	const paramKind = m.paramKind ?? 'number'
 
-	for (const dropdown of makeIndexDropdowns(param, dataStore, labelConfigs, choicesCache)) {
+	for (const dropdown of makeIndexDropdowns(param, dataStore, labelConfigs, choicesMap, choicesCache)) {
 		if (dropdown.multiSelectable) {
 			options.push({
 				id: dropdown.id,
@@ -122,7 +123,7 @@ function makeOptions(
 	const isBoolean = param.type !== 'string' && m.minimum === 0 && m.maximum === 1
 
 	if (paramKind === 'bitmap') {
-		const allDropdowns = makeIndexDropdowns(param, dataStore, labelConfigs, choicesCache)
+		const allDropdowns = makeIndexDropdowns(param, dataStore, labelConfigs, choicesMap, choicesCache)
 		const bitAxis = allDropdowns.at(-1)
 		if (!bitAxis) {
 			logger.error(`bitmap param ${param.id}: no option axes — cannot build multi-select`)
@@ -202,8 +203,8 @@ function makeOptions(
 				id: 'value',
 				type: 'dropdown',
 				label: 'Value',
-				default: list[0] ?? '',
-				choices: list.map((c) => ({ id: c, label: c })),
+				default: list[0]?.id ?? '',
+				choices: list,
 			})
 			appendDevModeFields(options, devMode, currentDescription)
 			return options
@@ -304,7 +305,7 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 	const labelConfigs = detectOptionLabelConfigs(params)
 	const choicesCache: ChannelChoicesCache = self.getMixer()?.choicesCache ?? new Map()
 
-	const choicesMap: Record<string, string[]> = schema.getChoicesMap()
+	const choicesMap: Record<string, ChoiceOption[]> = schema.getChoicesMap()
 	if (Object.keys(choicesMap).length === 0) {
 		logger.warn('Actions: choices not yet loaded — choices dropdowns will fall back to text')
 	}
@@ -321,7 +322,7 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 	}
 	for (const param of params) {
 		if (param.tag !== 'MMIX') continue
-		for (const drop of makeIndexDropdowns(param, dataStore, labelConfigs, choicesCache)) {
+		for (const drop of makeIndexDropdowns(param, dataStore, labelConfigs, choicesMap, choicesCache)) {
 			if (seenChinfoCh.has(drop.id) || drop.choices.length <= 1) continue
 			seenChinfoCh.add(drop.id)
 			const type = chinfoTypeMap[drop.id]
@@ -406,6 +407,8 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 			callback: async (event, context) => {
 				const controlId = (event as unknown as Record<string, unknown>)['controlId'] as string | undefined
 				logger.debug(`Action fired at ${Date.now()} controlId=${controlId ?? 'none'} action=${actionId}`)
+				const logAbort = () => logger.warn(`Action aborted: controlId=${controlId ?? 'none'} action=${actionId}`)
+				context.signal.addEventListener('abort', logAbort, { once: true })
 
 				if (devMode) {
 					const opts = event.options as Record<string, unknown>
@@ -460,6 +463,7 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 								indices.arrayIndices,
 								selected.has(bit) ? 1 : 0,
 								bmWireType,
+								context.signal,
 							)
 						}
 					}
@@ -550,6 +554,7 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 							indices.arrayIndices,
 							rawValue,
 							wireTypeFromParamType(param.type),
+							context.signal,
 						)
 				}
 			},

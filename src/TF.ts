@@ -6,6 +6,9 @@ export class TF1<TConfig extends DmInstanceTypes> extends DM3<TConfig> {
 	public getModelName(): string {
 		return 'TF1'
 	}
+	protected override getCacheModelName(): string {
+		return 'TF'
+	}
 	protected createMeter(): Meter {
 		return new MeterForModel()
 	}
@@ -38,6 +41,9 @@ class MeterForModel extends Meter {
 export class TF1Editor<TConfig extends DmInstanceTypes> extends DM3Editor<TConfig> {
 	public getModelName(): string {
 		return 'TF1'
+	}
+	protected override getCacheModelName(): string {
+		return 'TF'
 	}
 }
 export class TF3Editor<TConfig extends DmInstanceTypes> extends TF1Editor<TConfig> {

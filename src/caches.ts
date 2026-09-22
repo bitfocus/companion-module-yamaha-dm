@@ -1,6 +1,5 @@
 import { createModuleLogger } from '@companion-module/base'
-import { extractFunctionHash } from './parsing.js'
-import { logDebug, logDevOnly } from './devMode.js'
+import { logDebug } from './devMode.js'
 
 const loggerHash1 = createModuleLogger('Hash1Cache')
 const loggerMmsxlit = createModuleLogger('MmsxlitCache')
@@ -23,7 +22,7 @@ export class Hash1Cache {
 	private load(): void {
 		const raw = this.store.load()
 		if (!raw) {
-			logDebug(loggerHash1, 'Hash1Cache: no cached hash1 values in config — will be learned from mixer')
+			logDebug(loggerHash1, 'Hash1Cache: no cached hash1 values — will be learned from mixer')
 			return
 		}
 		try {
@@ -35,9 +34,9 @@ export class Hash1Cache {
 					}
 				}
 			}
-			logDebug(loggerHash1, `Hash1Cache: loaded ${this.cache.size} cached hash1 value(s) from config`)
+			logDebug(loggerHash1, `Hash1Cache: loaded ${this.cache.size} cached hash1 value(s)`)
 		} catch (err) {
-			loggerHash1.warn(`Hash1Cache: failed to parse hash1Json from config: ${String(err)}`)
+			loggerHash1.warn(`Hash1Cache: failed to parse cache file: ${String(err)}`)
 		}
 	}
 
@@ -50,7 +49,7 @@ export class Hash1Cache {
 		this.cache.set(tag, hash1)
 		const obj = Object.fromEntries(this.cache.entries())
 		this.store.save(JSON.stringify(obj))
-		logDebug(loggerHash1, `Hash1Cache: saved ${this.cache.size} hash1 value(s) to config`)
+		logDebug(loggerHash1, `Hash1Cache: saved ${this.cache.size} hash1 value(s)`)
 	}
 }
 
@@ -72,49 +71,25 @@ export class MmsxlitCache {
 	private load(): void {
 		const raw = this.store.load()
 		if (!raw) {
-			logDebug(loggerMmsxlit, 'MmsxlitCache: no cached blobs in config — will be learned from mixer')
+			logDebug(loggerMmsxlit, 'MmsxlitCache: no cached blobs — will be learned from mixer')
 			return
 		}
 		try {
 			const parsed: unknown = JSON.parse(raw)
-			let migratedCount = 0
-			let discardedCount = 0
 			if (typeof parsed === 'object' && parsed !== null) {
 				for (const [tag, variants] of Object.entries(parsed as Record<string, unknown>)) {
-					if (typeof variants === 'string') {
-						const packet = Buffer.from(variants, 'hex')
-						const hash1 = extractFunctionHash(packet) ?? 'legacy'
-						const variantMap = new Map<string, string>([[hash1, variants]])
-						this.cache.set(tag, variantMap)
-						migratedCount++
-						continue
-					}
 					if (typeof variants !== 'object' || variants === null) continue
 					const entries = Object.entries(variants as Record<string, unknown>).filter(
 						(entry): entry is [string, string] => typeof entry[1] === 'string',
 					)
 					const latest = entries.at(-1)
-					discardedCount += Math.max(0, entries.length - 1)
 					if (latest !== undefined) this.cache.set(tag, new Map([latest]))
 				}
 			}
 			const totalBlobs = [...this.cache.values()].reduce((sum, m) => sum + m.size, 0)
-			logDebug(
-				loggerMmsxlit,
-				`MmsxlitCache: loaded ${totalBlobs} cached blob(s) across ${this.cache.size} tag(s) from config` +
-					(migratedCount > 0 ? ` (migrated ${migratedCount} tag(s) from legacy flat format)` : '') +
-					(discardedCount > 0 ? ` (discarded ${discardedCount} older variant(s))` : ''),
-			)
-			if (migratedCount > 0 || discardedCount > 0) {
-				const obj = Object.fromEntries([...this.cache.entries()].map(([t, m]) => [t, Object.fromEntries(m)]))
-				this.store.save(JSON.stringify(obj))
-				logDevOnly(
-					loggerMmsxlit,
-					`MmsxlitCache: persisted cache cleanup (${migratedCount} legacy tag(s) migrated, ${discardedCount} older variant(s) discarded)`,
-				)
-			}
+			logDebug(loggerMmsxlit, `MmsxlitCache: loaded ${totalBlobs} cached blob(s) across ${this.cache.size} tag(s)`)
 		} catch (err) {
-			loggerMmsxlit.warn(`MmsxlitCache: failed to parse mmsxlitJson from config: ${String(err)}`)
+			loggerMmsxlit.warn(`MmsxlitCache: failed to parse cache file: ${String(err)}`)
 		}
 	}
 

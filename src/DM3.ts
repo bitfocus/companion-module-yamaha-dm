@@ -43,6 +43,11 @@ const DM3_CONFIG: ModelConfig = {
 	],
 }
 
+const DM3_PRESET_CONFIG: PresetModelConfig = {
+	tapTempo: { actionId: 'MCST.ConsoleSetup.Tap.Interval', options: {}, isBpm: false },
+	stripConfigs: DEFAULT_STRIP_CONFIGS,
+}
+
 function dm3DecodeChinfo(chinfo: number): DecodedChannel {
 	if (chinfo === 0) return { type: 'none', number: 0, label: 'None', chinfo }
 
@@ -105,15 +110,15 @@ export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 	public getModelName(): string {
 		return 'DM3'
 	}
+	protected override getCacheModelName(): string {
+		return 'DM3'
+	}
 	protected getModelConfig(): ModelConfig {
 		return DM3_CONFIG
 	}
 
 	public override getPresetConfig(): PresetModelConfig {
-		return {
-			tapTempo: { actionId: 'MCST.ConsoleSetup.Tap.Interval', options: {}, isBpm: false },
-			stripConfigs: DEFAULT_STRIP_CONFIGS,
-		}
+		return DM3_PRESET_CONFIG
 	}
 	protected createMeter(): DM3Meter {
 		return new DM3Meter()
@@ -132,8 +137,14 @@ export class DM3Editor<TConfig extends DmInstanceTypes> extends EditorServer<TCo
 	public getModelName(): string {
 		return 'DM3'
 	}
+	protected override getCacheModelName(): string {
+		return 'DM3'
+	}
 	protected getModelConfig(): ModelConfig {
 		return DM3_CONFIG
+	}
+	public override getPresetConfig(): PresetModelConfig {
+		return DM3_PRESET_CONFIG
 	}
 	public decodeChinfo(chinfo: number): DecodedChannel {
 		return dm3DecodeChinfo(chinfo)

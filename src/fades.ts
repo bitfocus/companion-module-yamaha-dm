@@ -118,7 +118,15 @@ export class FadeEngine {
 			}
 
 			this.jobs.set(key, job)
-			if (abortHandler) signal?.addEventListener('abort', abortHandler, { once: true })
+			if (abortHandler) {
+				signal?.addEventListener('abort', abortHandler, { once: true })
+				// addEventListener() does not invoke the handler for a signal that
+				// was aborted immediately before it was registered.
+				if (signal?.aborted) {
+					this.cancel(key, signal.reason ?? new Error('Fade aborted'))
+					return
+				}
+			}
 			this.scheduleStep(key)
 			logDetail(
 				logger,
@@ -138,6 +146,10 @@ export class FadeEngine {
 	private runStep(key: string): void {
 		const job = this.jobs.get(key)
 		if (!job) return
+		if (job.abortSignal?.aborted) {
+			this.cancel(key, job.abortSignal.reason ?? new Error('Fade aborted'))
+			return
+		}
 
 		const {
 			tag,
