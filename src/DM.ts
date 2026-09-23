@@ -908,7 +908,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		}
 	}
 
-	private onCompleteSignal(tag: string, rr: number): void {
+	protected onCompleteSignal(tag: string, rr: number): void {
 		logDebug(logger, `← ${tag} 0x0104 complete rr=0x${rr.toString(16)}`)
 		if (rr === RR_INITIATOR) {
 			const ackPayload = buildRootList(FLAG_COMPLETE_SIGNAL, RR_ACKNOWLEDGER, [])

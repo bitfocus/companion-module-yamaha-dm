@@ -61,6 +61,9 @@ export type EditorInstanceTypes = DmInstanceTypes
 
 export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 	private editorSyncDirection = 1
+	private readonly editorRequestedSubscriptionTags = new Set<string>()
+	private readonly editorSubscriptionTags = new Set<string>()
+	private libraryAnnouncementsSent = false
 	private tcpServer: net.Server | null = null
 	private editorSocket: net.Socket | null = null
 	private receiveBuffer: Buffer = Buffer.alloc(0)
@@ -75,6 +78,9 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 
 	public override async connect(): Promise<void> {
 		logDetail(logger, `Starting (${this.getModelName()})`)
+		this.editorSubscriptionTags.clear()
+		this.editorRequestedSubscriptionTags.clear()
+		this.libraryAnnouncementsSent = false
 
 		if (!(await this.schemaIndex.loadLatestSchema())) {
 			const available = this.schemaIndex.getAvailableFirmwareVersions()
@@ -114,6 +120,9 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		})
 
 		this.receiveBuffer = Buffer.alloc(0)
+		this.editorSubscriptionTags.clear()
+		this.editorRequestedSubscriptionTags.clear()
+		this.libraryAnnouncementsSent = false
 		this.dataStore.clear()
 		this.connected = false
 		this.connectionState = ConnectionState.DISCONNECTED
@@ -181,10 +190,14 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 
 		if (this.connectionState === ConnectionState.READY) {
 			if (packet.length >= HEADER_LENGTH + 9) {
-				const { flag, tag } = this.readPacketHeader(packet)
+				const { flag, tag, rr } = this.readPacketHeader(packet)
 				if (this.handleCommonReadyPacket(packet)) return
 				if (flag === FLAG_HASH_REQUEST) {
 					this.onEditorHashRequest(tag, packet)
+					return
+				}
+				if (flag === FLAG_COMPLETE_SIGNAL) {
+					this.onCompleteSignal(tag, rr)
 					return
 				}
 				if (flag === FLAG_LIBRARY_REQUEST) {
@@ -242,6 +255,9 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		logger.debug(`Editor EEVT method="${method}" args="${args}" rr=0x${rr.toString(16)}`)
 
 		if (method === EEVT_SET_CLIENT_TYPE && rr === RR_INITIATOR) {
+			this.editorSubscriptionTags.clear()
+			this.editorRequestedSubscriptionTags.clear()
+			this.libraryAnnouncementsSent = false
 			logDetail(logger, 'SetClientType from Editor — completing handshake')
 			const syncMatch = args.match(/(?:^|\s)SYNCDIR:(\d+)(?:\s|$)/)
 			if (syncMatch) this.editorSyncDirection = parseInt(syncMatch[1], 10)
@@ -271,6 +287,19 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		super.onEevt(packet)
 	}
 
+	protected override onCompleteSignal(tag: string, rr: number): void {
+		super.onCompleteSignal(tag, rr)
+		if (rr !== RR_INITIATOR || tag === 'MPRO' || this.libraryAnnouncementsSent) return
+
+		this.editorSubscriptionTags.add(tag)
+		if (
+			this.editorRequestedSubscriptionTags.size > 0 &&
+			[...this.editorRequestedSubscriptionTags].every((expectedTag) => this.editorSubscriptionTags.has(expectedTag))
+		) {
+			this.sendLibraryAnnouncements()
+		}
+	}
+
 	private static readonly LIBRARY_NAMES: Readonly<Record<string, string>> = {
 		DS_A: 'SceneUA',
 		DS_B: 'SceneUB',
@@ -284,6 +313,15 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 			return
 		}
 		logger.debug(`LibraryRequest from Editor for ${tag} — replying with LibraryAnnounce (${name})`)
+		this.sendLibraryAnnouncement(tag, name)
+	}
+
+	private sendLibraryAnnouncements(): void {
+		this.libraryAnnouncementsSent = true
+		for (const [tag, name] of Object.entries(EditorServer.LIBRARY_NAMES)) this.sendLibraryAnnouncement(tag, name)
+	}
+
+	private sendLibraryAnnouncement(tag: string, name: string): void {
 		void this.sendRaw(
 			buildPacket(
 				tag,
@@ -293,6 +331,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 	}
 
 	private onEditorHashRequest(tag: string, packet: Buffer): void {
+		if (tag !== 'MPRO') this.editorRequestedSubscriptionTags.add(tag)
 		const props = decodePropsFromPacket(packet)
 		const functionName = props[0] !== undefined ? propToString(props[0]) : tag
 		logger.debug(`HashRequest from Editor for ${tag} (${functionName})`)
