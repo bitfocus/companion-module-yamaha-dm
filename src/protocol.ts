@@ -8,7 +8,9 @@ export const KEEPALIVE_TIMEOUT_MS = 20000
 
 export const YSDP_TAG = 'YSDP'
 export const YMDP_TAG = 'YMDP'
-export const YMDP_MULTICAST_GROUP = '239.192.0.164'
+export const YMDP_DM3_MULTICAST_GROUP = '239.192.0.164'
+export const YMDP_DM7_MULTICAST_GROUP = '239.192.0.168'
+export const YMDP_MULTICAST_GROUP = YMDP_DM3_MULTICAST_GROUP
 export const YMDP_PORT = 50240
 export const YMDP_UNICAST_PORT = 50272
 

@@ -9,8 +9,11 @@ export class TF1<TConfig extends DmInstanceTypes> extends DM3<TConfig> {
 	protected override getCacheModelName(): string {
 		return 'TF'
 	}
+	protected override getSchemaModelName(): string {
+		return 'TF'
+	}
 	protected createMeter(): Meter {
-		return new MeterForModel()
+		return new TFMeter()
 	}
 }
 
@@ -32,7 +35,7 @@ export class TFRack<TConfig extends DmInstanceTypes> extends TF1<TConfig> {
 	}
 }
 
-class MeterForModel extends Meter {
+class TFMeter extends Meter {
 	constructor() {
 		super('TF')
 	}

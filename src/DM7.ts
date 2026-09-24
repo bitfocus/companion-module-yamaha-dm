@@ -1,7 +1,7 @@
-import { ALL_FUNCTION_TAGS, type ChinfoChannelType, type ModelConfig } from './protocol.js'
+import { ALL_FUNCTION_TAGS, YMDP_DM7_MULTICAST_GROUP, type ChinfoChannelType, type ModelConfig } from './protocol.js'
 import { DM, type DmInstanceTypes, type DecodedChannel } from './DM.js'
 import { EditorServer } from './editor.js'
-import { DM7Meter } from './meters.js'
+import { Meter, type MeterEntry } from './meters.js'
 import { DEFAULT_STRIP_CONFIGS, type PresetModelConfig } from './presets.js'
 
 const DM7_STEREO_NAMES = ['ST A L', 'ST A R', 'ST B L', 'ST B R'] as const
@@ -35,6 +35,21 @@ const DM7_CONFIG: ModelConfig = {
 const DM7_PRESET_CONFIG: PresetModelConfig = {
 	tapTempo: { actionId: 'MMIX.Mixing.Tempo.Bpm', options: { Tempo: 1 }, isBpm: true },
 	stripConfigs: DEFAULT_STRIP_CONFIGS,
+}
+
+class DM7Meter extends Meter {
+	constructor() {
+		super('DM7-5')
+	}
+
+	protected override getLogicalRawType(blockId: number, _rawType: number, entry: MeterEntry): number {
+		if (entry.isGR) return 0x82
+		return (blockId & 0xff) === 0x01 ? 0x81 : 0x80
+	}
+
+	public override supportsPeakHold(blockId: number): boolean {
+		return !this.schema.get(blockId)?.isGR
+	}
 }
 
 function dm7DecodeChinfo(chinfo: number): DecodedChannel {
@@ -94,8 +109,17 @@ export class DM7<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 	public getModelName(): string {
 		return 'DM7'
 	}
+	public override getMeterMulticastGroup(): string {
+		return YMDP_DM7_MULTICAST_GROUP
+	}
 	protected override getCacheModelName(): string {
 		return 'DM7-5'
+	}
+	protected override getSchemaModelName(): string {
+		return 'DM7-5'
+	}
+	protected override getDefaultSeedModelName(): string {
+		return 'DM7'
 	}
 	protected getModelConfig(): ModelConfig {
 		return DM7_CONFIG

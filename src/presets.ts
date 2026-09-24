@@ -357,7 +357,7 @@ function tapTempoPreset(
 				color: {
 					isExpression: true,
 					value: isBpm
-						? 'blink(toFixed(60000 / $(local:tap),0), 0.1) ? "rgb(255,0,0)" : 0'
+						? 'blink($(local:diff), 0.1) ? "rgb(255,0,0)" : 0'
 						: 'blink($(local:tap), 0.1) ? "rgb(255,0,0)" : 0',
 				},
 			},
@@ -372,7 +372,7 @@ function tapTempoPreset(
 				valign: 'center',
 				text: {
 					isExpression: isBpm,
-					value: isBpm ? '$(local:tap) > 0 ? `${toFixed(60000 / $(local:tap),0)}ms` : "—"' : '$(local:tap)ms',
+					value: isBpm ? '$(local:tap) > 0 ? `${toFixed($(local:tap),0)} BPM` : "—"' : '$(local:tap)ms',
 				},
 			},
 			{

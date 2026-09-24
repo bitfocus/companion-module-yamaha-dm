@@ -911,13 +911,14 @@ The option is disabled by default; the existing multicast listener on
 
 ### DM7
 
-No meter data was observed in any DM7 capture, regardless of the "Unicast Level
-Meter" setting. The large TCP data volumes seen after DM7 connections are MMSXLIT
-bulk state dumps for large functions (MSTS=248KB, MPSL=165KB, MPSS=369KB), not
-meter data. Whether the DM7 sends meter data over TCP, UDP, or not at all without
-a specific request is not yet determined. See Known Unknowns.
+DM7/DM7C meters use the same YMDP framing and UDP ports as DM3, but the meter
+block type byte is not the DM3 `0x80`/`0x81`/`0x82` value. In the observed DM7C
+stream, the high byte of the block ID selects the schema entry and the low byte
+selects the normal (`0x00`) or peak-hold (`0x01`) variant. Gain-reduction points
+are identified from the meter schema. The DM7 multicast group is
+`239.192.0.168`; DM3 uses `239.192.0.164`.
 
-### YMDP Meter Packet (UDP — DM3 only)
+### YMDP Meter Packet (UDP)
 
 ```
 bytes  0–3:   "YMDP"
@@ -1333,7 +1334,10 @@ No active migrations. The config is current. `UpgradeScripts` is an empty array.
 
 ### meters.ts — Meter class architecture
 
-`Meter` (abstract base) owns a dedicated UDP socket on port 50240 joined to multicast group `239.192.0.164`. The discovery socket on port 54330 handles YSDP only. `startMeter()`/`stopMeter()` are called from `main.ts` on connect/disconnect.
+`Meter` (abstract base) owns a dedicated UDP socket on port 50240 joined to the
+model-family multicast group (`239.192.0.164` for DM3/TF and `239.192.0.168`
+for DM7). The discovery socket on port 54330 handles YSDP only.
+`startMeter()`/`stopMeter()` are called from `main.ts` on connect/disconnect.
 
 `loadMeterSchema(model)` reads the family file `DM3-meters.json`,
 `DM7-5-meters.json`, or `TF-meters.json`. The JSON is keyed by `blockId` —
@@ -1341,7 +1345,7 @@ the YMDP block ID high byte, which is the pick point index confirmed from pcap
 captures and MixingStation protocol reference. Each entry has `blockId`,
 `channelType`, `pickPoint`, `isGR`, `scaling`, `unit`, `min`, `max`.
 
-`processPacket(data)` parses each block's 8-byte header: `rawType(1) + bidHi(1) + bidLo(1) + pad(1) + length(4)`. Looks up `bidHi` in the schema map. Dispatches callbacks keyed by `"bidHi:rawType:channelIndex"`.
+`processPacket(data)` parses each block's 8-byte header: `rawType(1) + bidHi(1) + bidLo(1) + pad(1) + length(4)`. Looks up `bidHi` in the schema map. DM3 dispatches the wire type directly; DM7 normalizes the block ID variant and schema entry to the same logical level, peak-hold, and GR types. Callbacks are keyed by `"bidHi:logicalRawType:channelIndex"`.
 
 `isGR` flag in each entry drives rawType selection (`0x82`) in the feedback — no name matching needed.
 

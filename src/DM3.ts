@@ -1,7 +1,7 @@
-import { ALL_FUNCTION_TAGS, type ChinfoChannelType, type ModelConfig } from './protocol.js'
+import { ALL_FUNCTION_TAGS, YMDP_DM3_MULTICAST_GROUP, type ChinfoChannelType, type ModelConfig } from './protocol.js'
 import { DM, type DmInstanceTypes, type DecodedChannel } from './DM.js'
 import { EditorServer } from './editor.js'
-import { DM3Meter } from './meters.js'
+import { Meter } from './meters.js'
 import { DEFAULT_STRIP_CONFIGS, type PresetModelConfig } from './presets.js'
 
 const DM3_INPUT_BANK = 0x000316c9
@@ -46,6 +46,12 @@ const DM3_CONFIG: ModelConfig = {
 const DM3_PRESET_CONFIG: PresetModelConfig = {
 	tapTempo: { actionId: 'MCST.ConsoleSetup.Tap.Interval', options: {}, isBpm: false },
 	stripConfigs: DEFAULT_STRIP_CONFIGS,
+}
+
+class DM3Meter extends Meter {
+	constructor() {
+		super('DM3')
+	}
 }
 
 function dm3DecodeChinfo(chinfo: number): DecodedChannel {
@@ -110,7 +116,13 @@ export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 	public getModelName(): string {
 		return 'DM3'
 	}
+	public override getMeterMulticastGroup(): string {
+		return YMDP_DM3_MULTICAST_GROUP
+	}
 	protected override getCacheModelName(): string {
+		return 'DM3'
+	}
+	protected override getSchemaModelName(): string {
 		return 'DM3'
 	}
 	protected getModelConfig(): ModelConfig {

@@ -214,7 +214,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			logDetail(logger, `Manual mode: connecting to ${this.config.host} as ${model}`)
 			this.mixer = this.createMixer(model, this.config.host)
 			if (this.mixer === null) return
-			this.familyServices?.startMeter(Boolean(this.config.unicastMetering))
+			this.familyServices?.startMeter(Boolean(this.config.unicastMetering), this.mixer.getMeterMulticastGroup())
 			await this.mixer.connect()
 			void this.stopDiscoveryBroadcast()
 			return
@@ -234,7 +234,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 				setDiscoveryVariables(this, { ...discoveredEntry, model: discoveredEntry.rawModel, available: true })
 			this.mixer = this.createMixer(parsed.rawModel, parsed.ip)
 			if (this.mixer === null) return
-			this.familyServices?.startMeter(Boolean(this.config.unicastMetering))
+			this.familyServices?.startMeter(Boolean(this.config.unicastMetering), this.mixer.getMeterMulticastGroup())
 			await this.mixer.connect()
 			void this.stopDiscoveryBroadcast()
 			return
@@ -305,7 +305,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 							setDiscoveryVariables(this, { ...entry, model: entry.rawModel, available: true })
 							this.mixer = this.createMixer(entry.rawModel, entry.ip)
 							if (this.mixer === null) return
-							this.familyServices?.startMeter(Boolean(this.config.unicastMetering))
+							this.familyServices?.startMeter(Boolean(this.config.unicastMetering), this.mixer.getMeterMulticastGroup())
 							void this.mixer.connect()
 						})
 					}

@@ -1,9 +1,11 @@
 // tools/generate-schema.ts
-// One-time script: reads mms_*.xml files → schema CSV.
+// One-time script: reads DM or Rivage XML function files → schema CSV.
 // Usage: npx ts-node tools/generate-schema.ts --xml xml_cache/DM3/v3.00 --model DM3 --firmware 3.00 --out schema
-// Usage: npx ts-node tools/generate-schema.ts --xml xml_cache/DM7/v1.75 --model DM7 --firmware 1.75 --out schema
+// Usage: npx ts-node tools/generate-schema.ts --family dm --xml xml_cache/DM7/v1.75 --model DM7 --firmware 1.75 --out schema
+// Usage: npx ts-node tools/generate-schema.ts --family rivage --xml xml_cache/Rivage/v7.10 --model Rivage --firmware 7.10 --out schema --array-size INPUT=144 --array-size FXRACK=8
+// Rivage requires --array-size NAME=COUNT for symbolic XML array sizes such as $INPUT and $FXRACK.
 //
-// Add --meter <path-to-mms_Meter.xml> to also (re)generate the meter block-map JSON:
+// Add --meter <path-to-mms_Meter.xml> for DM families to also (re)generate the meter block-map JSON:
 // Usage: npx ts-node tools/generate-schema.ts --xml xml_cache/DM3/v3.00 --model DM3 --firmware 3.00 --out schema --meter xml_cache/DM3/v3.00/mms_Meter.xml
 // Usage: npx ts-node tools/generate-schema.ts --xml xml_cache/DM7/v1.75 --model DM7 --firmware 1.75 --out schema --meter xml_cache/DM7/v1.75/mms_Meter.xml
 
@@ -40,6 +42,8 @@ type XmlNode = XmlParam | XmlCollection
 type OptionAxis = { name: string; count: number }
 
 type ChoiceOption = { id: string | number; label: string }
+
+type SchemaFamily = 'dm' | 'rivage'
 
 function optionAxisName(pathSegments: string[], segmentName: string): string {
 	const occurrence = pathSegments.filter((segment) => segment === segmentName).length + 1
@@ -138,8 +142,27 @@ function extractChildTag(xml: string, tag: string): string {
 
 function parseNum(s: string): number | null {
 	if (s === '') return null
-	const n = parseFloat(s)
+	const normalized = s.trim().replace(/UL$/i, '')
+	const n = /^0x[0-9a-f]+$/i.test(normalized) ? Number.parseInt(normalized, 16) : Number.parseFloat(normalized)
 	return isNaN(n) ? null : n
+}
+
+function parseArraySize(value: string, overrides: Record<string, number>): number {
+	const normalized = value.replace(/^\$/, '').trim()
+	if (value.startsWith('$')) {
+		const division = normalized.match(/^([A-Za-z][A-Za-z0-9_]*)\s*\/\s*(\d+)$/)
+		if (division) {
+			const base = overrides[division[1]]
+			if (base === undefined)
+				throw new Error(`Missing --array-size ${division[1]}=COUNT override for arraysize="${value}"`)
+			return Math.floor(base / Number.parseInt(division[2], 10))
+		}
+		const override = overrides[normalized]
+		if (override === undefined)
+			throw new Error(`Missing --array-size ${normalized}=COUNT override for arraysize="${value}"`)
+		return override
+	}
+	return parseInt(value, 10) || 1
 }
 
 function findClose(xml: string, searchFrom: number, tag: string): number {
@@ -162,7 +185,7 @@ function findClose(xml: string, searchFrom: number, tag: string): number {
 	return pos
 }
 
-function parseCollections(xml: string): XmlNode[] {
+function parseCollections(xml: string, arraySizeOverrides: Record<string, number> = {}): XmlNode[] {
 	const nodes: XmlNode[] = []
 	let pos = 0
 	while (pos < xml.length) {
@@ -175,7 +198,8 @@ function parseCollections(xml: string): XmlNode[] {
 
 		if (elemName === 'collection') {
 			const name = getAttr(tagText, 'name')
-			const arraysize = parseInt(getAttr(tagText, 'arraysize') || '1', 10) || 1
+			const arraysizeText = getAttr(tagText, 'arraysize') || '1'
+			const arraysize = parseArraySize(arraysizeText, arraySizeOverrides)
 			if (tagText.endsWith('/')) {
 				nodes.push({ kind: 'collection', name, arraysize, children: [] })
 				pos = tagEnd + 1
@@ -187,12 +211,13 @@ function parseCollections(xml: string): XmlNode[] {
 					continue
 				}
 				const innerXml = xml.slice(innerStart, closePos - '</collection>'.length)
-				nodes.push({ kind: 'collection', name, arraysize, children: parseCollections(innerXml) })
+				nodes.push({ kind: 'collection', name, arraysize, children: parseCollections(innerXml, arraySizeOverrides) })
 				pos = closePos
 			}
 		} else if (elemName === 'parameter') {
 			const name = getAttr(tagText, 'name')
-			const arraysize = parseInt(getAttr(tagText, 'arraysize') || '1', 10) || 1
+			const arraysizeText = getAttr(tagText, 'arraysize') || '1'
+			const arraysize = parseArraySize(arraysizeText, arraySizeOverrides)
 			const paramType = getAttr(tagText, 'type') || 'unknown'
 			if (tagText.endsWith('/')) {
 				nodes.push({
@@ -479,6 +504,45 @@ function loadExistingHandEditedFields(outFile: string): Map<string, HandEditedFi
 	return existing
 }
 
+function versionParts(version: string): number[] {
+	return version
+		.split('.')
+		.map((part) => Number.parseInt(part, 10))
+		.map((part) => (Number.isFinite(part) ? part : 0))
+}
+
+function compareVersions(a: string, b: string): number {
+	const aParts = versionParts(a)
+	const bParts = versionParts(b)
+	const length = Math.max(aParts.length, bParts.length)
+	for (let i = 0; i < length; i++) {
+		const difference = (aParts[i] ?? 0) - (bParts[i] ?? 0)
+		if (difference !== 0) return difference
+	}
+	return 0
+}
+
+function findPreviousSchemaFile(outDir: string, model: string, firmware: string): string | null {
+	const schemaModel = schemaFileModel(model)
+	const targetVersion = firmware.replace(/^[Vv]/, '')
+	const prefix = `${schemaModel}-`
+	const suffix = '-Schema.csv'
+	try {
+		const candidates = readdirSync(outDir)
+			.filter((file) => file.startsWith(prefix) && file.endsWith(suffix))
+			.map((file) => ({
+				version: file.slice(prefix.length, -suffix.length),
+				path: join(outDir, file),
+			}))
+			.filter(({ version }) => compareVersions(version, targetVersion) < 0)
+		candidates.sort((a, b) => compareVersions(b.version, a.version))
+		return candidates[0]?.path ?? null
+	} catch (err) {
+		console.warn(`  Could not inspect ${outDir} for a previous schema: ${String(err)}`)
+		return null
+	}
+}
+
 function rowToCsv(row: CsvRow): string {
 	return CSV_HEADERS.map((h) => csvEscape(row[h])).join(',')
 }
@@ -487,7 +551,15 @@ function rowToCsv(row: CsvRow): string {
 // ARGS + JSON LOADERS
 // ─────────────────────────────────────────────────────────
 
-function parseArgs(): { xmlDir: string; model: string; firmware: string; outDir: string; meterXml: string | null } {
+function parseArgs(): {
+	family: SchemaFamily
+	xmlDir: string
+	model: string
+	firmware: string
+	outDir: string
+	meterXml: string | null
+	arraySizeOverrides: Record<string, number>
+} {
 	const args = process.argv.slice(2)
 	const get = (flag: string): string => {
 		const idx = args.indexOf(flag)
@@ -501,12 +573,24 @@ function parseArgs(): { xmlDir: string; model: string; firmware: string; outDir:
 		const idx = args.indexOf(flag)
 		return idx !== -1 && idx + 1 < args.length ? args[idx + 1] : null
 	}
+	const familyValue = getOpt('--family') ?? 'dm'
+	if (familyValue !== 'dm' && familyValue !== 'rivage') throw new Error(`Unsupported schema family: ${familyValue}`)
+	const arraySizeOverrides: Record<string, number> = {}
+	for (let i = 0; i < args.length; i++) {
+		if (args[i] !== '--array-size') continue
+		const value = args[i + 1]
+		const match = value?.match(/^\$?([A-Za-z][A-Za-z0-9_]*)=(\d+)$/)
+		if (!match) throw new Error(`Invalid --array-size value: ${value ?? '(missing)'} (expected NAME=COUNT)`)
+		arraySizeOverrides[match[1]] = Number.parseInt(match[2], 10)
+	}
 	return {
+		family: familyValue,
 		xmlDir: get('--xml'),
 		model: get('--model'),
 		firmware: get('--firmware'),
 		outDir: get('--out'),
 		meterXml: getOpt('--meter'),
+		arraySizeOverrides,
 	}
 }
 
@@ -527,6 +611,13 @@ function choicesFileModel(model: string): string {
 
 function schemaFileModel(model: string): string {
 	return ['DM7', 'DM7C', 'DM5', 'DM5C'].includes(model) ? 'DM7-5' : model
+}
+
+function xmlFunctionName(filename: string, family: SchemaFamily): string | null {
+	if (!filename.endsWith('.xml')) return null
+	const stem = filename.slice(0, -4)
+	if (family === 'dm') return stem.startsWith('mms_') ? stem.slice(4) : null
+	return stem.startsWith('mms_') ? stem.slice(4) : stem
 }
 
 function normalizeChoices(raw: Record<string, unknown[]>): Record<string, ChoiceOption[]> {
@@ -680,10 +771,10 @@ function extractXmlMetadata(
 			return mm ? mm[1].trim() : null
 		}
 		meta.set(name, {
-			scaling: gv('scaling') !== null ? parseFloat(gv('scaling')!) : null,
+			scaling: gv('scaling') !== null ? parseNum(gv('scaling')!) : null,
 			unit: gv('unit'),
-			min: gv('minimum') !== null ? parseFloat(gv('minimum')!) : null,
-			max: gv('maximum') !== null ? parseFloat(gv('maximum')!) : null,
+			min: gv('minimum') !== null ? parseNum(gv('minimum')!) : null,
+			max: gv('maximum') !== null ? parseNum(gv('maximum')!) : null,
 		})
 	}
 	return meta
@@ -734,22 +825,25 @@ function generateMeterJson(meterXmlPath: string, model: string, outDir: string):
 // ─────────────────────────────────────────────────────────
 
 function main(): void {
-	const { xmlDir, model, firmware, outDir, meterXml } = parseArgs()
+	const { family, xmlDir, model, firmware, outDir, meterXml, arraySizeOverrides } = parseArgs()
 	console.log(`Reading XML from: ${xmlDir}`)
 	console.log(`Output dir: ${outDir}`)
 
-	const paramKindMap = loadJson<Record<string, string>>(join(outDir, 'paramKindMap.json'), 'paramKindMap')
+	const paramKindMapPath = join(outDir, 'paramKindMap.json')
+	const paramKindMap = existsSync(paramKindMapPath)
+		? loadJson<Record<string, string>>(paramKindMapPath, 'paramKindMap')
+		: {}
 
 	console.log(`Loaded paramKindMap (${Object.keys(paramKindMap).length} entries)`)
 
 	let files: string[]
 	try {
-		files = readdirSync(xmlDir).filter((f: string) => f.startsWith('mms_') && f.endsWith('.xml'))
+		files = readdirSync(xmlDir).filter((f: string) => xmlFunctionName(f, family) !== null)
 	} catch (err) {
 		throw new Error(`Cannot read XML directory ${xmlDir}: ${String(err)}`, { cause: err })
 	}
 
-	if (files.length === 0) throw new Error(`No mms_*.xml files found in ${xmlDir}`)
+	if (files.length === 0) throw new Error(`No ${family} XML function files found in ${xmlDir}`)
 	console.log(`Found ${files.length} XML files`)
 
 	try {
@@ -761,14 +855,30 @@ function main(): void {
 	const fwNorm = firmware.replace(/^[Vv]/, '')
 	const outFile = join(outDir, `${schemaFileModel(model)}-${fwNorm}-Schema.csv`)
 	const choicesFile = join(outDir, `${choicesFileModel(model)}-choices.json`)
+	const isNewSchema = !existsSync(outFile)
 	const existingFields = loadExistingHandEditedFields(outFile)
+	if (isNewSchema) {
+		const previousSchemaFile = findPreviousSchemaFile(outDir, model, fwNorm)
+		if (previousSchemaFile !== null) {
+			const previousFields = loadExistingHandEditedFields(previousSchemaFile)
+			let inherited = 0
+			for (const [actionId, fields] of previousFields) {
+				if (!existingFields.has(actionId)) {
+					existingFields.set(actionId, fields)
+					inherited++
+				}
+			}
+			console.log(`  Inherited ${inherited} matching metadata value(s) from ${previousSchemaFile}`)
+		}
+	}
 	const generatedChoices: Record<string, ChoiceOption[]> = {}
 
 	const rows: CsvRow[] = []
 	let skipped = 0
 
 	for (const filename of files.sort()) {
-		const fnName = filename.slice(4, -4)
+		const fnName = xmlFunctionName(filename, family)
+		if (fnName === null) continue
 		const tag = FUNCTION_TO_TAG[fnName]
 		if (tag === undefined) {
 			console.warn(`  SKIP ${filename} — no tag mapping for '${fnName}'`)
@@ -794,7 +904,7 @@ function main(): void {
 		const funcMatch = xml.match(/<function\s+name="([^"]*)"/)
 		const rootName = funcMatch ? funcMatch[1] : fnName
 
-		const tree = parseCollections(collectionsXml)
+		const tree = parseCollections(collectionsXml, arraySizeOverrides)
 		const wrapped: XmlCollection = { kind: 'collection', name: rootName, arraysize: 1, children: tree }
 
 		const counter = { value: 0 }

@@ -10,7 +10,13 @@ Enable dev mode for additional protocol logging and schema/choice diagnostics.
 
 ## Revision History
 
-### v0.2.4
+### v0.2.5
+
+- Add support for DM3 v3.10
+- Fix Metering for DM7/DM5 v2.0
+- Change Tap Tempo indication to BPM on DM7/5
+
+#### v0.2.4
 
 - Make multiple-selected targets actions happen concurrently rather than sequentially
 

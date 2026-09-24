@@ -20,7 +20,6 @@ export interface ModelVariant {
 	id: string
 	label: string
 	rawModelStrings: string[]
-	schemaFallbackId?: string
 	classes: MixerClasses
 }
 
@@ -35,7 +34,6 @@ export const MODEL_VARIANTS: readonly ModelVariant[] = [
 		id: 'DM3S',
 		label: 'Yamaha DM3S',
 		rawModelStrings: ['DM3S'],
-		schemaFallbackId: 'DM3',
 		classes: { mixer: DM3S, editor: DM3SEditor },
 	},
 	{
@@ -48,7 +46,6 @@ export const MODEL_VARIANTS: readonly ModelVariant[] = [
 		id: 'DM7C',
 		label: 'Yamaha DM7C',
 		rawModelStrings: ['DM7C'],
-		schemaFallbackId: 'DM7',
 		classes: { mixer: DM7C, editor: DM7CEditor },
 	},
 	{
@@ -56,7 +53,6 @@ export const MODEL_VARIANTS: readonly ModelVariant[] = [
 		id: 'DM5',
 		label: 'Yamaha DM5',
 		rawModelStrings: ['DM5'],
-		schemaFallbackId: 'DM7',
 		classes: { mixer: DM7, editor: DM7Editor },
 	},
 	{
@@ -64,35 +60,30 @@ export const MODEL_VARIANTS: readonly ModelVariant[] = [
 		id: 'DM5C',
 		label: 'Yamaha DM5C',
 		rawModelStrings: ['DM5C'],
-		schemaFallbackId: 'DM7',
 		classes: { mixer: DM7, editor: DM7Editor },
 	},
 	{
 		id: 'TF1',
 		label: 'Yamaha TF1',
 		rawModelStrings: ['TF1'],
-		schemaFallbackId: 'TF',
 		classes: { mixer: TF1, editor: TF1Editor },
 	},
 	{
 		id: 'TF3',
 		label: 'Yamaha TF3',
 		rawModelStrings: ['TF3'],
-		schemaFallbackId: 'TF',
 		classes: { mixer: TF3, editor: TF3Editor },
 	},
 	{
 		id: 'TF5',
 		label: 'Yamaha TF5',
 		rawModelStrings: ['TF5'],
-		schemaFallbackId: 'TF',
 		classes: { mixer: TF5, editor: TF5Editor },
 	},
 	{
 		id: 'TFRack',
 		label: 'Yamaha TF-Rack',
 		rawModelStrings: ['TFRack'],
-		schemaFallbackId: 'TF',
 		classes: { mixer: TFRack, editor: TFRackEditor },
 	},
 ]
@@ -103,10 +94,6 @@ export function findModelVariant(id: string): ModelVariant | null {
 
 export function deriveModelFromRawModel(rawModel: string): ModelVariant | null {
 	return MODEL_VARIANTS.find((v) => v.rawModelStrings.includes(rawModel)) ?? null
-}
-
-export function getSchemaFallbackId(id: string): string | null {
-	return findModelVariant(id)?.schemaFallbackId ?? null
 }
 
 export type FoundDevice = DiscoveredDevice & { available: boolean }
@@ -134,7 +121,7 @@ export function describeNetworkError(err: Error): string {
 export interface FamilyServices {
 	startDiscovery(): void
 	stopDiscovery(done: () => void): void
-	startMeter(unicast?: boolean): void
+	startMeter(unicast?: boolean, multicastGroup?: string): void
 	stopMeter(): void
 }
 
@@ -210,8 +197,8 @@ export const DEFAULT_MIXER_FAMILY: MixerFamily = {
 			stopDiscovery: (done: () => void) => {
 				network.stopDiscovery(done)
 			},
-			startMeter: (unicast = false) => {
-				network.startMeter(unicast)
+			startMeter: (unicast = false, multicastGroup?: string) => {
+				network.startMeter(unicast, multicastGroup)
 			},
 			stopMeter: () => {
 				network.stopMeter()

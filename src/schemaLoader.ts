@@ -10,7 +10,6 @@ import {
 	type ParameterMetadata,
 	type ParameterOption,
 } from './parsing.js'
-import { getSchemaFallbackId } from './models.js'
 import { optionPathInfo } from './schemaHelpers.js'
 
 export type { ParameterDef, ParameterMetadata, ParameterOption }
@@ -228,8 +227,7 @@ export function getCacheDir(): string {
 	return dir
 }
 
-export function seedMmsxlitCache(modelName: string): void {
-	const defaultModel = modelName === 'DM7-5' ? 'DM7' : schemaModelName(modelName)
+export function seedMmsxlitCache(modelName: string, defaultModel = modelName): void {
 	const cacheFile = join(getCacheDir(), `${modelName}-mmsxlit.json`)
 	if (existsSync(cacheFile)) {
 		logDevOnly(logger, `seedMmsxlitCache: cache already present for ${modelName} — not seeding`)
@@ -257,24 +255,11 @@ function filesForModel(schemaDir: string, modelName: string): string[] {
 		.sort()
 }
 
-function schemaModelName(modelName: string): string {
-	if (['DM7', 'DM7C', 'DM5', 'DM5C'].includes(modelName)) return 'DM7-5'
-	return getSchemaFallbackId(modelName) ?? modelName
-}
-
-function choicesModelName(modelName: string): string {
-	if (['DM7', 'DM7C', 'DM5', 'DM5C'].includes(modelName)) return 'DM7-5'
-	if (['DM3', 'DM3S'].includes(modelName)) return 'DM3'
-	if (['TF', 'TF1', 'TF3', 'TF5', 'TFRack'].includes(modelName)) return 'TF'
-	return modelName
-}
-
-export function getAvailableFirmwareVersions(modelName: string): string[] {
+export function getAvailableFirmwareVersions(schemaName: string): string[] {
 	const schemaDir = getSchemaDir()
-	const effectiveModelName = schemaModelName(modelName)
 	try {
-		return filesForModel(schemaDir, effectiveModelName)
-			.map((file) => file.match(new RegExp(`^${effectiveModelName}-(.+)-Schema\\.csv$`))?.[1] ?? '')
+		return filesForModel(schemaDir, schemaName)
+			.map((file) => file.match(new RegExp(`^${schemaName}-(.+)-Schema\\.csv$`))?.[1] ?? '')
 			.filter(Boolean)
 	} catch (err) {
 		logger.error(`SchemaLoader: cannot list firmware schemas in ${schemaDir}: ${String(err)}`)
@@ -282,35 +267,31 @@ export function getAvailableFirmwareVersions(modelName: string): string[] {
 	}
 }
 
-function findSchemaFile(modelName: string, firmwareVersion: string | null): string | null {
+function findSchemaFile(schemaName: string, firmwareVersion: string | null, displayName = schemaName): string | null {
 	const schemaDir = getSchemaDir()
-	const effectiveModelName = schemaModelName(modelName)
 	let files: string[]
 	try {
-		files = filesForModel(schemaDir, effectiveModelName)
+		files = filesForModel(schemaDir, schemaName)
 	} catch (err) {
 		logger.error(`SchemaLoader: cannot read schema dir ${schemaDir}: ${String(err)}`)
 		return null
 	}
 
-	if (effectiveModelName !== modelName && files.length > 0)
-		logDevOnly(logger, `using ${effectiveModelName}'s schema for ${modelName}`)
-
 	if (files.length === 0) {
-		if (modelName === 'DETECT') {
+		if (displayName === 'DETECT') {
 			logDevOnly(
 				logger,
 				`SchemaLoader: no CSV found for model DETECT in ${schemaDir} — expected, DMProbe never uses its schema`,
 			)
 		} else {
-			logger.error(`SchemaLoader: no CSV found for model ${modelName} in ${schemaDir}`)
+			logger.error(`SchemaLoader: no CSV found for schema ${schemaName} (${displayName}) in ${schemaDir}`)
 		}
 		return null
 	}
 
 	if (firmwareVersion !== null) {
 		const versionCore = firmwareVersion.match(/\d+(?:\.\d+)+/)?.[0] ?? firmwareVersion.replace(/^[Vv]/, '')
-		const exact = files.find((f) => f === `${effectiveModelName}-${versionCore}-Schema.csv`)
+		const exact = files.find((f) => f === `${schemaName}-${versionCore}-Schema.csv`)
 		if (exact) return join(schemaDir, exact)
 		logger.warn(`SchemaLoader: no exact schema for firmware ${firmwareVersion} (parsed as ${versionCore})`)
 		return null
@@ -378,6 +359,8 @@ function buildTree(rows: SchemaRow[]): SchemaTreeNode[] {
 
 export class SchemaLoader {
 	private modelName: string
+	private schemaName: string
+	private choicesSchemaName: string
 	private currentFile: string = ''
 	private backedUp: boolean = false
 	private choicesBackedUp: boolean = false
@@ -397,8 +380,10 @@ export class SchemaLoader {
 	private trees: Map<string, SchemaTreeNode[]> = new Map()
 	private allParams: ParameterDef[] = []
 
-	constructor(modelName: string) {
+	constructor(modelName: string, schemaName = modelName, choicesSchemaName = schemaName) {
 		this.modelName = modelName
+		this.schemaName = schemaName
+		this.choicesSchemaName = choicesSchemaName
 	}
 
 	public hasExactFirmwareSchema(): boolean {
@@ -406,7 +391,7 @@ export class SchemaLoader {
 	}
 
 	public getAvailableFirmwareVersions(): string[] {
-		return getAvailableFirmwareVersions(this.modelName)
+		return getAvailableFirmwareVersions(this.schemaName)
 	}
 
 	public setRebuildCallback(fn: () => void): void {
@@ -646,7 +631,7 @@ export class SchemaLoader {
 	}
 
 	public async updateFirmwareVersion(firmwareVersion: string): Promise<boolean> {
-		const newFile = findSchemaFile(this.modelName, firmwareVersion)
+		const newFile = findSchemaFile(this.schemaName, firmwareVersion, this.modelName)
 		if (!newFile) {
 			this.firmwareSchemaMatched = false
 			this.clearLoadedSchema()
@@ -685,7 +670,7 @@ export class SchemaLoader {
 	}
 
 	private async load(firmwareVersion: string | null): Promise<boolean> {
-		const file = findSchemaFile(this.modelName, firmwareVersion)
+		const file = findSchemaFile(this.schemaName, firmwareVersion, this.modelName)
 		if (!file) return false
 
 		logDevOnly(logger, `SchemaLoader: loading ${file}`)
@@ -706,7 +691,7 @@ export class SchemaLoader {
 		this.csvDescColIdx = parseCsvLine(this.rawCsvLines[0]).indexOf('description')
 		await this.buildIndices(rows)
 
-		const choicesPath = join(getSchemaDir(), `${choicesModelName(this.modelName)}-choices.json`)
+		const choicesPath = join(getSchemaDir(), `${this.choicesSchemaName}-choices.json`)
 		try {
 			const choicesRaw = readFileSync(choicesPath, 'utf-8')
 			const choicesRawMap = JSON.parse(choicesRaw) as Record<string, unknown[]>

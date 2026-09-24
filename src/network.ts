@@ -47,6 +47,7 @@ export class Network {
 	private udpSocket: UdpSocket | null = null
 	private meterSocket: UdpSocket | null = null
 	private unicastMeterSocket: UdpSocket | null = null
+	private meterMulticastGroup = YMDP_MULTICAST_GROUP
 	private tcpSocket: TcpSocket | null = null
 	private discoveryRebroadcastTimer: NodeJS.Timeout | null = null
 
@@ -56,8 +57,9 @@ export class Network {
 		this.callbacks = callbacks
 	}
 
-	startMeter(unicast = false): void {
+	startMeter(unicast = false, multicastGroup = YMDP_MULTICAST_GROUP): void {
 		if (this.meterSocket !== null) return
+		this.meterMulticastGroup = multicastGroup
 		const sock = createSocket({ type: 'udp4', reuseAddr: true })
 		this.meterSocket = sock
 		sock.on('message', (msg: Buffer) => {
@@ -68,8 +70,8 @@ export class Network {
 			this.callbacks.onError(err)
 		})
 		sock.bind(YMDP_PORT, () => {
-			sock.addMembership(YMDP_MULTICAST_GROUP)
-			logDevOnly(logger, `Meter UDP socket bound on port ${YMDP_PORT} — joined ${YMDP_MULTICAST_GROUP}`)
+			sock.addMembership(this.meterMulticastGroup)
+			logDevOnly(logger, `Meter UDP socket bound on port ${YMDP_PORT} — joined ${this.meterMulticastGroup}`)
 		})
 
 		if (unicast) {
@@ -91,7 +93,7 @@ export class Network {
 	stopMeter(): void {
 		if (this.meterSocket === null) return
 		try {
-			this.meterSocket.dropMembership(YMDP_MULTICAST_GROUP)
+			this.meterSocket.dropMembership(this.meterMulticastGroup)
 		} catch (err) {
 			logDevOnly(logger, `Meter multicast membership drop skipped: ${String(err)}`)
 		}

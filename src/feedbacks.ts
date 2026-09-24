@@ -67,11 +67,6 @@ function makeOptions(
 	)
 }
 
-const PEAK_HOLD_BLOCK_IDS = new Set<number>([
-	0x01, 0x09, 0x0a, 0x0c, 0x14, 0x15, 0x17, 0x1f, 0x20, 0x21, 0x27, 0x28, 0x29, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x38,
-	0x39,
-])
-
 function buildMeterFeedbacks(self: ModuleInstance, feedbacks: CompanionFeedbackDefinitions): void {
 	const mixer = self.getMixer()
 	if (!mixer) return
@@ -90,10 +85,10 @@ function buildMeterFeedbacks(self: ModuleInstance, feedbacks: CompanionFeedbackD
 
 		const findEntry = (opts: { pickPoint: string }) => entries.find((e) => e.pickPoint === opts.pickPoint) ?? null
 
-		const peakHoldPickPoints = entries.filter((e) => PEAK_HOLD_BLOCK_IDS.has(e.blockId)).map((e) => e.pickPoint)
+		const peakHoldPickPoints = entries.filter((e) => mixer.meter?.supportsPeakHold(e.blockId)).map((e) => e.pickPoint)
 
 		const getRawType = (entry: (typeof entries)[number], opts: { peakHold: boolean }): number =>
-			entry.isGR ? 0x82 : opts.peakHold && PEAK_HOLD_BLOCK_IDS.has(entry.blockId) ? 0x81 : 0x80
+			entry.isGR ? 0x82 : opts.peakHold && mixer.meter?.supportsPeakHold(entry.blockId) ? 0x81 : 0x80
 
 		const subscriptions = new Map<string, Set<string>>()
 

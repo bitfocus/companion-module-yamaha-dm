@@ -27,6 +27,7 @@ import {
 	RR_INITIATOR,
 	RR_ACKNOWLEDGER,
 	PARAMETER_CHANGE_MAGIC_CLIENT_TO_MIXER,
+	YMDP_MULTICAST_GROUP,
 	type ChinfoChannelType,
 	type ModelConfig,
 	type StereoChoice,
@@ -129,6 +130,18 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 
 	protected getCacheModelName(): string {
 		return this.getModelName()
+	}
+
+	protected getSchemaModelName(): string {
+		return this.getModelName()
+	}
+
+	protected getChoicesSchemaName(): string {
+		return this.getSchemaModelName()
+	}
+
+	protected getDefaultSeedModelName(): string {
+		return this.getSchemaModelName()
 	}
 
 	protected connectionState: ConnectionState = ConnectionState.DISCONNECTED
@@ -256,12 +269,12 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 	constructor(instance: InstanceBase<TConfig>, host: string, port: number) {
 		super(instance, host, port)
 
-		this.schemaIndex = new SchemaLoader(this.getModelName())
+		this.schemaIndex = new SchemaLoader(this.getModelName(), this.getSchemaModelName(), this.getChoicesSchemaName())
 		this.schemaIndex.setRebuildCallback(() => this.scheduleRebuild())
 
 		const modelName = this.getCacheModelName()
 		const isProbe = modelName === 'DETECT'
-		if (!isProbe) seedMmsxlitCache(modelName)
+		if (!isProbe) seedMmsxlitCache(modelName, this.getDefaultSeedModelName())
 		const cacheDir = getCacheDir()
 		const hash1File = join(cacheDir, `${modelName}-hash1.json`)
 		const mmsxlitFile = join(cacheDir, `${modelName}-mmsxlit.json`)
@@ -487,6 +500,10 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 	}
 
 	public abstract getModelName(): string
+
+	public getMeterMulticastGroup(): string {
+		return YMDP_MULTICAST_GROUP
+	}
 	protected abstract getModelConfig(): ModelConfig
 
 	public getPresetConfig(): PresetModelConfig {
@@ -585,6 +602,9 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		if (flag === FLAG_HASH_REQUEST || flag === FLAG_HASH_REPLY || flag === FLAG_COMPLETE_SIGNAL) {
 			this.onHandshakePacket(tag, flag, rr, packet)
 		} else {
+			if (flag === 0x0117) {
+				logDevOnly(logger, `← READY raw flag=0x0117 tag=${tag} hex=${packet.toString('hex')}`)
+			}
 			logDebug(logger, `← READY unhandled flag=0x${flag.toString(16).padStart(4, '0')} tag=${tag}`)
 		}
 	}

@@ -4,7 +4,6 @@ import { createModuleLogger } from '@companion-module/base'
 import { logDevOnly, logDebug } from './devMode.js'
 import { YMDP_TAG } from './protocol.js'
 import { getSchemaDir } from './schemaLoader.js'
-import { getSchemaFallbackId } from './models.js'
 
 const logger = createModuleLogger('Meters')
 
@@ -41,18 +40,11 @@ const METER_TYPE_MAP: Record<number, MeterType> = {
 	0x82: 'gr',
 }
 
-function loadMeterSchema(model: string): Map<number, MeterEntry> {
+export function loadMeterSchema(schemaId: string): Map<number, MeterEntry> {
 	const schemaDir = getSchemaDir()
-	const meterModel = ['DM7', 'DM7C', 'DM5', 'DM5C'].includes(model)
-		? 'DM7-5'
-		: ['DM3', 'DM3S'].includes(model)
-			? 'DM3'
-			: ['TF', 'TF1', 'TF3', 'TF5', 'TFRack'].includes(model)
-				? 'TF'
-				: (getSchemaFallbackId(model) ?? model)
-	const file = join(schemaDir, `${meterModel}-meters.json`)
+	const file = join(schemaDir, `${schemaId}-meters.json`)
 	if (!existsSync(file)) {
-		logger.error(`No meter schema found for model ${model} at ${file}`)
+		logger.error(`No meter schema found for meter schema ${schemaId} at ${file}`)
 		return new Map()
 	}
 	let entries: MeterEntry[]
@@ -78,8 +70,8 @@ export abstract class Meter {
 	private subscriptions: Map<string, MeterCallback> = new Map()
 	public schema: Map<number, MeterEntry>
 
-	constructor(model: string) {
-		this.schema = loadMeterSchema(model)
+	constructor(schemaId: string) {
+		this.schema = loadMeterSchema(schemaId)
 	}
 
 	public subscribe(highByte: number, rawType: number, channelIndex: number, callback: MeterCallback): void {
@@ -92,6 +84,19 @@ export abstract class Meter {
 		const key = subscriptionKey(highByte, rawType, channelIndex)
 		this.subscriptions.delete(key)
 		logDebug(logger, `Unsubscribed from hi=0x${highByte.toString(16).padStart(2, '0')} ch=${channelIndex}`)
+	}
+
+	/**
+	 * Return the logical meter type used by the feedback subscriptions.
+	 * DM3 puts this directly in the block type byte. DM7 uses the low byte of
+	 * the block id for the level/peak variant and uses the schema to identify GR.
+	 */
+	protected getLogicalRawType(_blockId: number, rawType: number, _entry: MeterEntry): number {
+		return rawType
+	}
+
+	public supportsPeakHold(blockId: number): boolean {
+		return PEAK_HOLD_BLOCK_IDS.has(blockId)
 	}
 
 	public processPacket(data: Buffer): void {
@@ -115,9 +120,10 @@ export abstract class Meter {
 			const entry = this.schema.get(highByte)
 
 			if (entry !== undefined) {
-				const meterType = METER_TYPE_MAP[rawType ?? 0] ?? 'unknown'
+				const logicalRawType = this.getLogicalRawType(blockId, rawType, entry)
+				const meterType = METER_TYPE_MAP[logicalRawType] ?? 'unknown'
 				for (let ch = 0; ch < length; ch++) {
-					const key = subscriptionKey(highByte, rawType, ch)
+					const key = subscriptionKey(highByte, logicalRawType, ch)
 					const callback = this.subscriptions.get(key)
 					if (callback !== undefined) {
 						const raw = data[pos + ch]
@@ -139,14 +145,7 @@ export abstract class Meter {
 	}
 }
 
-export class DM3Meter extends Meter {
-	constructor() {
-		super('DM3')
-	}
-}
-
-export class DM7Meter extends Meter {
-	constructor() {
-		super('DM7')
-	}
-}
+const PEAK_HOLD_BLOCK_IDS = new Set<number>([
+	0x01, 0x09, 0x0a, 0x0c, 0x14, 0x15, 0x17, 0x1f, 0x20, 0x21, 0x27, 0x28, 0x29, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x38,
+	0x39,
+])
