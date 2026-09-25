@@ -145,6 +145,9 @@ export class DM7Editor<TConfig extends DmInstanceTypes> extends EditorServer<TCo
 	public getModelName(): string {
 		return 'DM7'
 	}
+	protected override getSchemaModelName(): string {
+		return 'DM7-5'
+	}
 	protected override getCacheModelName(): string {
 		return 'DM7-5'
 	}
