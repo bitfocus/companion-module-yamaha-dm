@@ -1,8 +1,93 @@
-import { ALL_FUNCTION_TAGS, YMDP_DM3_MULTICAST_GROUP, type ChinfoChannelType, type ModelConfig } from './protocol.js'
+import { readFileSync, readdirSync, writeFileSync } from 'fs'
+import { join } from 'path'
+import {
+	ALL_FUNCTION_TAGS,
+	RR_INITIATOR,
+	WIRE_UINT32,
+	YMDP_DM3_MULTICAST_GROUP,
+	type ChinfoChannelType,
+	type ModelConfig,
+} from './protocol.js'
 import { DM, type DmInstanceTypes, type DecodedChannel } from './DM.js'
 import { EditorServer } from './editor.js'
 import { Meter } from './meters.js'
 import { DEFAULT_STRIP_CONFIGS, type PresetModelConfig } from './presets.js'
+import { getCacheDir } from './schemaLoader.js'
+import { parseMmsxlit } from './parsing.js'
+import {
+	buildMmsxlitDumpPacket,
+	buildPacket,
+	buildRootList,
+	encodeByteArray,
+	encodeString,
+	encodeUint16,
+	encodeUint32,
+} from './packet.js'
+
+function extractDm3pSection(file: Buffer, mmsName: string): Buffer | null {
+	let searchOffset = 0
+	while ((searchOffset = file.indexOf(Buffer.from('MMSXLIT'), searchOffset, 'ascii')) >= 0) {
+		const name = file
+			.subarray(searchOffset + 8, searchOffset + 44)
+			.toString('ascii')
+			.replace(/\0.*$/, '')
+		if (name === mmsName && searchOffset + 88 <= file.length) {
+			const schemaSize = file.readUInt32LE(searchOffset + 80)
+			const payloadSize = file.readUInt32LE(searchOffset + 84)
+			const end = searchOffset + 88 + schemaSize + payloadSize
+			if (end <= file.length) return Buffer.from(file.subarray(searchOffset, end))
+		}
+		searchOffset += 7
+	}
+	return null
+}
+
+/** DM3 MPRC uses Processing/{BuiltIn,Dante}/InputPort, unlike the DM7 MPRC tree. */
+function buildDm3ProcessingDump(blob: Buffer, inputPortIndex: number, dante: boolean): Buffer {
+	const depth = 2
+	const collectionIndices = [0, dante ? 3 : 0]
+	const arrayIndices = [0, inputPortIndex]
+	const indices = Buffer.allocUnsafe(5 + depth * 4)
+	indices[0] = WIRE_UINT32
+	indices.writeUInt32BE(depth, 1)
+	for (let i = 0; i < depth; i++) indices.writeUInt32BE(collectionIndices[i], 5 + i * 4)
+	const arrayIndexBuffer = Buffer.allocUnsafe(5 + depth * 4)
+	arrayIndexBuffer[0] = WIRE_UINT32
+	arrayIndexBuffer.writeUInt32BE(depth, 1)
+	for (let i = 0; i < depth; i++) arrayIndexBuffer.writeUInt32BE(arrayIndices[i], 5 + i * 4)
+	return buildPacket(
+		'MPRC',
+		buildRootList(0x0114, RR_INITIATOR, [
+			encodeUint16(0),
+			encodeString('Processing'),
+			encodeString('Processing'),
+			encodeUint16(depth),
+			indices,
+			arrayIndexBuffer,
+			encodeUint32(0xa0),
+			encodeByteArray(blob),
+			encodeByteArray(Buffer.alloc(0)),
+		]),
+	)
+}
+
+function extractDm3pPresetInfo(file: Buffer): Buffer | null {
+	let searchOffset = 0
+	while ((searchOffset = file.indexOf(Buffer.from('MMSXLIT'), searchOffset, 'ascii')) >= 0) {
+		const name = file
+			.subarray(searchOffset + 8, searchOffset + 44)
+			.toString('ascii')
+			.replace(/\0.*$/, '')
+		if (name === 'PresetInfo' && searchOffset + 88 <= file.length) {
+			const schemaSize = file.readUInt32LE(searchOffset + 80)
+			const payloadSize = file.readUInt32LE(searchOffset + 84)
+			const end = searchOffset + 88 + schemaSize + payloadSize
+			if (end <= file.length) return Buffer.from(file.subarray(searchOffset, end))
+		}
+		searchOffset += 7
+	}
+	return null
+}
 
 const DM3_INPUT_BANK = 0x000316c9
 const DM3_MIX_BANK = 0x200280bc
@@ -113,6 +198,8 @@ function dm3BuildChinfo(type: ChinfoChannelType, num: number, stereoIndex: 0 | 1
 }
 
 export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
+	private readonly librarySlotByPath = new Map<string, number>()
+
 	public getModelName(): string {
 		return 'DM3'
 	}
@@ -134,6 +221,198 @@ export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 	}
 	protected createMeter(): DM3Meter {
 		return new DM3Meter()
+	}
+
+	protected override getLibrarySyncAnnouncements(): readonly { tag: string; name: string }[] {
+		return [
+			{ tag: 'DS_A', name: 'SceneA' },
+			{ tag: 'DS_B', name: 'SceneB' },
+			{ tag: 'DL_A', name: 'LibraryA' },
+			{ tag: 'DL_B', name: 'LibraryB' },
+			{ tag: 'DL_D', name: 'LibraryDante' },
+		]
+	}
+
+	protected override getLibraryNamespace(path: string): string {
+		const namespace = path.split('/')[0]
+		return namespace === 'LibraryA' || namespace === 'LibraryB' || namespace === 'LibraryDante' ? namespace : 'LibraryA'
+	}
+
+	protected override getLibraryFileExtension(): string {
+		return '.dm3p'
+	}
+
+	protected override requiresLibraryMetadataRequest(): boolean {
+		return true
+	}
+
+	protected override getLibraryContentRequestOffsets(_path: string, size: number): readonly number[] {
+		const offsets: number[] = []
+		for (let offset = 0; offset < size; offset += 0x800) offsets.push(offset)
+		return offsets
+	}
+
+	protected override onLibraryMetadataAnnounced(path: string): void {
+		if (!this.librarySlotByPath.has(path)) this.librarySlotByPath.set(path, this.librarySlotByPath.size + 1)
+	}
+
+	public override enableLibraryUSyncAll(): void {
+		this.librarySlotByPath.clear()
+		super.enableLibraryUSyncAll()
+	}
+
+	protected override onLibraryFileCached(path: string, file: Buffer): void {
+		const filename = path.split('/').pop() ?? ''
+		const destination = join(getCacheDir(), 'library', `${filename}.json`)
+		const libraryIndex = this.librarySlotByPath.get(path)
+		const presetInfo = extractDm3pPresetInfo(file)
+		if (presetInfo === null) return
+		void parseMmsxlit(buildMmsxlitDumpPacket('MPST', 'PresetInfo', presetInfo), 'MPST', {
+			getRootTree: (tag: string) => this.schemaIndex.getRootTreeAsXml(tag),
+		}).then((values) => {
+			const title = values.find((value) => value.path.endsWith('.Title'))?.value
+			const name = values.find((value) => value.path.endsWith('.Name'))?.value
+			const displayName =
+				typeof title === 'string' && title.trim() ? title.trim() : typeof name === 'string' ? name.trim() : ''
+			try {
+				writeFileSync(
+					destination,
+					JSON.stringify(
+						{ ...(libraryIndex !== undefined ? { libraryIndex } : {}), ...(displayName ? { name: displayName } : {}) },
+						null,
+						2,
+					) + '\n',
+					'utf8',
+				)
+				this.scheduleRebuild()
+			} catch {
+				// The transfer itself has already completed; metadata enrichment is optional.
+			}
+		})
+	}
+
+	public override getChannelLibraryChoices(): Array<{ id: string; label: string }> {
+		try {
+			return readdirSync(join(getCacheDir(), 'library'))
+				.filter((filename) => /^[0-9a-f]{32}\.dm3p$/i.test(filename))
+				.map((filename) => {
+					let libraryIndex: number | undefined
+					let name: string | undefined
+					try {
+						const metadata = JSON.parse(readFileSync(join(getCacheDir(), 'library', `${filename}.json`), 'utf8')) as {
+							libraryIndex?: unknown
+							name?: unknown
+						}
+						if (typeof metadata.libraryIndex === 'number') libraryIndex = metadata.libraryIndex
+						if (typeof metadata.name === 'string' && metadata.name.trim()) name = metadata.name.trim()
+					} catch {
+						// Older cache metadata has no display information.
+					}
+					return { filename, libraryIndex, name }
+				})
+				.sort((a, b) => (a.libraryIndex ?? Number.MAX_SAFE_INTEGER) - (b.libraryIndex ?? Number.MAX_SAFE_INTEGER))
+				.map(({ filename, libraryIndex, name }) => ({
+					id: filename,
+					label: `${libraryIndex !== undefined ? `${libraryIndex}: ` : ''}${name ?? filename}`,
+				}))
+		} catch {
+			return []
+		}
+	}
+
+	public override getCachedLibraryFilePath(library: string | number): string | null {
+		if (typeof library !== 'string' || !/^[0-9a-f]{32}\.dm3p$/i.test(library)) return null
+		return join(getCacheDir(), 'library', library)
+	}
+
+	public override async sendChannelLibraryToChannels(
+		filePath: string,
+		destinationChannelIndices: number[],
+		includeMixing: boolean,
+		includeProcessing: boolean,
+		preservePatch = false,
+		preserveNameColor = false,
+	): Promise<boolean> {
+		let file: Buffer
+		try {
+			file = readFileSync(filePath)
+		} catch (err) {
+			console.warn(`DM3 sendChannelLibrary: cannot read ${filePath}: ${String(err)}`)
+			return false
+		}
+		const mixing = includeMixing ? extractDm3pSection(file, 'Mixing') : null
+		const processing = includeProcessing ? extractDm3pSection(file, 'Processing') : null
+		if (
+			(!includeMixing && !includeProcessing) ||
+			(includeMixing && mixing === null) ||
+			(includeProcessing && processing === null)
+		) {
+			console.warn(`DM3 sendChannelLibrary: requested sections unavailable in ${filePath}`)
+			return false
+		}
+
+		const writes: Buffer[] = []
+		for (const destinationIndex of destinationChannelIndices) {
+			if (destinationIndex < 0 || destinationIndex >= 16) return false
+			if (mixing !== null) {
+				let channelBlob = mixing
+				if (preservePatch || preserveNameColor) {
+					const parsed = await parseMmsxlit(buildMmsxlitDumpPacket('MMIX', 'Mixing', mixing), 'MMIX', {
+						getRootTree: (tag: string) => this.schemaIndex.getRootTreeAsXml(tag),
+					})
+					channelBlob = Buffer.from(mixing)
+					let candidates = 0
+					let copied = 0
+					for (const value of parsed) {
+						if (value.payloadOffset === undefined) continue
+						const isPatch = value.path.endsWith('.Patch.Source')
+						const isNameColor = /\.Label\.(Name|Color|Icon)$/.test(value.path)
+						if (!(preservePatch && isPatch) && !(preserveNameColor && isNameColor)) continue
+						candidates++
+						const destinationPath = value.path.replace(/InputChannel\[\d+\]/, `InputChannel[${destinationIndex + 1}]`)
+						const stored = this.dataStore.get('MMIX', destinationPath)?.value
+						if (typeof stored !== 'number' && typeof stored !== 'string') continue
+						const bytes = value.payloadBytes ?? 0
+						if (typeof stored === 'string' && isNameColor && bytes > 0) {
+							channelBlob.fill(0, value.payloadOffset, value.payloadOffset + bytes)
+							Buffer.from(stored, 'ascii').copy(channelBlob, value.payloadOffset, 0, bytes)
+							copied++
+						} else if (typeof stored === 'number' && isPatch) {
+							if (bytes === 4) channelBlob.writeUInt32LE(stored >>> 0, value.payloadOffset)
+							else continue
+							copied++
+						}
+					}
+					if (candidates === 0 || copied !== candidates) {
+						console.warn(
+							`DM3 sendChannelLibrary: could not preserve all destination fields on channel ${destinationIndex + 1}`,
+						)
+						return false
+					}
+				}
+				writes.push(buildMmsxlitDumpPacket('MMIX', 'Mixing', channelBlob, destinationIndex))
+			}
+			if (processing !== null) {
+				const source = this.dataStore.get('MMIX', `Mixing.InputChannel[${destinationIndex + 1}].Patch.Source`)?.value
+				if (typeof source !== 'number') {
+					console.warn(`DM3 sendChannelLibrary: no active input patch found for channel ${destinationIndex + 1}`)
+					return false
+				}
+				const unsignedSource = source >>> 0
+				const builtInBase = 0x01400000
+				const danteBase = 0x01401000
+				const isBuiltIn = (unsignedSource & 0xfffff000) === builtInBase
+				const isDante = (unsignedSource & 0xfffff000) === danteBase
+				const inputPortIndex = unsignedSource & 0x0fff
+				if ((!isBuiltIn && !isDante) || inputPortIndex >= 16) {
+					console.warn(`DM3 sendChannelLibrary: cannot map patch 0x${unsignedSource.toString(16)} to a DM3 HA port`)
+					return false
+				}
+				writes.push(buildDm3ProcessingDump(processing, inputPortIndex, isDante))
+			}
+		}
+		for (const packet of writes) void this.sendRaw(packet)
+		return writes.length > 0
 	}
 
 	public decodeChinfo(chinfo: number): DecodedChannel {

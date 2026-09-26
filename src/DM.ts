@@ -5,7 +5,7 @@ import type {
 	CompanionActionDefinitions,
 	CompanionFeedbackDefinitions,
 } from '@companion-module/base'
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, lstatSync, readdirSync, rmSync } from 'fs'
 import { join } from 'path'
 import { Network } from './network.js'
 import { logDetail, logDevOnly, logDebug } from './devMode.js'
@@ -27,6 +27,7 @@ import {
 	RR_INITIATOR,
 	RR_ACKNOWLEDGER,
 	PARAMETER_CHANGE_MAGIC_CLIENT_TO_MIXER,
+	TCP_PORT,
 	YMDP_MULTICAST_GROUP,
 	type ChinfoChannelType,
 	type ModelConfig,
@@ -59,6 +60,11 @@ import {
 	buildPacket,
 	buildRootList,
 	buildEevtRequest,
+	buildLibraryURequest,
+	buildLibraryUContentRequest,
+	buildLibraryAnnouncement,
+	buildEditorClientTypePacket,
+	buildEditorSyncDirectionPacket,
 	buildEevtReply,
 	buildKeepalivePacket,
 	buildParameterChangePacket,
@@ -74,6 +80,17 @@ import { rawToDisplay, invalidateChoicesForPath, type ChannelChoicesCache } from
 import type { Meter } from './meters.js'
 
 const logger = createModuleLogger('DM')
+
+interface LibraryUDownload {
+	data: Buffer
+	expectedSize: number
+	ranges: Array<{ start: number; end: number }>
+}
+
+interface LibrarySyncAnnouncement {
+	tag: string
+	name: string
+}
 
 const UNICAST_METER_RENEW_INTERVAL_MS = 8000
 const UNICAST_METER_ARGS = 'metertype:unicast operation:start target:all interval:30 duration:10000'
@@ -144,9 +161,22 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		return this.getSchemaModelName()
 	}
 
+	protected getTcpPort(): number {
+		return TCP_PORT
+	}
+
 	protected connectionState: ConnectionState = ConnectionState.DISCONNECTED
 	private retired = false
 	private selectedChannelId: string = ''
+	private librarySyncActive = false
+	private pendingLibraryMetadata: { path: string; requestContents: boolean } | null = null
+	private librarySyncStatusReceived = false
+	private librarySyncStatusArgs = ''
+	private librarySyncIdle = false
+	private libraryDownloads = new Map<string, LibraryUDownload>()
+	private completedLibraryFiles = new Set<string>()
+	private failedLibraryDownloads = new Set<string>()
+	private libraryMetadataRequests = new Set<string>()
 	protected definitionsReady = false
 
 	protected network: Network | null = null
@@ -158,6 +188,46 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 	protected rebuildTriggerSuffixes: Set<string> = new Set(['Label.Name'])
 
 	protected abstract createMeter(): Meter | null
+
+	protected getLibrarySyncAnnouncements(): readonly LibrarySyncAnnouncement[] {
+		return []
+	}
+
+	protected getLibraryNamespace(_path: string): string {
+		return ''
+	}
+
+	protected getLibraryFileExtension(): string {
+		return ''
+	}
+
+	protected sendLibraryMetadataResponse(path: string, _statusArgs: string, _requestContents = true): void {
+		void this.sendRaw(buildLibraryURequest(path, this.getLibraryNamespace(path)))
+	}
+
+	/** Handle a file announcement made after the initial library enumeration finished. */
+	protected sendLiveLibraryMetadataResponse(_path: string, _requestContents: boolean): boolean {
+		return false
+	}
+
+	protected requiresLibraryMetadataRequest(): boolean {
+		return false
+	}
+
+	/**
+	 * Some consoles require all file ranges to be queued immediately after the
+	 * metadata request, as the Editor does. Returning null keeps the normal
+	 * request-next-chunk behavior used by consoles that stream sequentially.
+	 */
+	protected getLibraryContentRequestOffsets(_path: string, _size: number): readonly number[] | null {
+		return null
+	}
+
+	protected onLibraryMetadataAnnounced(_path: string): void {}
+
+	protected onLibraryFileCached(_path: string, _file: Buffer): void {}
+
+	protected onIncomingParameterChanged(_tag: string, _path: string, _previous: unknown, _current: unknown): void {}
 
 	public subscribeMeter(highByte: number, channelIndex: number, rawType: number, feedbackId: string): void {
 		if (this.meter === null) return
@@ -213,7 +283,11 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			meta !== null
 				? `${functionName}.${meta.path}`
 				: `${functionName}[${collectionIndices.join(',')}:${arrayIndices.join(',')}]`
+		const previousValue = this.dataStore.get(tag, path)?.value
 		this.dataStore.set(tag, path, value)
+		if (!Object.is(previousValue, value)) {
+			this.onIncomingParameterChanged(tag, path, previousValue, value)
+		}
 		if (tag === CONSOLE_FIRMWARE_TAG && path === CONSOLE_FIRMWARE_PATH && typeof value === 'string') {
 			void this.handleFirmwareVersion(value)
 		}
@@ -522,6 +596,15 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		return this.schemaIndex
 	}
 
+	protected onTcpConnected(): void {
+		logDetail(logger, `${this.getModelName()} TCP connected — starting Property handshake`)
+		this.connected = true
+		this.connectionState = ConnectionState.HANDSHAKE_PROPERTY
+		this.resetKeepaliveTimer()
+		this.startKeepaliveSend()
+		this.sendHashRequest('MPRO', 'Property')
+	}
+
 	protected async openConnection(): Promise<void> {
 		logDebug(logger, `${this.getModelName()} openConnection to ${this.host}`)
 		this.network = new Network({
@@ -531,12 +614,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 					logDebug(logger, `${this.getModelName()} onConnected fired after retirement — ignoring`)
 					return
 				}
-				logDetail(logger, `${this.getModelName()} TCP connected — starting Property handshake`)
-				this.connected = true
-				this.connectionState = ConnectionState.HANDSHAKE_PROPERTY
-				this.resetKeepaliveTimer()
-				this.startKeepaliveSend()
-				this.sendHashRequest('MPRO', 'Property')
+				this.onTcpConnected()
 			},
 			onDataReceived: () => {
 				if (this.retired) return
@@ -566,7 +644,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 				void this.disconnect()
 			},
 		})
-		this.network.connect(this.host)
+		this.network.connect(this.host, this.getTcpPort())
 	}
 
 	protected async closeConnection(): Promise<void> {
@@ -599,6 +677,24 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		}
 
 		if (this.handleCommonReadyPacket(packet)) return
+		if (tag === 'd020' && flag === 0x0201 && rr === RR_INITIATOR) {
+			this.onLibraryUMetadata(packet)
+			return
+		}
+		if (
+			this.getLibrarySyncAnnouncements().some((entry) => entry.tag === tag) &&
+			flag === 0x0401 &&
+			rr === RR_INITIATOR
+		) {
+			logger.debug('LibraryU announcement request received — acknowledging file-transfer capability')
+			const announcement = this.getLibrarySyncAnnouncements().find((entry) => entry.tag === tag)
+			if (announcement) void this.sendRaw(buildLibraryAnnouncement(tag, announcement.name, RR_ACKNOWLEDGER))
+			return
+		}
+		if (tag === 'd020' && flag === 0x0203 && rr === RR_INITIATOR) {
+			this.onLibraryUChunk(packet)
+			return
+		}
 		if (flag === FLAG_HASH_REQUEST || flag === FLAG_HASH_REPLY || flag === FLAG_COMPLETE_SIGNAL) {
 			this.onHandshakePacket(tag, flag, rr, packet)
 		} else {
@@ -607,6 +703,235 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			}
 			logDebug(logger, `← READY unhandled flag=0x${flag.toString(16).padStart(4, '0')} tag=${tag}`)
 		}
+	}
+
+	private onLibraryUChunk(packet: Buffer): void {
+		const props = decodePropsFromPacket(packet)
+		const rawPath = props[3] !== undefined ? propToString(props[3]) : ''
+		const namespace = props[2] !== undefined ? propToString(props[2]) : ''
+		const requestedPath =
+			rawPath.includes('/') || namespace.length === 0 || namespace === 'LibraryU' ? rawPath : `${namespace}/${rawPath}`
+		const offset = props[4]?.data.length === 4 ? props[4].data.readUInt32BE(0) : -1
+		// Property 5 is the byte-array payload; some protocol variants append
+		// a status property after it.
+		const chunk = props[5]?.data ?? Buffer.alloc(0)
+		if (!requestedPath || offset < 0) {
+			logger.warn(`LibraryU file chunk malformed for ${requestedPath || '(unknown path)'}`)
+			return
+		}
+		// A malformed/out-of-order reply can otherwise cause us to request the
+		// same missing range forever. Keep the transfer quarantined until the
+		// next full LibraryU sync rather than ever caching a file with holes.
+		if (this.failedLibraryDownloads.has(requestedPath)) return
+		if (chunk.length === 0) {
+			const download = this.libraryDownloads.get(requestedPath)
+			logger.debug(`LibraryU file transfer end marker for ${requestedPath} at offset ${offset}`)
+			if (download === undefined || download.data.length === 0) return
+			if (download.expectedSize > 0 && this.getNextLibraryDownloadOffset(download) < download.expectedSize) {
+				logger.warn(
+					`LibraryU file transfer ended with gaps for ${requestedPath}: contiguous through ${this.getNextLibraryDownloadOffset(download)} of ${download.expectedSize} bytes`,
+				)
+				this.libraryDownloads.delete(requestedPath)
+				return
+			}
+			this.completeLibraryDownload(requestedPath, download)
+			return
+		}
+		let download = this.libraryDownloads.get(requestedPath)
+		if (download === undefined) {
+			download = { data: Buffer.alloc(0), expectedSize: 0, ranges: [] }
+			this.libraryDownloads.set(requestedPath, download)
+			logger.debug(`LibraryU file transfer started for ${requestedPath}`)
+		}
+
+		const end = offset + chunk.length
+		logger.debug(
+			`LibraryU chunk ${requestedPath}: offset=${offset} length=${chunk.length} end=${end} expected=${download.expectedSize}`,
+		)
+		if (end > download.data.length) {
+			const expanded = Buffer.alloc(end)
+			download.data.copy(expanded)
+			download.data = expanded
+		}
+		chunk.copy(download.data, offset)
+		const previousContiguousOffset = this.getNextLibraryDownloadOffset(download)
+		this.addLibraryDownloadRange(download, offset, end)
+		// Models that queue all ranges up front override this hook. The default
+		// path requests the next contiguous range as each response arrives.
+		if (this.getLibraryContentRequestOffsets(requestedPath, download.expectedSize) === null) {
+			const nextOffset = this.getNextLibraryDownloadOffset(download)
+			if (download.expectedSize > nextOffset) {
+				if (nextOffset === previousContiguousOffset && offset > nextOffset) {
+					logger.warn(
+						`LibraryU transfer stalled for ${requestedPath}: gap starts at ${nextOffset}, but mixer returned a chunk at ${offset}; discarding incomplete transfer`,
+					)
+					this.libraryDownloads.delete(requestedPath)
+					this.failedLibraryDownloads.add(requestedPath)
+					return
+				}
+				const nextLength = Math.min(0x800, download.expectedSize - nextOffset)
+				logger.debug(`LibraryU requesting ${requestedPath}: offset=${nextOffset} length=${nextLength}`)
+				void this.sendRaw(
+					buildLibraryUContentRequest(requestedPath, this.getLibraryNamespace(requestedPath), nextOffset, nextLength),
+				)
+				return
+			}
+			if (download.expectedSize === 0 && chunk.length >= 0x800) {
+				void this.sendRaw(
+					buildLibraryUContentRequest(requestedPath, this.getLibraryNamespace(requestedPath), end, 0x800),
+				)
+				return
+			}
+		}
+		if (download.expectedSize > 0 && this.getNextLibraryDownloadOffset(download) < download.expectedSize) {
+			logger.warn(
+				`LibraryU file transfer has gaps for ${requestedPath}: next offset ${this.getNextLibraryDownloadOffset(download)} of ${download.expectedSize}`,
+			)
+			return
+		}
+		this.completeLibraryDownload(requestedPath, download)
+	}
+
+	private addLibraryDownloadRange(download: LibraryUDownload, start: number, end: number): void {
+		if (end <= start) return
+		const merged: Array<{ start: number; end: number }> = []
+		let nextStart = start
+		let nextEnd = end
+		for (const range of download.ranges) {
+			if (range.end < nextStart || range.start > nextEnd) {
+				merged.push(range)
+				continue
+			}
+			nextStart = Math.min(nextStart, range.start)
+			nextEnd = Math.max(nextEnd, range.end)
+		}
+		merged.push({ start: nextStart, end: nextEnd })
+		merged.sort((a, b) => a.start - b.start)
+		download.ranges = merged
+	}
+
+	private getNextLibraryDownloadOffset(download: LibraryUDownload): number {
+		let offset = 0
+		for (const range of download.ranges) {
+			if (range.start > offset) return offset
+			if (range.end > offset) offset = range.end
+		}
+		return offset
+	}
+
+	private completeLibraryDownload(requestedPath: string, download: LibraryUDownload): void {
+		const file = download.data.subarray(0, download.expectedSize || download.data.length)
+		const filename = requestedPath.split('/').pop() ?? ''
+		const extension = this.getLibraryFileExtension()
+		if (!extension) {
+			logger.warn(`LibraryU transfer ignored for unsupported model path ${requestedPath}`)
+			this.libraryDownloads.delete(requestedPath)
+			return
+		}
+		if (!new RegExp(`^[0-9a-f]{32}\\${extension}$`, 'i').test(filename)) {
+			logger.warn(`LibraryU file transfer rejected unsafe filename ${filename || '(empty)'}`)
+			this.libraryDownloads.delete(requestedPath)
+			return
+		}
+
+		const cacheDir = join(getCacheDir(), 'library')
+		try {
+			mkdirSync(cacheDir, { recursive: true })
+			const destination = join(cacheDir, filename)
+			const temporary = `${destination}.part`
+			writeFileSync(temporary, file)
+			renameSync(temporary, destination)
+			this.completedLibraryFiles.add(requestedPath)
+			logger.debug(`LibraryU file transfer complete: cached ${destination} (${file.length} bytes)`)
+			this.onLibraryFileCached(requestedPath, file)
+			this.scheduleRebuild()
+		} catch (err) {
+			logger.warn(`LibraryU file transfer cache failed for ${requestedPath}: ${String(err)}`)
+		}
+		this.libraryDownloads.delete(requestedPath)
+	}
+
+	private onLibraryUMetadata(packet: Buffer): void {
+		const props = decodePropsFromPacket(packet)
+		const rawPath = props[3] !== undefined ? propToString(props[3]) : ''
+		const namespace = props[2] !== undefined ? propToString(props[2]) : ''
+		const requestedPath =
+			rawPath.includes('/') || namespace.length === 0 || namespace === 'LibraryU' ? rawPath : `${namespace}/${rawPath}`
+		if (!this.librarySyncActive || requestedPath.length === 0) {
+			logger.debug(`LibraryU metadata received for ${requestedPath || '(unknown path)'} without a pending download`)
+			return
+		}
+		const size = props[4]?.data.length === 4 ? props[4].data.readUInt32BE(0) : 0
+		const hash = props[5]?.data.toString('hex') ?? ''
+		const filename = requestedPath.split('/').pop() ?? ''
+		const extension = this.getLibraryFileExtension()
+		if (!extension) return
+		if (!new RegExp(`^[0-9a-f]{32}\\${extension}$`, 'i').test(filename)) {
+			// Ignore non-preset entries (for example, .DS_Store) using the
+			// metadata-only advance sequence rather than requesting their contents.
+			logger.debug(`LibraryU metadata is not a channel-library file: ${requestedPath} — requesting metadata-only skip`)
+			if (this.librarySyncIdle && this.sendLiveLibraryMetadataResponse(requestedPath, false)) return
+			this.pendingLibraryMetadata = {
+				path: requestedPath,
+				requestContents: false,
+			}
+			this.librarySyncStatusReceived = false
+			this.processPendingLibraryMetadata()
+			return
+		}
+		this.onLibraryMetadataAnnounced(requestedPath)
+		if (this.completedLibraryFiles.has(requestedPath)) {
+			logger.debug(`LibraryU file already cached this session: ${requestedPath} — skipping duplicate contents`)
+			if (this.librarySyncIdle && this.sendLiveLibraryMetadataResponse(requestedPath, false)) return
+			this.pendingLibraryMetadata = { path: requestedPath, requestContents: false }
+			this.librarySyncStatusReceived = false
+			this.processPendingLibraryMetadata()
+			return
+		}
+		const existing = this.libraryDownloads.get(requestedPath)
+		this.libraryDownloads.set(requestedPath, {
+			data: existing?.data ?? Buffer.alloc(0),
+			expectedSize: size,
+			ranges: existing?.ranges ?? [],
+		})
+		if (size > 0 && this.librarySyncIdle && this.sendLiveLibraryMetadataResponse(requestedPath, true)) {
+			logger.debug(`LibraryU live file announced: requesting ${requestedPath} (${size} bytes) without sync-status wait`)
+			return
+		}
+		if (this.requiresLibraryMetadataRequest() && !this.libraryMetadataRequests.has(requestedPath)) {
+			this.libraryMetadataRequests.add(requestedPath)
+			logger.debug(`LibraryU metadata announced for ${requestedPath} — requesting metadata before content`)
+			void this.sendRaw(buildLibraryURequest(requestedPath, this.getLibraryNamespace(requestedPath)))
+			const offsets = this.getLibraryContentRequestOffsets(requestedPath, size)
+			if (offsets !== null) {
+				for (const offset of offsets) {
+					const chunkLength = Math.min(0x800, size - offset)
+					if (chunkLength > 0) {
+						void this.sendRaw(
+							buildLibraryUContentRequest(requestedPath, this.getLibraryNamespace(requestedPath), offset, chunkLength),
+						)
+					}
+				}
+			}
+			return
+		}
+
+		logger.debug(`LibraryU metadata received for ${requestedPath}: size=${size} hash=${hash}`)
+		this.pendingLibraryMetadata = { path: requestedPath, requestContents: true }
+		// The status immediately following this metadata belongs to this file;
+		// do not reuse the previous file's counter.
+		this.librarySyncStatusReceived = false
+		this.processPendingLibraryMetadata()
+	}
+
+	private processPendingLibraryMetadata(): boolean {
+		const metadata = this.pendingLibraryMetadata
+		if (metadata === null || !this.librarySyncStatusReceived) return false
+
+		// Console models supply their own Editor-compatible response sequence.
+		this.sendLibraryMetadataResponse(metadata.path, this.librarySyncStatusArgs, metadata.requestContents)
+		this.pendingLibraryMetadata = null
+		return true
 	}
 
 	protected readPacketHeader(packet: Buffer): PacketHeader {
@@ -782,6 +1107,15 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		if (!isMeterRequest || LOG_KEEPALIVE) {
 			logDevOnly(logger, `IN EEVT method="${method}" rr=0x${rr.toString(16).padStart(2, '0')} args="${args}"`)
 		}
+		if (method === 'NotifySyncStatus' && rr === RR_INITIATOR && this.librarySyncActive) {
+			const remainingLibraries = args.match(/(?:^|\s)LIB0INI:(\d+)(?:\s|$)/)
+			if (remainingLibraries) {
+				this.librarySyncStatusArgs = args
+				this.librarySyncStatusReceived = true
+				this.librarySyncIdle = Number(remainingLibraries[1]) === 0
+			}
+			if (this.processPendingLibraryMetadata()) return
+		}
 
 		if (method === EEVT_ON_SET_CLIENT_TYPE) {
 			void this.sendRaw(buildEevtReply(packet))
@@ -803,6 +1137,22 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			return
 		}
 
+		if (method === 'RequestSelectedCH' && rr === RR_INITIATOR) {
+			// During Editor sync the mixer asks for the selected channel and the
+			// available file-transfer namespaces. Mirror the Editor response that
+			// precedes the LibraryU metadata exchange.
+			void this.sendRaw(buildEevtReply(packet))
+			const selected = this.selectedChannelId.match(/^input:(\d+)$/)
+			if (selected !== null) {
+				const channel = Number(selected[1])
+				const chinfo = this.buildChinfo('input', channel)
+				if (chinfo !== null) this.sendEevt('ChangeSelectedCH', `CHINFO:${chinfo} CHINFO2:268435456`)
+			}
+			this.sendEevt('RequestSelectedCH', '')
+			this.sendLibrarySyncNamespaceAcks()
+			return
+		}
+
 		if (method === 'ChangeSelectedCH') {
 			if (rr === RR_INITIATOR) void this.sendRaw(buildEevtReply(packet))
 			const chinfo = parseChinfoArg(args)
@@ -820,6 +1170,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 					}))
 				}
 			}
+			if (rr === RR_INITIATOR && this.librarySyncActive) this.sendLibrarySyncNamespaceAcks()
 			return
 		}
 
@@ -842,6 +1193,15 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			if (fn.tag === 'MPRO') continue
 			logDevOnly(logger, `Subscribing to ${fn.tag} (${fn.name})`)
 			this.sendHashRequest(fn.tag, fn.name)
+		}
+		const config = this.getConfig() as ModuleConfig
+		if (config.devMode) {
+			logger.debug(`Starting automatic LibraryU sync while connected as ${config.mixerClientType}`)
+			void this.sendEevt(
+				'NotifySyncStatus',
+				'SCN0INI:0 SCN0REQ:0 SCN1INI:0 SCN1REQ:0 LIB0INI:0 LIB0REQ:0 LIB1INI:0 LIB1REQ:0 LIB2INI:0 LIB2REQ:0',
+			)
+			this.sendLibraryUSyncAll()
 		}
 		this.onReady()
 	}
@@ -942,6 +1302,11 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			const config = this.getConfig() as ModuleConfig
 			const clientType = config.devMode ? config.mixerClientType : 'Console'
 			const args = `TYPE:${clientType} SYNCDIR:2`
+			if (clientType === 'Editor') {
+				logDebug(logger, 'Sending Editor MPRO client identity and synchronization direction before SetClientType')
+				void this.sendRaw(buildEditorClientTypePacket())
+				void this.sendRaw(buildEditorSyncDirectionPacket(2))
+			}
 			logDebug(logger, `Sending SetClientType with ${args}`)
 			void this.sendRaw(buildEevtRequest(EEVT_SET_CLIENT_TYPE, args))
 			return
@@ -968,6 +1333,15 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 
 	public isMmsxlitAvailable(tag: string): boolean {
 		return this.mmsxlitAvailableTags.has(tag)
+	}
+
+	/** Re-request the complete Mixing and Processing MMSXLIT sections. */
+	public refreshMmsxlitState(): void {
+		for (const fn of this.getModelConfig().functionTags) {
+			if (fn.tag !== 'MMIX' && fn.tag !== 'MPRC') continue
+			logger.debug(`refreshMmsxlitState: restarting ${fn.tag} hash/subscription exchange (${fn.name})`)
+			this.sendHashRequest(fn.tag, fn.name)
+		}
 	}
 
 	protected markMmsxlitAvailable(tag: string): void {
@@ -1157,7 +1531,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		return this.selectedChannelId
 	}
 
-	private resolvePartialPath(
+	protected resolvePartialPath(
 		tag: string,
 		partialPath: string,
 		values: Array<{ path: string; value: string | number }>,
@@ -1190,8 +1564,85 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		void this.sendRaw(buildEevtRequest(method, args))
 	}
 
+	/** Start an Editor-style LibraryU sync and download every advertised file. */
+	public sendLibraryUSyncAll(): void {
+		this.enableLibraryUSyncAll()
+		logger.debug('sendLibraryUSyncAll: starting Editor-style sync for all LibraryU files')
+		this.sendLibraryUSyncAnnouncements()
+	}
+
+	private sendLibraryUSyncAnnouncements(): void {
+		this.sendEevt('RequestSelectedCH', '')
+		this.sendEevt(
+			'Noah::EventTransporter',
+			'MEVENT:NOTIFY\\:editor\\:NotifyWarning\\:[4,"WMID_EDITOR_CONNECTED","Connected"]',
+		)
+		for (const announcement of this.getLibrarySyncAnnouncements()) {
+			void this.sendRaw(buildLibraryAnnouncement(announcement.tag, announcement.name, RR_INITIATOR))
+		}
+	}
+
+	/** Enable automatic retrieval of LibraryU files during an existing Editor sync. */
+	public enableLibraryUSyncAll(): void {
+		this.clearLibraryCacheForSync()
+		this.librarySyncActive = true
+		this.pendingLibraryMetadata = null
+		this.librarySyncStatusReceived = false
+		this.librarySyncStatusArgs = ''
+		this.librarySyncIdle = false
+		this.libraryMetadataRequests.clear()
+		this.libraryDownloads.clear()
+		this.completedLibraryFiles.clear()
+		this.failedLibraryDownloads.clear()
+	}
+
+	private clearLibraryCacheForSync(): void {
+		const cacheDir = join(getCacheDir(), 'library')
+		try {
+			const stat = lstatSync(cacheDir)
+			if (!stat.isDirectory() || stat.isSymbolicLink()) {
+				logger.warn(`Library cache was not cleared because ${cacheDir} is not a regular directory`)
+				return
+			}
+			const entries = readdirSync(cacheDir)
+			for (const entry of entries) rmSync(join(cacheDir, entry), { recursive: true, force: true })
+			if (entries.length > 0) logger.debug(`Cleared ${entries.length} previous-session item(s) from the library cache`)
+		} catch (err) {
+			if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+				logger.warn(`Library cache could not be cleared at sync start: ${String(err)}`)
+			}
+		}
+	}
+
+	private sendLibrarySyncNamespaceAcks(): void {
+		for (const announcement of this.getLibrarySyncAnnouncements()) {
+			void this.sendRaw(buildLibraryAnnouncement(announcement.tag, announcement.name, RR_ACKNOWLEDGER))
+		}
+	}
+
 	public getStereoChoices(): readonly StereoChoice[] {
 		return this.getModelConfig().stereoChoices
+	}
+
+	/** Model-specific channel-library operations; unsupported models keep safe defaults. */
+	public getCachedLibraryFilePath(_library: string | number): string | null {
+		return null
+	}
+
+	public getChannelLibraryChoices(): Array<{ id: string; label: string }> {
+		return []
+	}
+
+	public async sendChannelLibraryToChannels(
+		_filePath: string,
+		_destinationChannelIndices: number[],
+		_includeMixing: boolean,
+		_includeProcessing: boolean,
+		_preservePatch = false,
+		_preserveNameColor = false,
+	): Promise<boolean> {
+		logger.warn(`${this.getModelName()} does not support channel-library recall`)
+		return false
 	}
 
 	protected async sendRaw(packet: Buffer, quiet = false): Promise<void> {

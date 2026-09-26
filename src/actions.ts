@@ -343,6 +343,7 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 			allChannelChoices.push(choice)
 		}
 	}
+	const libraryChoices = self.getMixer()?.getChannelLibraryChoices() ?? []
 
 	const actions: CompanionActionDefinitions = {}
 
@@ -609,9 +610,110 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 				}
 
 				logger.debug(`eevt.select_channel: type=${type} num=${num} chinfo=0x${chinfo.toString(16).toUpperCase()}`)
-				mixer.sendEevt('ChangeSelectedCH', `CHINFO:${chinfo}`)
+				mixer.sendEevt('ChangeSelectedCH', `CHINFO:${chinfo} CHINFO2:268435456`)
 			},
 		}
+	}
+	const libraryInputChoices = allChannelChoices.filter((choice) => choice.id.startsWith('input:'))
+	actions['recall_channel_library'] = {
+		name: 'Recall Channel Library',
+		description: 'Recall a channel library to one or more input channels.',
+		options: [
+			{
+				id: 'library',
+				type: 'dropdown',
+				label: 'Channel Library',
+				default: libraryChoices[0]?.id ?? '',
+				choices: libraryChoices,
+			},
+			{
+				id: 'destination',
+				type: 'multidropdown',
+				label: 'Destination Channels',
+				default: ['input:1'],
+				choices: [{ id: ALL_INDICES, label: 'All' }, ...libraryInputChoices],
+				sortSelection: true,
+			},
+			{
+				id: 'includeHA',
+				type: 'checkbox',
+				label: 'Include HA',
+				default: true,
+			},
+			{
+				id: 'includePatch',
+				type: 'checkbox',
+				label: 'Include Patch',
+				default: false,
+			},
+			{
+				id: 'includeNameColor',
+				type: 'checkbox',
+				label: 'Include Name/Color',
+				default: false,
+			},
+		],
+		callback: (event) => {
+			const mixer = self.getMixer()
+			if (!mixer) {
+				logger.warn('recall_channel_library: no mixer connected')
+				return
+			}
+
+			const rawLibrary = event.options['library']
+			const library = typeof rawLibrary === 'string' || typeof rawLibrary === 'number' ? String(rawLibrary) : ''
+			if (library.length === 0) {
+				const rawLabel = typeof rawLibrary === 'string' || typeof rawLibrary === 'number' ? rawLibrary : 'unknown'
+				logger.warn(`recall_channel_library: invalid library choice ${rawLabel}`)
+				return
+			}
+
+			const rawDestinations = Array.isArray(event.options['destination'])
+				? event.options['destination']
+				: [event.options['destination']]
+			const destinationIds = rawDestinations.map(String)
+			const destinationChoices =
+				destinationIds.includes(ALL_INDICES) || destinationIds.length === 0
+					? libraryInputChoices
+					: libraryInputChoices.filter((choice) => destinationIds.includes(choice.id))
+			const destinationIndices = destinationChoices
+				.map((choice) => Number(choice.id.slice('input:'.length)) - 1)
+				.filter((index) => Number.isInteger(index) && index >= 0)
+			if (destinationIndices.length === 0) {
+				logger.warn('recall_channel_library: no valid destination channels selected')
+				return
+			}
+
+			const filePath = mixer.getCachedLibraryFilePath(library)
+			if (filePath === null) {
+				logger.warn(`recall_channel_library: Library ${library} is not cached — sync the library files first`)
+				return
+			}
+
+			const includeMixing = true
+			const includeProcessing = event.options['includeHA'] === true
+			const preservePatch = event.options['includePatch'] !== true
+			const preserveNameColor = event.options['includeNameColor'] !== true
+			logger.debug(
+				`recall_channel_library: Library ${library} → ${destinationChoices.map((choice) => choice.label).join(', ')}`,
+			)
+			void mixer
+				.sendChannelLibraryToChannels(
+					filePath,
+					destinationIndices,
+					includeMixing,
+					includeProcessing,
+					preservePatch,
+					preserveNameColor,
+				)
+				.then((success) => {
+					logger.debug(`recall_channel_library: write ${success ? 'completed' : 'failed'}`)
+					if (success) setTimeout(() => mixer.refreshMmsxlitState(), 500)
+				})
+				.catch((error) => {
+					logger.warn(`recall_channel_library: write failed: ${String(error)}`)
+				})
+		},
 	}
 
 	actions['eevt.recorder'] = {

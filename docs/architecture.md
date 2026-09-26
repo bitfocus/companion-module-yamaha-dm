@@ -64,6 +64,11 @@ DM5 and DM5C currently reuse the DM7 protocol, schema, channel decoding, meter,
 and preset implementation. DM3S reuses the DM3 implementation, and DM7C
 reuses the DM7-family implementation except for its model identity.
 
+Channel-library transfer wire differences are kept in the model implementations:
+DM7-family metadata/status acknowledgment and sequential content requests live
+in `DM7.ts`; DM3 metadata/content-range behavior (including pipelined ranges)
+lives in `DM3.ts`. `DM.ts` provides shared packet reassembly and cache handling.
+
 The Console Type dropdown is registry-driven by `MODEL_VARIANTS`, in this
 order: DM3, DM3S, DM7, DM7C, DM5, DM5C, TF1, TF3, TF5, TF-Rack.
 

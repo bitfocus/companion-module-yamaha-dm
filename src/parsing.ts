@@ -241,6 +241,9 @@ export function extractValue(rawPacket: Buffer): WireValue {
 export interface MmsxlitValue {
 	path: string
 	value: string | number
+	payloadOffset?: number
+	payloadBytes?: number
+	bitIndex?: number
 }
 
 interface SchemaWalkResult {
@@ -796,7 +799,13 @@ export async function parseMmsxlit(
 							const sibNode = nodes[i + b]
 							if (!sibNode) break
 							const sibPath = [...pathNames, sibNode.name].join('.')
-							values.push({ path: sibPath, value: (packedVal >> b) & 1 })
+							values.push({
+								path: sibPath,
+								value: (packedVal >> b) & 1,
+								payloadOffset: payloadPos.offset - packedBytes,
+								payloadBytes: packedBytes,
+								bitIndex: b,
+							})
 							if (b > 0 && readSchema) {
 								const sibRec = readMmsxlitRecord(data, schemaPos.offset)
 								if (sibRec) {
@@ -809,15 +818,26 @@ export async function parseMmsxlit(
 						continue
 					}
 				} else {
+					const valueOffset = payloadPos.offset
 					const { value, bytesRead } = readPayloadValue(data, payloadPos.offset, rec, node.paramType, node.arraysize)
 					payloadPos.offset += bytesRead
 					const path = [...pathNames, node.name].join('.')
 					if (Array.isArray(value)) {
 						for (let vi = 0; vi < value.length; vi++) {
-							values.push({ path: `${path}[${vi + 1}]`, value: value[vi] })
+							values.push({
+								path: `${path}[${vi + 1}]`,
+								value: value[vi],
+								payloadOffset: valueOffset + vi * (rec.prItemSize ?? 1),
+								payloadBytes: rec.prItemSize,
+							})
 						}
 					} else {
-						values.push({ path, value })
+						values.push({
+							path,
+							value,
+							payloadOffset: valueOffset,
+							payloadBytes: bytesRead,
+						})
 					}
 				}
 			}
@@ -854,14 +874,12 @@ export async function parseMmsxlit(
 			return []
 		}
 		if (partialRootName === 'InputChannel') {
-			const labelValue = values.find((entry) => entry.path.endsWith('.Label.Name'))?.value
-			const channelMatch = typeof labelValue === 'string' ? labelValue.match(/\bch\s*(\d+)\b/i) : null
-			if (!channelMatch) {
-				loggerParse.warn(`MMSXLIT: could not resolve MMIX InputChannel instance from label ${String(labelValue)}`)
+			const packetChannelIndex = extractKey(packet).arrayIndices[0]
+			const channel = packetChannelIndex !== undefined ? packetChannelIndex + 1 : 0
+			if (channel < 1) {
+				loggerParse.warn('MMSXLIT: partial MMIX InputChannel has no channel array index')
 				return []
 			}
-
-			const channel = Number(channelMatch[1])
 			const functionName = rootTree[0]?.name ?? header.mmsName
 			for (const entry of values) {
 				entry.path = `${functionName}.${entry.path.replace(/^InputChannel\b/, `InputChannel[${channel}]`)}`

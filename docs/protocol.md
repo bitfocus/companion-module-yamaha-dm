@@ -1148,12 +1148,10 @@ args: SCN0INI:N SCN0REQ:0 SCN1INI:N SCN1REQ:0 LIB0INI:N LIB0REQ:0 LIB1INI:0 LIB1
 `LIB0INI` = library presets remaining. All count down to 0 when sync is complete.
 The module can ignore these — they are informational only.
 
-### Library Exchange (DS_A / DS_B / DL_U)
+### Library Exchange (DS_A / DS_B / DL_U / DL_A / DL_B / DL_D)
 
-Confirmed via pcap of a real DM7 session. Happens right after all normal
-function subscriptions complete, immediately before `NotifySyncStatus` and the
-Scene Announce phase (`d000`/`d020`, `FLAG_SCENE_ANNOUNCE`). Uses two flags
-not used anywhere else in the protocol:
+Confirmed via real DM7 and DM3 sessions. Happens after normal function
+subscriptions and uses two flags not used anywhere else in the protocol:
 
 ```
 FLAG_LIBRARY_REQUEST  = 0x0402
@@ -1192,13 +1190,40 @@ constant, not fabricating mixer state.
 
 | Tag    | name string | Likely meaning |
 |--------|-------------|-----------------|
-| `DS_A` | `SceneUA`   | Scene bank A |
-| `DS_B` | `SceneUB`   | Scene bank B |
-| `DL_U` | `LibraryU`  | General library |
+| `DS_A` | `SceneUA`   | DM7 scene bank A |
+| `DS_B` | `SceneUB`   | DM7 scene bank B |
+| `DL_U` | `LibraryU`  | DM7 general library |
+| `DL_A` | `LibraryA` | DM3 library bank A |
+| `DL_B` | `LibraryB` | DM3 library bank B |
+| `DL_D` | `LibraryDante` | DM3 Dante library |
 
 Editor's own reply to the mixer's announce (rr=`RR_ACKNOWLEDGER`) echoes the
 same 3 props plus a 4th, empty string prop — this appears to be a pure
 acknowledgment and doesn't require any further reply.
+
+#### Channel-library file transfer
+
+The channel-library files are transferred through `d020`, not through the
+normal MMSXLIT function subscriptions. `0x0201` carries file metadata and
+`0x0203` carries file content. The observed metadata properties are namespace,
+filename, and advertised size; content requests add a byte offset and range
+length. DM3 responses contain a byte-array payload at property 5 and a
+trailing `uint16` status at property 6.
+
+DM7 and DM3 use different content-request sequences. On DM7, the Editor replies
+to each file's `0x0201` metadata announcement with a `0x0201` file request and
+the echoed `NotifySyncStatus` in one TCP write, then explicitly requests the
+first `0x0203` content range at offset 0, length `0x800`. Subsequent ranges are
+requested sequentially at offsets `0x800`, `0x1000`, and so on. Omitting that
+initial offset-zero request can desynchronize the range stream and leave a gap.
+
+The DM3 Editor instead queues every content range immediately after its
+metadata request. A 7472-byte file uses ranges `0`, `2048`, `4096`, and `6144`,
+with the last range 1328 bytes. Sending those requests sequentially after each
+response causes the DM3 to send an early zero-length end marker. The module
+therefore keeps the DM3 pipelined behavior separate from DM7's sequential
+range exchange. See [chLibrary.md](chLibrary.md) for the file cache and recall
+implementation.
 
 ---
 

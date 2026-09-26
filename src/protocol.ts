@@ -1,6 +1,7 @@
 export const UDP_PORT = 54330
 
 export const TCP_PORT = 50368
+export const RIVAGE_TCP_PORT = 49472
 
 export const HEADER_LENGTH = 8
 
@@ -26,6 +27,7 @@ export const FLAG_MMSXLIT_DUMP = 0x0114
 export const FLAG_EEVT_CALL = 0x0301
 export const FLAG_LIBRARY_ANNOUNCE = 0x0401
 export const FLAG_LIBRARY_REQUEST = 0x0402
+export const FLAG_LIBRARY_FILE = 0x0201
 
 export const ROOT_LIST_MARKER = 0x11
 

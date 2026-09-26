@@ -13,6 +13,9 @@ import {
 	FLAG_EEVT_CALL,
 	FLAG_PARAMETER_CHANGE,
 	EEVT_KEEPALIVE,
+	FLAG_LIBRARY_ANNOUNCE,
+	FLAG_LIBRARY_REQUEST,
+	FLAG_LIBRARY_FILE,
 } from './protocol.js'
 
 export function buildPacket(tag: string, payload: Buffer): Buffer {
@@ -118,10 +121,14 @@ export function encodeByteArray(data: Buffer): Buffer {
 }
 
 export function buildEevtRequest(method: string, args: string): Buffer {
+	return buildEevtRequestWithRr(method, args, RR_INITIATOR)
+}
+
+export function buildEevtRequestWithRr(method: string, args: string, rr: number): Buffer {
 	return buildPacket(
 		'EEVT',
-		buildRootList(FLAG_EEVT_CALL, RR_INITIATOR, [
-			encodeUint32(0),
+		buildRootList(FLAG_EEVT_CALL, rr, [
+			encodeUint32(0x2001),
 			encodeUint32(0),
 			encodeString(method),
 			encodeString(args),
@@ -137,6 +144,125 @@ export function buildEevtReply(incoming: Buffer): Buffer {
 
 export function buildKeepalivePacket(): Buffer {
 	return buildEevtRequest(EEVT_KEEPALIVE, '')
+}
+
+/** Build the LibraryU file request observed in the DM7 Editor sync. */
+function getLibraryPacketFilename(filename: string, namespace: string): string {
+	if (namespace === 'LibraryU') return filename.includes('/') ? filename : `CHInput/${filename}`
+	return filename.split('/').pop() ?? filename
+}
+
+export function buildLibraryURequest(filename: string, namespace = 'LibraryU'): Buffer {
+	const path = getLibraryPacketFilename(filename, namespace)
+	return buildPacket(
+		'd020',
+		buildRootList(FLAG_LIBRARY_FILE, RR_ACKNOWLEDGER, [
+			encodeUint32(0),
+			encodeUint32(0xf1),
+			encodeString(namespace),
+			encodeString(path),
+		]),
+	)
+}
+
+/** Request the first content chunk after library-file metadata. */
+export function buildLibraryUContentRequest(
+	filename: string,
+	namespace = 'LibraryU',
+	offset = 0,
+	chunkLength = 0x800,
+): Buffer {
+	const path = getLibraryPacketFilename(filename, namespace)
+	return buildPacket(
+		'd020',
+		buildRootList(0x0203, RR_ACKNOWLEDGER, [
+			encodeUint32(0),
+			encodeUint32(0xf1),
+			encodeString(namespace),
+			encodeString(path),
+			encodeUint32(offset),
+			encodeUint32(chunkLength),
+		]),
+	)
+}
+
+/** Build a library capability announcement or acknowledgement. */
+export function buildLibraryAnnouncement(tag: string, name: string, rr = RR_INITIATOR): Buffer {
+	const flag = rr === RR_INITIATOR ? FLAG_LIBRARY_REQUEST : FLAG_LIBRARY_ANNOUNCE
+	return buildPacket(tag, buildRootList(flag, rr, [encodeUint32(0), encodeUint32(0xf0), encodeString(name)]))
+}
+
+function buildEditorPropertyParameter(value: string | number, propertyIndex: number): Buffer {
+	const collectionIndices = Buffer.allocUnsafe(5 + 3 * 4)
+	collectionIndices[0] = WIRE_UINT32
+	collectionIndices.writeUInt32BE(3, 1)
+	collectionIndices.writeUInt32BE(0, 5)
+	collectionIndices.writeUInt32BE(2, 9)
+	collectionIndices.writeUInt32BE(propertyIndex, 13)
+	const arrayIndices = Buffer.allocUnsafe(5 + 3 * 4)
+	arrayIndices[0] = WIRE_UINT32
+	arrayIndices.writeUInt32BE(3, 1)
+	arrayIndices.writeUInt32BE(0, 5)
+	arrayIndices.writeUInt32BE(0, 9)
+	arrayIndices.writeUInt32BE(0, 13)
+	return buildPacket(
+		'MPRO',
+		buildRootList(FLAG_PARAMETER_CHANGE, RR_INITIATOR, [
+			encodeUint8(0),
+			encodeString('Property'),
+			encodeString('Property'),
+			encodeUint16(3),
+			collectionIndices,
+			arrayIndices,
+			encodeUint32(0xa1),
+			typeof value === 'string' ? encodeString(value) : encodeUint32(value),
+		]),
+	)
+}
+
+/** Set the client identity used by the Editor-to-mixer sync handshake. */
+export function buildEditorClientTypePacket(): Buffer {
+	return buildEditorPropertyParameter('Editor', 0)
+}
+
+/** Set the client synchronization direction used by the Editor-to-mixer handshake. */
+export function buildEditorSyncDirectionPacket(value: number): Buffer {
+	return buildEditorPropertyParameter(value, 1)
+}
+
+export function buildMmsxlitDumpPacket(
+	tag: string,
+	mmsName: string,
+	mmsxlit: Buffer,
+	destinationChannelIndex = 0,
+): Buffer {
+	const indexedDepth = tag === 'MPRC' ? 3 : 1
+	// MPRC's successful channel-5 packet uses the Processing collection
+	// [0,0,1]; the destination channel is carried by its array indices.
+	const collectionIndices = tag === 'MPRC' ? [0, 0, 1] : [0]
+	const arrayIndices = tag === 'MPRC' ? [0, destinationChannelIndex, 0] : [destinationChannelIndex]
+	const indices = Buffer.allocUnsafe(5 + indexedDepth * 4)
+	indices[0] = WIRE_UINT32
+	indices.writeUInt32BE(indexedDepth, 1)
+	for (let i = 0; i < indexedDepth; i++) indices.writeUInt32BE(collectionIndices[i], 5 + i * 4)
+	const arrayIndexBuffer = Buffer.allocUnsafe(5 + indexedDepth * 4)
+	arrayIndexBuffer[0] = WIRE_UINT32
+	arrayIndexBuffer.writeUInt32BE(indexedDepth, 1)
+	for (let i = 0; i < indexedDepth; i++) arrayIndexBuffer.writeUInt32BE(arrayIndices[i], 5 + i * 4)
+	return buildPacket(
+		tag,
+		buildRootList(0x0114, RR_INITIATOR, [
+			encodeUint16(0),
+			encodeString(mmsName),
+			encodeString(mmsName),
+			encodeUint16(indexedDepth),
+			indices,
+			arrayIndexBuffer,
+			encodeUint32(0xa0),
+			encodeByteArray(mmsxlit),
+			encodeByteArray(Buffer.alloc(0)),
+		]),
+	)
 }
 
 export function getPacketTag(packet: Buffer): string {
