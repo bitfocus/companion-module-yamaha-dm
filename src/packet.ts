@@ -152,10 +152,10 @@ function getLibraryPacketFilename(filename: string, namespace: string): string {
 	return filename.split('/').pop() ?? filename
 }
 
-export function buildLibraryURequest(filename: string, namespace = 'LibraryU'): Buffer {
+export function buildLibraryURequest(filename: string, namespace = 'LibraryU', packetTag = 'd020'): Buffer {
 	const path = getLibraryPacketFilename(filename, namespace)
 	return buildPacket(
-		'd020',
+		packetTag,
 		buildRootList(FLAG_LIBRARY_FILE, RR_ACKNOWLEDGER, [
 			encodeUint32(0),
 			encodeUint32(0xf1),
@@ -171,10 +171,11 @@ export function buildLibraryUContentRequest(
 	namespace = 'LibraryU',
 	offset = 0,
 	chunkLength = 0x800,
+	packetTag = 'd020',
 ): Buffer {
 	const path = getLibraryPacketFilename(filename, namespace)
 	return buildPacket(
-		'd020',
+		packetTag,
 		buildRootList(0x0203, RR_ACKNOWLEDGER, [
 			encodeUint32(0),
 			encodeUint32(0xf1),

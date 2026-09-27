@@ -238,6 +238,15 @@ export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 		return namespace === 'LibraryA' || namespace === 'LibraryB' || namespace === 'LibraryDante' ? namespace : 'LibraryA'
 	}
 
+	protected override getLibraryTransportTags(): readonly string[] {
+		return ['d020', 'd030', 'd040']
+	}
+
+	protected override getLibraryTransportTag(path: string): string {
+		const namespace = this.getLibraryNamespace(path)
+		return namespace === 'LibraryB' ? 'd030' : namespace === 'LibraryDante' ? 'd040' : 'd020'
+	}
+
 	protected override getLibraryFileExtension(): string {
 		return '.dm3p'
 	}
@@ -278,7 +287,11 @@ export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 				writeFileSync(
 					destination,
 					JSON.stringify(
-						{ ...(libraryIndex !== undefined ? { libraryIndex } : {}), ...(displayName ? { name: displayName } : {}) },
+						{
+							bank: this.getLibraryNamespace(path),
+							...(libraryIndex !== undefined ? { libraryIndex } : {}),
+							...(displayName ? { name: displayName } : {}),
+						},
 						null,
 						2,
 					) + '\n',
@@ -291,7 +304,7 @@ export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 		})
 	}
 
-	public override getChannelLibraryChoices(): Array<{ id: string; label: string }> {
+	public override getChannelLibraryChoices(bank = 'LibraryA'): Array<{ id: string; label: string }> {
 		try {
 			return readdirSync(join(getCacheDir(), 'library'))
 				.filter((filename) => /^[0-9a-f]{32}\.dm3p$/i.test(filename))
@@ -300,9 +313,11 @@ export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 					let name: string | undefined
 					try {
 						const metadata = JSON.parse(readFileSync(join(getCacheDir(), 'library', `${filename}.json`), 'utf8')) as {
+							bank?: unknown
 							libraryIndex?: unknown
 							name?: unknown
 						}
+						if (metadata.bank !== bank) return null
 						if (typeof metadata.libraryIndex === 'number') libraryIndex = metadata.libraryIndex
 						if (typeof metadata.name === 'string' && metadata.name.trim()) name = metadata.name.trim()
 					} catch {
@@ -310,10 +325,16 @@ export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 					}
 					return { filename, libraryIndex, name }
 				})
-				.sort((a, b) => (a.libraryIndex ?? Number.MAX_SAFE_INTEGER) - (b.libraryIndex ?? Number.MAX_SAFE_INTEGER))
-				.map(({ filename, libraryIndex, name }) => ({
+				.filter(
+					(entry): entry is { filename: string; libraryIndex: number | undefined; name: string | undefined } =>
+						entry !== null,
+				)
+				.sort((a, b) =>
+					(a.name ?? a.filename).localeCompare(b.name ?? b.filename, undefined, { numeric: true, sensitivity: 'base' }),
+				)
+				.map(({ filename, name }) => ({
 					id: filename,
-					label: `${libraryIndex !== undefined ? `${libraryIndex}: ` : ''}${name ?? filename}`,
+					label: name ?? filename,
 				}))
 		} catch {
 			return []

@@ -343,7 +343,11 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 			allChannelChoices.push(choice)
 		}
 	}
-	const libraryChoices = self.getMixer()?.getChannelLibraryChoices() ?? []
+	const mixer = self.getMixer()
+	const isDm3 = mixer?.getModelName() === 'DM3'
+	const libraryChoices = !isDm3 ? (mixer?.getChannelLibraryChoices() ?? []) : []
+	const libraryAChoices = isDm3 ? (mixer?.getChannelLibraryChoices('LibraryA') ?? []) : []
+	const libraryBChoices = isDm3 ? (mixer?.getChannelLibraryChoices('LibraryB') ?? []) : []
 
 	const actions: CompanionActionDefinitions = {}
 
@@ -615,17 +619,50 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 		}
 	}
 	const libraryInputChoices = allChannelChoices.filter((choice) => choice.id.startsWith('input:'))
+	const libraryOptions: SomeCompanionActionInputField[] = isDm3
+		? [
+				{
+					id: 'libraryBank',
+					type: 'dropdown',
+					label: 'Library Bank',
+					default: 'LibraryA',
+					choices: [
+						{ id: 'LibraryA', label: 'Library A' },
+						{ id: 'LibraryB', label: 'Library B' },
+					],
+					disableAutoExpression: true,
+				},
+				{
+					id: 'libraryA',
+					type: 'dropdown',
+					label: 'Channel Library',
+					default: libraryAChoices[0]?.id ?? '',
+					choices: libraryAChoices,
+					isVisibleExpression: '$(options:libraryBank) == "LibraryA"',
+				},
+				{
+					id: 'libraryB',
+					type: 'dropdown',
+					label: 'Channel Library',
+					default: libraryBChoices[0]?.id ?? '',
+					choices: libraryBChoices,
+					isVisibleExpression: '$(options:libraryBank) == "LibraryB"',
+				},
+			]
+		: [
+				{
+					id: 'library',
+					type: 'dropdown',
+					label: 'Channel Library',
+					default: libraryChoices[0]?.id ?? '',
+					choices: libraryChoices,
+				},
+			]
 	actions['recall_channel_library'] = {
 		name: 'Recall Channel Library',
 		description: 'Recall a channel library to one or more input channels.',
 		options: [
-			{
-				id: 'library',
-				type: 'dropdown',
-				label: 'Channel Library',
-				default: libraryChoices[0]?.id ?? '',
-				choices: libraryChoices,
-			},
+			...libraryOptions,
 			{
 				id: 'destination',
 				type: 'multidropdown',
@@ -659,8 +696,15 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 				logger.warn('recall_channel_library: no mixer connected')
 				return
 			}
+			if (!mixer.isReady()) {
+				logger.warn('recall_channel_library: mixer is still synchronizing — try again when the connection is ready')
+				return
+			}
 
-			const rawLibrary = event.options['library']
+			const selectedBank = isDm3 && event.options['libraryBank'] === 'LibraryB' ? 'LibraryB' : 'LibraryA'
+			const rawLibrary = isDm3
+				? event.options[selectedBank === 'LibraryB' ? 'libraryB' : 'libraryA']
+				: event.options['library']
 			const library = typeof rawLibrary === 'string' || typeof rawLibrary === 'number' ? String(rawLibrary) : ''
 			if (library.length === 0) {
 				const rawLabel = typeof rawLibrary === 'string' || typeof rawLibrary === 'number' ? rawLibrary : 'unknown'

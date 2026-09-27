@@ -197,12 +197,20 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		return ''
 	}
 
+	protected getLibraryTransportTags(): readonly string[] {
+		return ['d020']
+	}
+
+	protected getLibraryTransportTag(_path: string): string {
+		return 'd020'
+	}
+
 	protected getLibraryFileExtension(): string {
 		return ''
 	}
 
 	protected sendLibraryMetadataResponse(path: string, _statusArgs: string, _requestContents = true): void {
-		void this.sendRaw(buildLibraryURequest(path, this.getLibraryNamespace(path)))
+		void this.sendRaw(buildLibraryURequest(path, this.getLibraryNamespace(path), this.getLibraryTransportTag(path)))
 	}
 
 	/** Handle a file announcement made after the initial library enumeration finished. */
@@ -444,6 +452,11 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		this.maybeCompleteInitialSync()
 	}
 
+	/** True once the current console's schema subscriptions and initial state are complete. */
+	public isReady(): boolean {
+		return this.connectionState === ConnectionState.READY && this.initialSyncComplete
+	}
+
 	public override scheduleRebuild(): void {
 		if (!this.initialSyncComplete) {
 			this.rebuildPending = true
@@ -677,7 +690,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		}
 
 		if (this.handleCommonReadyPacket(packet)) return
-		if (tag === 'd020' && flag === 0x0201 && rr === RR_INITIATOR) {
+		if (this.getLibraryTransportTags().includes(tag) && flag === 0x0201 && rr === RR_INITIATOR) {
 			this.onLibraryUMetadata(packet)
 			return
 		}
@@ -691,7 +704,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			if (announcement) void this.sendRaw(buildLibraryAnnouncement(tag, announcement.name, RR_ACKNOWLEDGER))
 			return
 		}
-		if (tag === 'd020' && flag === 0x0203 && rr === RR_INITIATOR) {
+		if (this.getLibraryTransportTags().includes(tag) && flag === 0x0203 && rr === RR_INITIATOR) {
 			this.onLibraryUChunk(packet)
 			return
 		}
@@ -772,13 +785,25 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 				const nextLength = Math.min(0x800, download.expectedSize - nextOffset)
 				logger.debug(`LibraryU requesting ${requestedPath}: offset=${nextOffset} length=${nextLength}`)
 				void this.sendRaw(
-					buildLibraryUContentRequest(requestedPath, this.getLibraryNamespace(requestedPath), nextOffset, nextLength),
+					buildLibraryUContentRequest(
+						requestedPath,
+						this.getLibraryNamespace(requestedPath),
+						nextOffset,
+						nextLength,
+						this.getLibraryTransportTag(requestedPath),
+					),
 				)
 				return
 			}
 			if (download.expectedSize === 0 && chunk.length >= 0x800) {
 				void this.sendRaw(
-					buildLibraryUContentRequest(requestedPath, this.getLibraryNamespace(requestedPath), end, 0x800),
+					buildLibraryUContentRequest(
+						requestedPath,
+						this.getLibraryNamespace(requestedPath),
+						end,
+						0x800,
+						this.getLibraryTransportTag(requestedPath),
+					),
 				)
 				return
 			}
@@ -901,14 +926,26 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		if (this.requiresLibraryMetadataRequest() && !this.libraryMetadataRequests.has(requestedPath)) {
 			this.libraryMetadataRequests.add(requestedPath)
 			logger.debug(`LibraryU metadata announced for ${requestedPath} — requesting metadata before content`)
-			void this.sendRaw(buildLibraryURequest(requestedPath, this.getLibraryNamespace(requestedPath)))
+			void this.sendRaw(
+				buildLibraryURequest(
+					requestedPath,
+					this.getLibraryNamespace(requestedPath),
+					this.getLibraryTransportTag(requestedPath),
+				),
+			)
 			const offsets = this.getLibraryContentRequestOffsets(requestedPath, size)
 			if (offsets !== null) {
 				for (const offset of offsets) {
 					const chunkLength = Math.min(0x800, size - offset)
 					if (chunkLength > 0) {
 						void this.sendRaw(
-							buildLibraryUContentRequest(requestedPath, this.getLibraryNamespace(requestedPath), offset, chunkLength),
+							buildLibraryUContentRequest(
+								requestedPath,
+								this.getLibraryNamespace(requestedPath),
+								offset,
+								chunkLength,
+								this.getLibraryTransportTag(requestedPath),
+							),
 						)
 					}
 				}
@@ -1629,7 +1666,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		return null
 	}
 
-	public getChannelLibraryChoices(): Array<{ id: string; label: string }> {
+	public getChannelLibraryChoices(_bank?: string): Array<{ id: string; label: string }> {
 		return []
 	}
 
