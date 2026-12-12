@@ -10,7 +10,38 @@ Enable dev mode for additional protocol logging and schema/choice diagnostics.
 
 ## Revision History
 
-### v0.2.5
+### v0.3.8
+
+- Improve auto-detection of multiple mixers on the network
+- More Source selection fixes (WIP)
+
+#### v0.3.6
+
+- Source selection fixes for DM3
+- Support for DM3 v3.10
+
+#### v0.3.5
+
+- Fix Channel limited to <40 for meters
+- Fix Source selections (WIP)
+
+### v0.3.3
+
+- Support for DM5 & DM7 Firmware v2.01
+
+#### v0.3.2
+
+- Fix tap tempo feedback and fader values
+
+#### v0.3.1
+
+- Improvements/Bug Fixes for Channel Library recall
+
+#### v0.3.0
+
+- Add recall channel library action (whew!)
+
+#### v0.2.5
 
 - Add support for DM3 v3.10
 - Fix Metering for DM7/DM5 v2.0

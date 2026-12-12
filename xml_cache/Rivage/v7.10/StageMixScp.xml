@@ -1,0 +1,3451 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<function name="MMSDescriptor" collections="137" parameters="464" datasize="356460" stringsize="1023">
+<collections>
+    <collection name="InCh" datasize="1817" arraysize="144">
+        <collection name="Port" datasize="9" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Phase" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Phantom" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <collection name="HA" datasize="3" arraysize="1">
+                <parameter name="Gain" type="int16_t" arraysize="1">
+                    <minimum>-600</minimum>
+                    <maximum>6600</maximum>
+                    <default>-600</default>
+                    <step>1</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="GC" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="MSDecode" datasize="3" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="SGain" type="int16_t" arraysize="1">
+                    <minimum>-32768</minimum>
+                    <maximum>1000</maximum>
+                    <default>0</default>
+                    <step>100</step>
+                    <unit>dB</unit>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Ch" datasize="72" arraysize="1">
+            <parameter name="Name" type="string" arraysize="1">
+                <maximum>64</maximum>
+            </parameter>
+            <parameter name="Color" type="string" arraysize="1">
+                <maximum>8</maximum>
+                <default>Blue</default>
+            </parameter>
+        </collection>
+        <collection name="Input" datasize="3" arraysize="1">
+            <parameter name="Phase" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Gain" type="int16_t" arraysize="1">
+                <minimum>-9600</minimum>
+                <maximum>2400</maximum>
+                <default>0</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+        </collection>
+        <collection name="HPF" datasize="6" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Freq" type="uint32_t" arraysize="1">
+                <minimum>200000</minimum>
+                <maximum>20000000</maximum>
+                <default>800000</default>
+                <step>1</step>
+                <unit>Hz</unit>
+                <scaling>10000</scaling>
+            </parameter>
+            <parameter name="Slope" type="uint8_t" arraysize="1">
+                <minimum>6</minimum>
+                <maximum>24</maximum>
+                <default>12</default>
+                <step>6</step>
+                <unit>dB/oct</unit>
+            </parameter>
+        </collection>
+        <collection name="LPF" datasize="6" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Freq" type="uint32_t" arraysize="1">
+                <minimum>200000</minimum>
+                <maximum>200000000</maximum>
+                <default>200000</default>
+                <step>1</step>
+                <unit>Hz</unit>
+                <scaling>10000</scaling>
+            </parameter>
+            <parameter name="Slope" type="uint8_t" arraysize="1">
+                <minimum>6</minimum>
+                <maximum>12</maximum>
+                <default>12</default>
+                <step>6</step>
+                <unit>dB/oct</unit>
+            </parameter>
+        </collection>
+        <collection name="PEQ" datasize="99" arraysize="1">
+            <parameter name="Select" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="2">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Type" type="string" arraysize="2">
+                <maximum>8</maximum>
+                <default>BOLD</default>
+            </parameter>
+            <parameter name="Trim" type="int16_t" arraysize="2">
+                <minimum>-9600</minimum>
+                <maximum>2400</maximum>
+                <default>0</default>
+                <step>100</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+            <collection name="BandL" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band2" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band3" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="BandH" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="LowShelving" datasize="2" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="HighShelving" datasize="2" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Dyna1" datasize="305" arraysize="1">
+            <parameter name="Select" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="2">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Type" type="string" arraysize="2">
+                <maximum>16</maximum>
+                <default>GATE</default>
+            </parameter>
+            <collection name="PMComp" datasize="36" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>-800</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>30</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Release" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>256000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Ratio" type="uint8_t" arraysize="2">
+                    <minimum>10</minimum>
+                    <maximum>255</maximum>
+                    <default>25</default>
+                    <step>1</step>
+                    <scaling>10</scaling>
+                </parameter>
+                <parameter name="Knee" type="string" arraysize="2">
+                    <maximum>8</maximum>
+                    <default>SOFT-2</default>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-2000</minimum>
+                    <maximum>4000</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+            <collection name="Comp" datasize="40" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="uint32_t" arraysize="2">
+                    <minimum>10</minimum>
+                    <maximum>80000</maximum>
+                    <default>3148</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Release" type="uint16_t" arraysize="2">
+                    <minimum>62</minimum>
+                    <maximum>9990</maximum>
+                    <default>2906</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                    <scaling>10</scaling>
+                </parameter>
+                <parameter name="Ratio" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>65535</maximum>
+                    <default>800</default>
+                    <step>5</step>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Knee" type="string" arraysize="2">
+                    <maximum>8</maximum>
+                    <default>SOFT-2</default>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-2000</minimum>
+                    <maximum>4000</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+            <collection name="Exp" datasize="36" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>-2300</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Release" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>69200</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Ratio" type="uint8_t" arraysize="2">
+                    <minimum>10</minimum>
+                    <maximum>255</maximum>
+                    <default>17</default>
+                    <step>1</step>
+                    <scaling>10</scaling>
+                </parameter>
+                <parameter name="Knee" type="string" arraysize="2">
+                    <maximum>8</maximum>
+                    <default>SOFT-2</default>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-2000</minimum>
+                    <maximum>4000</maximum>
+                    <default>350</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+            <collection name="Gate" datasize="26" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-7200</minimum>
+                    <maximum>0</maximum>
+                    <default>-2600</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Range" type="int16_t" arraysize="2">
+                    <minimum>-32768</minimum>
+                    <maximum>0</maximum>
+                    <default>-5600</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Hold" type="uint32_t" arraysize="2">
+                    <minimum>20</minimum>
+                    <maximum>1960000</maximum>
+                    <default>2540</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Decay" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>323000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Duck" datasize="26" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-7200</minimum>
+                    <maximum>0</maximum>
+                    <default>-1900</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>93</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Range" type="int16_t" arraysize="2">
+                    <minimum>-32768</minimum>
+                    <maximum>0</maximum>
+                    <default>-2200</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                </parameter>
+                <parameter name="Hold" type="uint32_t" arraysize="2">
+                    <minimum>20</minimum>
+                    <maximum>1960000</maximum>
+                    <default>1290000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Decay" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>5980000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="DeES" datasize="40" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>-2500</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>8000000</minimum>
+                    <maximum>160000000</maximum>
+                    <default>63000000</default>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>50</minimum>
+                    <maximum>2500</maximum>
+                    <default>320</default>
+                    <step>1</step>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Type" type="string" arraysize="2">
+                    <maximum>12</maximum>
+                    <default>BELL</default>
+                </parameter>
+            </collection>
+            <collection name="KeyIn" datasize="66" arraysize="1">
+                <parameter name="SourceSelect" type="string" arraysize="2">
+                    <maximum>16</maximum>
+                    <default>SELF PRE EQ</default>
+                </parameter>
+                <parameter name="SourceCh" type="uint16_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>144</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="StLink" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="SurrLink" type="string" arraysize="2">
+                    <maximum>4</maximum>
+                </parameter>
+                <collection name="HPF" datasize="10" arraysize="1">
+                    <parameter name="On" type="uint8_t" arraysize="2">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="Freq" type="uint32_t" arraysize="2">
+                        <minimum>200000</minimum>
+                        <maximum>200000000</maximum>
+                        <default>800000</default>
+                        <step>1</step>
+                        <unit>Hz</unit>
+                        <scaling>10000</scaling>
+                    </parameter>
+                </collection>
+                <collection name="LPF" datasize="10" arraysize="1">
+                    <parameter name="On" type="uint8_t" arraysize="2">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="Freq" type="uint32_t" arraysize="2">
+                        <minimum>200000</minimum>
+                        <maximum>200000000</maximum>
+                        <default>125000</default>
+                        <step>1</step>
+                        <unit>Hz</unit>
+                        <scaling>10000</scaling>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="Dyna2" datasize="305" arraysize="1">
+            <parameter name="Select" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="2">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Type" type="string" arraysize="2">
+                <maximum>16</maximum>
+                <default>GATE</default>
+            </parameter>
+            <collection name="PMComp" datasize="36" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>-800</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>30</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Release" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>256000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Ratio" type="uint8_t" arraysize="2">
+                    <minimum>10</minimum>
+                    <maximum>255</maximum>
+                    <default>25</default>
+                    <step>1</step>
+                    <scaling>10</scaling>
+                </parameter>
+                <parameter name="Knee" type="string" arraysize="2">
+                    <maximum>8</maximum>
+                    <default>SOFT-2</default>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-2000</minimum>
+                    <maximum>4000</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+            <collection name="Comp" datasize="40" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="uint32_t" arraysize="2">
+                    <minimum>10</minimum>
+                    <maximum>80000</maximum>
+                    <default>3148</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Release" type="uint16_t" arraysize="2">
+                    <minimum>62</minimum>
+                    <maximum>9990</maximum>
+                    <default>2906</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                    <scaling>10</scaling>
+                </parameter>
+                <parameter name="Ratio" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>65535</maximum>
+                    <default>800</default>
+                    <step>5</step>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Knee" type="string" arraysize="2">
+                    <maximum>8</maximum>
+                    <default>SOFT-2</default>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-2000</minimum>
+                    <maximum>4000</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+            <collection name="Exp" datasize="36" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>-2300</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Release" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>69200</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Ratio" type="uint8_t" arraysize="2">
+                    <minimum>10</minimum>
+                    <maximum>255</maximum>
+                    <default>17</default>
+                    <step>1</step>
+                    <scaling>10</scaling>
+                </parameter>
+                <parameter name="Knee" type="string" arraysize="2">
+                    <maximum>8</maximum>
+                    <default>SOFT-2</default>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-2000</minimum>
+                    <maximum>4000</maximum>
+                    <default>350</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+            <collection name="Gate" datasize="26" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-7200</minimum>
+                    <maximum>0</maximum>
+                    <default>-2600</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Range" type="int16_t" arraysize="2">
+                    <minimum>-32768</minimum>
+                    <maximum>0</maximum>
+                    <default>-5600</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Hold" type="uint32_t" arraysize="2">
+                    <minimum>20</minimum>
+                    <maximum>1960000</maximum>
+                    <default>2540</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Decay" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>323000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Duck" datasize="26" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-7200</minimum>
+                    <maximum>0</maximum>
+                    <default>-1900</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>93</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Range" type="int16_t" arraysize="2">
+                    <minimum>-32768</minimum>
+                    <maximum>0</maximum>
+                    <default>-2200</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                </parameter>
+                <parameter name="Hold" type="uint32_t" arraysize="2">
+                    <minimum>20</minimum>
+                    <maximum>1960000</maximum>
+                    <default>1290000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Decay" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>5980000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="DeES" datasize="40" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>-2500</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>8000000</minimum>
+                    <maximum>160000000</maximum>
+                    <default>63000000</default>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>50</minimum>
+                    <maximum>2500</maximum>
+                    <default>320</default>
+                    <step>1</step>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Type" type="string" arraysize="2">
+                    <maximum>12</maximum>
+                    <default>BELL</default>
+                </parameter>
+            </collection>
+            <collection name="KeyIn" datasize="66" arraysize="1">
+                <parameter name="SourceSelect" type="string" arraysize="2">
+                    <maximum>16</maximum>
+                    <default>SELF PRE EQ</default>
+                </parameter>
+                <parameter name="SourceCh" type="uint16_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>144</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="StLink" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="SurrLink" type="string" arraysize="2">
+                    <maximum>4</maximum>
+                </parameter>
+                <collection name="HPF" datasize="10" arraysize="1">
+                    <parameter name="On" type="uint8_t" arraysize="2">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="Freq" type="uint32_t" arraysize="2">
+                        <minimum>200000</minimum>
+                        <maximum>200000000</maximum>
+                        <default>800000</default>
+                        <step>1</step>
+                        <unit>Hz</unit>
+                        <scaling>10000</scaling>
+                    </parameter>
+                </collection>
+                <collection name="LPF" datasize="10" arraysize="1">
+                    <parameter name="On" type="uint8_t" arraysize="2">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="Freq" type="uint32_t" arraysize="2">
+                        <minimum>200000</minimum>
+                        <maximum>200000000</maximum>
+                        <default>125000</default>
+                        <step>1</step>
+                        <unit>Hz</unit>
+                        <scaling>10000</scaling>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="ToMix" datasize="9" arraysize="72">
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+            <parameter name="Pan" type="int8_t" arraysize="1">
+                <minimum>-63</minimum>
+                <maximum>63</maximum>
+                <default>0</default>
+                <step>1</step>
+                <nominal>0</nominal>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowOn" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowFader" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowDCA" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowPan" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowPanMode" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="ToMtrx" datasize="9" arraysize="36">
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+            <parameter name="Pan" type="int8_t" arraysize="1">
+                <minimum>-63</minimum>
+                <maximum>63</maximum>
+                <default>0</default>
+                <step>1</step>
+                <nominal>0</nominal>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowOn" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowFader" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowDCA" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowPan" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowPanMode" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="ToSt" datasize="1" arraysize="1">
+            <parameter name="Pan" type="int8_t" arraysize="1">
+                <minimum>-63</minimum>
+                <maximum>63</maximum>
+                <default>0</default>
+                <step>1</step>
+                <nominal>0</nominal>
+            </parameter>
+        </collection>
+        <collection name="DCA" datasize="1" arraysize="24">
+            <parameter name="Assign" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="MuteGroup" datasize="1" arraysize="12">
+            <parameter name="Assign" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Fader" datasize="3" arraysize="1">
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="Mix" datasize="934" arraysize="72">
+        <collection name="Label" datasize="72" arraysize="1">
+            <parameter name="Name" type="string" arraysize="1">
+                <maximum>64</maximum>
+            </parameter>
+            <parameter name="Color" type="string" arraysize="1">
+                <maximum>8</maximum>
+                <default>Orange</default>
+            </parameter>
+        </collection>
+        <collection name="HPF" datasize="6" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Freq" type="uint32_t" arraysize="1">
+                <minimum>200000</minimum>
+                <maximum>20000000</maximum>
+                <default>800000</default>
+                <step>1</step>
+                <unit>Hz</unit>
+                <scaling>10000</scaling>
+            </parameter>
+            <parameter name="Slope" type="uint8_t" arraysize="1">
+                <minimum>6</minimum>
+                <maximum>24</maximum>
+                <default>12</default>
+                <step>6</step>
+                <unit>dB/oct</unit>
+            </parameter>
+        </collection>
+        <collection name="LPF" datasize="6" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Freq" type="uint32_t" arraysize="1">
+                <minimum>200000</minimum>
+                <maximum>200000000</maximum>
+                <default>200000</default>
+                <step>1</step>
+                <unit>Hz</unit>
+                <scaling>10000</scaling>
+            </parameter>
+            <parameter name="Slope" type="uint8_t" arraysize="1">
+                <minimum>6</minimum>
+                <maximum>12</maximum>
+                <default>12</default>
+                <step>6</step>
+                <unit>dB/oct</unit>
+            </parameter>
+        </collection>
+        <collection name="PEQ" datasize="171" arraysize="1">
+            <parameter name="Select" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="2">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Type" type="string" arraysize="2">
+                <maximum>8</maximum>
+                <default>BOLD</default>
+            </parameter>
+            <parameter name="Trim" type="int16_t" arraysize="2">
+                <minimum>-9600</minimum>
+                <maximum>2400</maximum>
+                <default>0</default>
+                <step>100</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+            <collection name="BandL" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band2" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band3" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band4" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band5" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band6" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band7" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="BandH" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="LowShelving" datasize="2" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="HighShelving" datasize="2" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Dyna1" datasize="305" arraysize="1">
+            <parameter name="Select" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="2">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Type" type="string" arraysize="2">
+                <maximum>16</maximum>
+                <default>GATE</default>
+            </parameter>
+            <collection name="PMComp" datasize="40" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="uint32_t" arraysize="2">
+                    <minimum>10</minimum>
+                    <maximum>80000</maximum>
+                    <default>3148</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Release" type="uint16_t" arraysize="2">
+                    <minimum>62</minimum>
+                    <maximum>9990</maximum>
+                    <default>2906</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                    <scaling>10</scaling>
+                </parameter>
+                <parameter name="Ratio" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>65535</maximum>
+                    <default>800</default>
+                    <step>5</step>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Knee" type="string" arraysize="2">
+                    <maximum>8</maximum>
+                    <default>SOFT-2</default>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-2000</minimum>
+                    <maximum>4000</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+            <collection name="Comp" datasize="36" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>-800</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>30</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Release" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>256000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Ratio" type="uint8_t" arraysize="2">
+                    <minimum>10</minimum>
+                    <maximum>255</maximum>
+                    <default>25</default>
+                    <step>1</step>
+                    <scaling>10</scaling>
+                </parameter>
+                <parameter name="Knee" type="string" arraysize="2">
+                    <maximum>8</maximum>
+                    <default>SOFT-2</default>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-2000</minimum>
+                    <maximum>4000</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+            <collection name="Exp" datasize="36" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>-2300</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Release" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>69200</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Ratio" type="uint8_t" arraysize="2">
+                    <minimum>10</minimum>
+                    <maximum>255</maximum>
+                    <default>17</default>
+                    <step>1</step>
+                    <scaling>10</scaling>
+                </parameter>
+                <parameter name="Knee" type="string" arraysize="2">
+                    <maximum>8</maximum>
+                    <default>SOFT-2</default>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-2000</minimum>
+                    <maximum>4000</maximum>
+                    <default>350</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+            <collection name="Gate" datasize="26" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-7200</minimum>
+                    <maximum>0</maximum>
+                    <default>-2600</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Range" type="int16_t" arraysize="2">
+                    <minimum>-32768</minimum>
+                    <maximum>0</maximum>
+                    <default>-5600</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Hold" type="uint32_t" arraysize="2">
+                    <minimum>20</minimum>
+                    <maximum>1960000</maximum>
+                    <default>2540</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Decay" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>323000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Duck" datasize="26" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-7200</minimum>
+                    <maximum>0</maximum>
+                    <default>-1900</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>93</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Range" type="int16_t" arraysize="2">
+                    <minimum>-32768</minimum>
+                    <maximum>0</maximum>
+                    <default>-2200</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Hold" type="uint32_t" arraysize="2">
+                    <minimum>20</minimum>
+                    <maximum>1960000</maximum>
+                    <default>1290000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Decay" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>5980000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="DeES" datasize="40" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>-2500</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>8000000</minimum>
+                    <maximum>160000000</maximum>
+                    <default>63000000</default>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>50</minimum>
+                    <maximum>2500</maximum>
+                    <default>320</default>
+                    <step>1</step>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Type" type="string" arraysize="2">
+                    <maximum>12</maximum>
+                    <default>BELL</default>
+                </parameter>
+            </collection>
+            <collection name="KeyIn" datasize="66" arraysize="1">
+                <parameter name="SourceSelect" type="string" arraysize="2">
+                    <maximum>16</maximum>
+                    <default>SELF PRE EQ</default>
+                </parameter>
+                <parameter name="SourceCh" type="uint16_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>144</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="StLink" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="SurrLink" type="string" arraysize="2">
+                    <maximum>4</maximum>
+                </parameter>
+                <collection name="HPF" datasize="10" arraysize="1">
+                    <parameter name="On" type="uint8_t" arraysize="2">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="Freq" type="uint32_t" arraysize="2">
+                        <minimum>200000</minimum>
+                        <maximum>200000000</maximum>
+                        <default>800000</default>
+                        <step>1</step>
+                        <unit>Hz</unit>
+                        <scaling>10000</scaling>
+                    </parameter>
+                </collection>
+                <collection name="LPF" datasize="10" arraysize="1">
+                    <parameter name="On" type="uint8_t" arraysize="2">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="Freq" type="uint32_t" arraysize="2">
+                        <minimum>200000</minimum>
+                        <maximum>200000000</maximum>
+                        <default>125000</default>
+                        <step>1</step>
+                        <unit>Hz</unit>
+                        <scaling>10000</scaling>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="Delay" datasize="5" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Time" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1000000</maximum>
+                <default>0</default>
+                <step>10</step>
+                <unit>ms</unit>
+                <scaling>1000</scaling>
+            </parameter>
+        </collection>
+        <collection name="ToMtrx" datasize="9" arraysize="36">
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+            <parameter name="Pan" type="int8_t" arraysize="1">
+                <minimum>-63</minimum>
+                <maximum>63</maximum>
+                <default>0</default>
+                <step>1</step>
+                <nominal>0</nominal>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowOn" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowFader" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowDCA" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowPan" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowPanMode" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="ToSt" datasize="1" arraysize="1">
+            <parameter name="Pan" type="int8_t" arraysize="1">
+                <minimum>-63</minimum>
+                <maximum>63</maximum>
+                <default>0</default>
+                <step>1</step>
+                <nominal>0</nominal>
+            </parameter>
+        </collection>
+        <collection name="DCA" datasize="1" arraysize="24">
+            <parameter name="Assign" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="MuteGroup" datasize="1" arraysize="12">
+            <parameter name="Assign" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Fader" datasize="3" arraysize="1">
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Out" datasize="5" arraysize="1">
+            <parameter name="Point" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>255</maximum>
+                <default>120</default>
+                <step>10</step>
+            </parameter>
+            <parameter name="Balance" type="int8_t" arraysize="1">
+                <minimum>-63</minimum>
+                <maximum>63</maximum>
+                <default>0</default>
+                <step>1</step>
+                <nominal>0</nominal>
+            </parameter>
+            <parameter name="FollowOn" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowFader" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowDCA" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="Mtrx" datasize="604" arraysize="36">
+        <collection name="Label" datasize="72" arraysize="1">
+            <parameter name="Name" type="string" arraysize="1">
+                <maximum>64</maximum>
+            </parameter>
+            <parameter name="Color" type="string" arraysize="1">
+                <maximum>8</maximum>
+                <default>Orange</default>
+            </parameter>
+        </collection>
+        <collection name="HPF" datasize="6" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Freq" type="uint32_t" arraysize="1">
+                <minimum>200000</minimum>
+                <maximum>20000000</maximum>
+                <default>800000</default>
+                <step>1</step>
+                <unit>Hz</unit>
+                <scaling>10000</scaling>
+            </parameter>
+            <parameter name="Slope" type="uint8_t" arraysize="1">
+                <minimum>6</minimum>
+                <maximum>24</maximum>
+                <default>12</default>
+                <step>6</step>
+                <unit>dB/oct</unit>
+            </parameter>
+        </collection>
+        <collection name="LPF" datasize="6" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Freq" type="uint32_t" arraysize="1">
+                <minimum>200000</minimum>
+                <maximum>200000000</maximum>
+                <default>200000</default>
+                <step>1</step>
+                <unit>Hz</unit>
+                <scaling>10000</scaling>
+            </parameter>
+            <parameter name="Slope" type="uint8_t" arraysize="1">
+                <minimum>6</minimum>
+                <maximum>12</maximum>
+                <default>12</default>
+                <step>6</step>
+                <unit>dB/oct</unit>
+            </parameter>
+        </collection>
+        <collection name="PEQ" datasize="171" arraysize="1">
+            <parameter name="Select" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="2">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Type" type="string" arraysize="2">
+                <maximum>8</maximum>
+                <default>BOLD</default>
+            </parameter>
+            <parameter name="Trim" type="int16_t" arraysize="2">
+                <minimum>-9600</minimum>
+                <maximum>2400</maximum>
+                <default>0</default>
+                <step>100</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+            <collection name="BandL" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band2" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band3" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band4" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band5" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band6" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band7" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="BandH" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="LowShelving" datasize="2" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="HighShelving" datasize="2" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Dyna1" datasize="305" arraysize="1">
+            <parameter name="Select" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="2">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Type" type="string" arraysize="2">
+                <maximum>16</maximum>
+                <default>GATE</default>
+            </parameter>
+            <collection name="PMComp" datasize="40" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="uint32_t" arraysize="2">
+                    <minimum>10</minimum>
+                    <maximum>80000</maximum>
+                    <default>3148</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Release" type="uint16_t" arraysize="2">
+                    <minimum>62</minimum>
+                    <maximum>9990</maximum>
+                    <default>2906</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                    <scaling>10</scaling>
+                </parameter>
+                <parameter name="Ratio" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>65535</maximum>
+                    <default>800</default>
+                    <step>5</step>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Knee" type="string" arraysize="2">
+                    <maximum>8</maximum>
+                    <default>SOFT-2</default>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-2000</minimum>
+                    <maximum>4000</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+            <collection name="Comp" datasize="36" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>-800</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>30</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Release" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>256000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Ratio" type="uint8_t" arraysize="2">
+                    <minimum>10</minimum>
+                    <maximum>255</maximum>
+                    <default>25</default>
+                    <step>1</step>
+                    <scaling>10</scaling>
+                </parameter>
+                <parameter name="Knee" type="string" arraysize="2">
+                    <maximum>8</maximum>
+                    <default>SOFT-2</default>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-2000</minimum>
+                    <maximum>4000</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+            <collection name="Exp" datasize="36" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>-2300</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Release" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>69200</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Ratio" type="uint8_t" arraysize="2">
+                    <minimum>10</minimum>
+                    <maximum>255</maximum>
+                    <default>17</default>
+                    <step>1</step>
+                    <scaling>10</scaling>
+                </parameter>
+                <parameter name="Knee" type="string" arraysize="2">
+                    <maximum>8</maximum>
+                    <default>SOFT-2</default>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-2000</minimum>
+                    <maximum>4000</maximum>
+                    <default>350</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+            <collection name="Gate" datasize="26" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-7200</minimum>
+                    <maximum>0</maximum>
+                    <default>-2600</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Range" type="int16_t" arraysize="2">
+                    <minimum>-32768</minimum>
+                    <maximum>0</maximum>
+                    <default>-5600</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Hold" type="uint32_t" arraysize="2">
+                    <minimum>20</minimum>
+                    <maximum>1960000</maximum>
+                    <default>2540</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Decay" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>323000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Duck" datasize="26" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-7200</minimum>
+                    <maximum>0</maximum>
+                    <default>-1900</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>93</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Range" type="int16_t" arraysize="2">
+                    <minimum>-32768</minimum>
+                    <maximum>0</maximum>
+                    <default>-2200</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Hold" type="uint32_t" arraysize="2">
+                    <minimum>20</minimum>
+                    <maximum>1960000</maximum>
+                    <default>1290000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Decay" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>5980000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="DeES" datasize="40" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>-2500</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>8000000</minimum>
+                    <maximum>160000000</maximum>
+                    <default>63000000</default>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>50</minimum>
+                    <maximum>2500</maximum>
+                    <default>320</default>
+                    <step>1</step>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Type" type="string" arraysize="2">
+                    <maximum>12</maximum>
+                    <default>BELL</default>
+                </parameter>
+            </collection>
+            <collection name="KeyIn" datasize="66" arraysize="1">
+                <parameter name="SourceSelect" type="string" arraysize="2">
+                    <maximum>16</maximum>
+                    <default>SELF PRE EQ</default>
+                </parameter>
+                <parameter name="SourceCh" type="uint16_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>144</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="StLink" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="SurrLink" type="string" arraysize="2">
+                    <maximum>4</maximum>
+                </parameter>
+                <collection name="HPF" datasize="10" arraysize="1">
+                    <parameter name="On" type="uint8_t" arraysize="2">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="Freq" type="uint32_t" arraysize="2">
+                        <minimum>200000</minimum>
+                        <maximum>200000000</maximum>
+                        <default>800000</default>
+                        <step>1</step>
+                        <unit>Hz</unit>
+                        <scaling>10000</scaling>
+                    </parameter>
+                </collection>
+                <collection name="LPF" datasize="10" arraysize="1">
+                    <parameter name="On" type="uint8_t" arraysize="2">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="Freq" type="uint32_t" arraysize="2">
+                        <minimum>200000</minimum>
+                        <maximum>200000000</maximum>
+                        <default>125000</default>
+                        <step>1</step>
+                        <unit>Hz</unit>
+                        <scaling>10000</scaling>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="Delay" datasize="5" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Time" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1000000</maximum>
+                <default>0</default>
+                <step>10</step>
+                <unit>ms</unit>
+                <scaling>1000</scaling>
+            </parameter>
+        </collection>
+        <collection name="DCA" datasize="1" arraysize="24">
+            <parameter name="Assign" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="MuteGroup" datasize="1" arraysize="12">
+            <parameter name="Assign" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Fader" datasize="3" arraysize="1">
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="St" datasize="1005" arraysize="4">
+        <collection name="Label" datasize="72" arraysize="1">
+            <parameter name="Name" type="string" arraysize="1">
+                <maximum>64</maximum>
+            </parameter>
+            <parameter name="Color" type="string" arraysize="1">
+                <maximum>8</maximum>
+                <default>Orange</default>
+            </parameter>
+        </collection>
+        <collection name="HPF" datasize="6" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Freq" type="uint32_t" arraysize="1">
+                <minimum>200000</minimum>
+                <maximum>20000000</maximum>
+                <default>800000</default>
+                <step>1</step>
+                <unit>Hz</unit>
+                <scaling>10000</scaling>
+            </parameter>
+            <parameter name="Slope" type="uint8_t" arraysize="1">
+                <minimum>6</minimum>
+                <maximum>24</maximum>
+                <default>12</default>
+                <step>6</step>
+                <unit>dB/oct</unit>
+            </parameter>
+        </collection>
+        <collection name="LPF" datasize="6" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Freq" type="uint32_t" arraysize="1">
+                <minimum>200000</minimum>
+                <maximum>200000000</maximum>
+                <default>200000</default>
+                <step>1</step>
+                <unit>Hz</unit>
+                <scaling>10000</scaling>
+            </parameter>
+            <parameter name="Slope" type="uint8_t" arraysize="1">
+                <minimum>6</minimum>
+                <maximum>12</maximum>
+                <default>12</default>
+                <step>6</step>
+                <unit>dB/oct</unit>
+            </parameter>
+        </collection>
+        <collection name="PEQ" datasize="171" arraysize="1">
+            <parameter name="Select" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="2">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Type" type="string" arraysize="2">
+                <maximum>8</maximum>
+                <default>BOLD</default>
+            </parameter>
+            <parameter name="Trim" type="int16_t" arraysize="2">
+                <minimum>-9600</minimum>
+                <maximum>2400</maximum>
+                <default>0</default>
+                <step>100</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+            <collection name="BandL" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band2" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band3" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band4" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band5" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band6" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Band7" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="BandH" datasize="18" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>200000</minimum>
+                    <maximum>200000000</maximum>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-1800</minimum>
+                    <maximum>1800</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>16000</maximum>
+                    <default>700</default>
+                    <step>1</step>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="LowShelving" datasize="2" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="HighShelving" datasize="2" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Dyna1" datasize="305" arraysize="1">
+            <parameter name="Select" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="2">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Type" type="string" arraysize="2">
+                <maximum>16</maximum>
+                <default>GATE</default>
+            </parameter>
+            <collection name="PMComp" datasize="40" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="uint32_t" arraysize="2">
+                    <minimum>10</minimum>
+                    <maximum>80000</maximum>
+                    <default>3148</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Release" type="uint16_t" arraysize="2">
+                    <minimum>62</minimum>
+                    <maximum>9990</maximum>
+                    <default>2906</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                    <scaling>10</scaling>
+                </parameter>
+                <parameter name="Ratio" type="uint16_t" arraysize="2">
+                    <minimum>100</minimum>
+                    <maximum>65535</maximum>
+                    <default>800</default>
+                    <step>5</step>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Knee" type="string" arraysize="2">
+                    <maximum>8</maximum>
+                    <default>SOFT-2</default>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-2000</minimum>
+                    <maximum>4000</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+            <collection name="Comp" datasize="36" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>-800</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>30</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Release" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>256000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Ratio" type="uint8_t" arraysize="2">
+                    <minimum>10</minimum>
+                    <maximum>255</maximum>
+                    <default>25</default>
+                    <step>1</step>
+                    <scaling>10</scaling>
+                </parameter>
+                <parameter name="Knee" type="string" arraysize="2">
+                    <maximum>8</maximum>
+                    <default>SOFT-2</default>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-2000</minimum>
+                    <maximum>4000</maximum>
+                    <default>0</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+            <collection name="Exp" datasize="36" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>-2300</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Release" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>69200</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Ratio" type="uint8_t" arraysize="2">
+                    <minimum>10</minimum>
+                    <maximum>255</maximum>
+                    <default>17</default>
+                    <step>1</step>
+                    <scaling>10</scaling>
+                </parameter>
+                <parameter name="Knee" type="string" arraysize="2">
+                    <maximum>8</maximum>
+                    <default>SOFT-2</default>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="2">
+                    <minimum>-2000</minimum>
+                    <maximum>4000</maximum>
+                    <default>350</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+            <collection name="Gate" datasize="26" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-7200</minimum>
+                    <maximum>0</maximum>
+                    <default>-2600</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Range" type="int16_t" arraysize="2">
+                    <minimum>-32768</minimum>
+                    <maximum>0</maximum>
+                    <default>-5600</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Hold" type="uint32_t" arraysize="2">
+                    <minimum>20</minimum>
+                    <maximum>1960000</maximum>
+                    <default>2540</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Decay" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>323000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="Duck" datasize="26" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-7200</minimum>
+                    <maximum>0</maximum>
+                    <default>-1900</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Attack" type="int8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>120</maximum>
+                    <default>93</default>
+                    <step>1</step>
+                    <unit>ms</unit>
+                </parameter>
+                <parameter name="Range" type="int16_t" arraysize="2">
+                    <minimum>-32768</minimum>
+                    <maximum>0</maximum>
+                    <default>-2200</default>
+                    <step>10</step>
+                    <unit>dB</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Hold" type="uint32_t" arraysize="2">
+                    <minimum>20</minimum>
+                    <maximum>1960000</maximum>
+                    <default>1290000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+                <parameter name="Decay" type="uint32_t" arraysize="2">
+                    <minimum>3340</minimum>
+                    <maximum>42700000</maximum>
+                    <default>5980000</default>
+                    <step>10</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+            <collection name="DeES" datasize="40" arraysize="1">
+                <parameter name="Threshold" type="int16_t" arraysize="2">
+                    <minimum>-6000</minimum>
+                    <maximum>0</maximum>
+                    <default>-2500</default>
+                    <step>10</step>
+                    <unit>dBFS</unit>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Freq" type="uint32_t" arraysize="2">
+                    <minimum>8000000</minimum>
+                    <maximum>160000000</maximum>
+                    <default>63000000</default>
+                    <step>1</step>
+                    <unit>Hz</unit>
+                    <scaling>10000</scaling>
+                </parameter>
+                <parameter name="Q" type="uint16_t" arraysize="2">
+                    <minimum>50</minimum>
+                    <maximum>2500</maximum>
+                    <default>320</default>
+                    <step>1</step>
+                    <scaling>100</scaling>
+                </parameter>
+                <parameter name="Type" type="string" arraysize="2">
+                    <maximum>12</maximum>
+                    <default>BELL</default>
+                </parameter>
+            </collection>
+            <collection name="KeyIn" datasize="66" arraysize="1">
+                <parameter name="SourceSelect" type="string" arraysize="2">
+                    <maximum>16</maximum>
+                    <default>SELF PRE EQ</default>
+                </parameter>
+                <parameter name="SourceCh" type="uint16_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>144</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="StLink" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="SurrLink" type="string" arraysize="2">
+                    <maximum>4</maximum>
+                </parameter>
+                <collection name="HPF" datasize="10" arraysize="1">
+                    <parameter name="On" type="uint8_t" arraysize="2">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="Freq" type="uint32_t" arraysize="2">
+                        <minimum>200000</minimum>
+                        <maximum>200000000</maximum>
+                        <default>800000</default>
+                        <step>1</step>
+                        <unit>Hz</unit>
+                        <scaling>10000</scaling>
+                    </parameter>
+                </collection>
+                <collection name="LPF" datasize="10" arraysize="1">
+                    <parameter name="On" type="uint8_t" arraysize="2">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="Freq" type="uint32_t" arraysize="2">
+                        <minimum>200000</minimum>
+                        <maximum>200000000</maximum>
+                        <default>125000</default>
+                        <step>1</step>
+                        <unit>Hz</unit>
+                        <scaling>10000</scaling>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="Delay" datasize="5" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Time" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1000000</maximum>
+                <default>0</default>
+                <step>10</step>
+                <unit>ms</unit>
+                <scaling>1000</scaling>
+            </parameter>
+        </collection>
+        <collection name="ToMtrx" datasize="11" arraysize="36">
+            <parameter name="Point" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>255</maximum>
+                <default>100</default>
+                <step>10</step>
+            </parameter>
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+            <parameter name="Pan" type="int8_t" arraysize="1">
+                <minimum>-63</minimum>
+                <maximum>63</maximum>
+                <default>0</default>
+                <step>1</step>
+                <nominal>0</nominal>
+            </parameter>
+            <parameter name="Pan_Balance" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowOn" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowFader" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowDCA" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowBalance" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowBalanceMode" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="DCA" datasize="1" arraysize="24">
+            <parameter name="Assign" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="MuteGroup" datasize="1" arraysize="12">
+            <parameter name="Assign" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Fader" datasize="3" arraysize="1">
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Out" datasize="5" arraysize="1">
+            <parameter name="Point" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>255</maximum>
+                <default>120</default>
+                <step>10</step>
+            </parameter>
+            <parameter name="Balance" type="int8_t" arraysize="1">
+                <minimum>-63</minimum>
+                <maximum>63</maximum>
+                <default>0</default>
+                <step>1</step>
+                <nominal>0</nominal>
+            </parameter>
+            <parameter name="FollowOn" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowFader" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FollowDCA" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="DCA" datasize="75" arraysize="24">
+        <collection name="Label" datasize="72" arraysize="1">
+            <parameter name="Name" type="string" arraysize="1">
+                <maximum>64</maximum>
+            </parameter>
+            <parameter name="Color" type="string" arraysize="1">
+                <maximum>8</maximum>
+                <default>Yellow</default>
+            </parameter>
+        </collection>
+        <collection name="Fader" datasize="3" arraysize="1">
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+</collections>
+</function>

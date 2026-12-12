@@ -4,6 +4,7 @@ import type {
 	InstanceTypes,
 	CompanionActionDefinitions,
 	CompanionFeedbackDefinitions,
+	CompanionOptionValues,
 } from '@companion-module/base'
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, lstatSync, readdirSync, rmSync } from 'fs'
 import { join } from 'path'
@@ -54,6 +55,7 @@ import type { PresetModelConfig } from './presets.js'
 import { BuildActionDefinitions } from './actions.js'
 import { BuildFeedbackDefinitions } from './feedbacks.js'
 import { BuildVariableDefinitions } from './variables.js'
+import { isSourceInfoKind } from './sourceInfo.js'
 import type ModuleInstance from './main.js'
 import type { ModuleConfig } from './config.js'
 import {
@@ -183,7 +185,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 	public meter: Meter | null = null
 	protected meterStore: Map<string, number> = new Map()
 	private unicastMeterTimer: NodeJS.Timeout | null = null
-	private availableActionIds = new Set<string>()
+	private readonly actionMultidropdowns = new Map<string, string[]>()
 
 	protected rebuildTriggerSuffixes: Set<string> = new Set(['Label.Name'])
 
@@ -213,7 +215,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		void this.sendRaw(buildLibraryURequest(path, this.getLibraryNamespace(path), this.getLibraryTransportTag(path)))
 	}
 
-	/** Handle a file announcement made after the initial library enumeration finished. */
 	protected sendLiveLibraryMetadataResponse(_path: string, _requestContents: boolean): boolean {
 		return false
 	}
@@ -222,11 +223,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		return false
 	}
 
-	/**
-	 * Some consoles require all file ranges to be queued immediately after the
-	 * metadata request, as the Editor does. Returning null keeps the normal
-	 * request-next-chunk behavior used by consoles that stream sequentially.
-	 */
 	protected getLibraryContentRequestOffsets(_path: string, _size: number): readonly number[] | null {
 		return null
 	}
@@ -452,7 +448,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		this.maybeCompleteInitialSync()
 	}
 
-	/** True once the current console's schema subscriptions and initial state are complete. */
 	public isReady(): boolean {
 		return this.connectionState === ConnectionState.READY && this.initialSyncComplete
 	}
@@ -481,7 +476,13 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 	protected rebuildDefinitions(): void {
 		logDevOnly(logger, 'Rebuilding actions/feedbacks')
 		const actionDefinitions = this.buildActionDefinitions()
-		this.availableActionIds = new Set(Object.keys(actionDefinitions))
+		this.actionMultidropdowns.clear()
+		for (const [id, action] of Object.entries(actionDefinitions)) {
+			if (!action) continue
+			const multidropdowns = action.options.filter((option) => option.type === 'multidropdown')
+			const fieldIds = multidropdowns.map((option) => option.id)
+			this.actionMultidropdowns.set(id, fieldIds)
+		}
 		this.instance.setActionDefinitions(actionDefinitions)
 		this.instance.setFeedbackDefinitions(this.buildFeedbackDefinitions())
 		const inst = this.instance as unknown as {
@@ -504,7 +505,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 	}
 
 	public isActionAvailable(actionId: string): boolean {
-		return this.availableActionIds.has(actionId)
+		return this.actionMultidropdowns.has(actionId)
 	}
 
 	public buildFeedbackDefinitions(): CompanionFeedbackDefinitions {
@@ -603,6 +604,10 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 
 	public getAdditionalChinfoChoices(): readonly { id: string; label: string }[] {
 		return this.getModelConfig().chinfoChoices ?? []
+	}
+
+	public getInputPatchSourceChoices(): readonly { id: string; label: string }[] {
+		return []
 	}
 
 	public get schema(): SchemaLoader {
@@ -725,16 +730,13 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		const requestedPath =
 			rawPath.includes('/') || namespace.length === 0 || namespace === 'LibraryU' ? rawPath : `${namespace}/${rawPath}`
 		const offset = props[4]?.data.length === 4 ? props[4].data.readUInt32BE(0) : -1
-		// Property 5 is the byte-array payload; some protocol variants append
-		// a status property after it.
+
 		const chunk = props[5]?.data ?? Buffer.alloc(0)
 		if (!requestedPath || offset < 0) {
 			logger.warn(`LibraryU file chunk malformed for ${requestedPath || '(unknown path)'}`)
 			return
 		}
-		// A malformed/out-of-order reply can otherwise cause us to request the
-		// same missing range forever. Keep the transfer quarantined until the
-		// next full LibraryU sync rather than ever caching a file with holes.
+
 		if (this.failedLibraryDownloads.has(requestedPath)) return
 		if (chunk.length === 0) {
 			const download = this.libraryDownloads.get(requestedPath)
@@ -769,8 +771,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		chunk.copy(download.data, offset)
 		const previousContiguousOffset = this.getNextLibraryDownloadOffset(download)
 		this.addLibraryDownloadRange(download, offset, end)
-		// Models that queue all ranges up front override this hook. The default
-		// path requests the next contiguous range as each response arrives.
+
 		if (this.getLibraryContentRequestOffsets(requestedPath, download.expectedSize) === null) {
 			const nextOffset = this.getNextLibraryDownloadOffset(download)
 			if (download.expectedSize > nextOffset) {
@@ -892,8 +893,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		const extension = this.getLibraryFileExtension()
 		if (!extension) return
 		if (!new RegExp(`^[0-9a-f]{32}\\${extension}$`, 'i').test(filename)) {
-			// Ignore non-preset entries (for example, .DS_Store) using the
-			// metadata-only advance sequence rather than requesting their contents.
 			logger.debug(`LibraryU metadata is not a channel-library file: ${requestedPath} — requesting metadata-only skip`)
 			if (this.librarySyncIdle && this.sendLiveLibraryMetadataResponse(requestedPath, false)) return
 			this.pendingLibraryMetadata = {
@@ -955,8 +954,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 
 		logger.debug(`LibraryU metadata received for ${requestedPath}: size=${size} hash=${hash}`)
 		this.pendingLibraryMetadata = { path: requestedPath, requestContents: true }
-		// The status immediately following this metadata belongs to this file;
-		// do not reuse the previous file's counter.
+
 		this.librarySyncStatusReceived = false
 		this.processPendingLibraryMetadata()
 	}
@@ -965,7 +963,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		const metadata = this.pendingLibraryMetadata
 		if (metadata === null || !this.librarySyncStatusReceived) return false
 
-		// Console models supply their own Editor-compatible response sequence.
 		this.sendLibraryMetadataResponse(metadata.path, this.librarySyncStatusArgs, metadata.requestContents)
 		this.pendingLibraryMetadata = null
 		return true
@@ -1074,10 +1071,18 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 				this.recordIfRecording(() => {
 					if (!lookup) return null
 					const { def, optionValues } = lookup
+					const actionId = `${tag}.${def.id}`
+					const recordedIndices: CompanionOptionValues = { ...optionValues }
+					for (const id of this.actionMultidropdowns.get(actionId) ?? []) {
+						const index = optionValues[id]
+						if (index !== undefined) recordedIndices[id] = [index]
+					}
 					const scaling = def.metadata.scaling ?? 1
 					let recordValue: number | string
 					if (typeof numericValue === 'string') {
 						recordValue = numericValue
+					} else if (isSourceInfoKind(def.metadata.paramKind ?? 'number')) {
+						recordValue = `source:${numericValue >>> 0}`
 					} else if ((def.metadata.paramKind ?? 'number') === 'chinfo') {
 						const ch = this.decodeChinfo(numericValue)
 						recordValue = ch.type !== 'unknown' ? `${ch.type}:${ch.number}` : numericValue
@@ -1085,9 +1090,9 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 						recordValue = rawToDisplay(numericValue, def.metadata.minimum ?? 0, scaling)
 					}
 					return {
-						actionId: `${tag}.${def.id}`,
+						actionId,
 						options: {
-							...optionValues,
+							...recordedIndices,
 							value: recordValue,
 							relative: 0,
 							relative_value: 0,
@@ -1175,9 +1180,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		}
 
 		if (method === 'RequestSelectedCH' && rr === RR_INITIATOR) {
-			// During Editor sync the mixer asks for the selected channel and the
-			// available file-transfer namespaces. Mirror the Editor response that
-			// precedes the LibraryU metadata exchange.
 			void this.sendRaw(buildEevtReply(packet))
 			const selected = this.selectedChannelId.match(/^input:(\d+)$/)
 			if (selected !== null) {
@@ -1372,7 +1374,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		return this.mmsxlitAvailableTags.has(tag)
 	}
 
-	/** Re-request the complete Mixing and Processing MMSXLIT sections. */
 	public refreshMmsxlitState(): void {
 		for (const fn of this.getModelConfig().functionTags) {
 			if (fn.tag !== 'MMIX' && fn.tag !== 'MPRC') continue
@@ -1601,7 +1602,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		void this.sendRaw(buildEevtRequest(method, args))
 	}
 
-	/** Start an Editor-style LibraryU sync and download every advertised file. */
 	public sendLibraryUSyncAll(): void {
 		this.enableLibraryUSyncAll()
 		logger.debug('sendLibraryUSyncAll: starting Editor-style sync for all LibraryU files')
@@ -1619,7 +1619,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		}
 	}
 
-	/** Enable automatic retrieval of LibraryU files during an existing Editor sync. */
 	public enableLibraryUSyncAll(): void {
 		this.clearLibraryCacheForSync()
 		this.librarySyncActive = true
@@ -1661,7 +1660,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		return this.getModelConfig().stereoChoices
 	}
 
-	/** Model-specific channel-library operations; unsupported models keep safe defaults. */
 	public getCachedLibraryFilePath(_library: string | number): string | null {
 		return null
 	}

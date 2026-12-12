@@ -52,6 +52,7 @@ export type SchemaRow = {
 	option4Name: string
 	option4Count: number
 	option4Kind: string
+	option1ChoiceFormat: string
 	scaling: number | null
 	unit: string | null
 	min: number | null
@@ -123,6 +124,7 @@ function parseCsv(raw: string, file: string): SchemaRow[] {
 	const iOpt4Name = col('option4Name')
 	const iOpt4Count = col('option4Count')
 	const iOpt4Kind = col('option4Kind')
+	const iOpt1ChoiceFormat = col('option1ChoiceFormat')
 	const iScaling = col('scaling')
 	const iUnit = col('unit')
 	const iMin = col('min')
@@ -164,6 +166,7 @@ function parseCsv(raw: string, file: string): SchemaRow[] {
 			option4Name: f[iOpt4Name] ?? '',
 			option4Count: parseInt(f[iOpt4Count] ?? '0', 10) || 0,
 			option4Kind: f[iOpt4Kind] ?? '',
+			option1ChoiceFormat: f[iOpt1ChoiceFormat] ?? '',
 			scaling: parseNum(f[iScaling] ?? ''),
 			unit: f[iUnit] || null,
 			min: parseNum(f[iMin] ?? ''),
@@ -233,8 +236,7 @@ export function seedMmsxlitCache(modelName: string, defaultModel = modelName): v
 		logDevOnly(logger, `seedMmsxlitCache: cache already present for ${modelName} — not seeding`)
 		return
 	}
-	// Prefer a model-specific capture (for example DM3S-Default.json). Only
-	// fall back to the family default when no variant-specific file is shipped.
+
 	const modelSeedFile = join(getSchemaDir(), `${modelName}-Default.json`)
 	const seedFile = existsSync(modelSeedFile) ? modelSeedFile : join(getSchemaDir(), `${defaultModel}-Default.json`)
 	if (!existsSync(seedFile)) {
@@ -742,7 +744,13 @@ export class SchemaLoader {
 				const metaBasePath = fnDot === -1 ? fullPath : fullPath.slice(fnDot + 1)
 
 				const options: ParameterOption[] = []
-				if (row.option1Name) options.push({ name: row.option1Name, count: row.option1Count, kind: row.option1Kind })
+				if (row.option1Name)
+					options.push({
+						name: row.option1Name,
+						count: row.option1Count,
+						kind: row.option1Kind,
+						choiceFormat: row.option1ChoiceFormat || undefined,
+					})
 				if (row.option2Name) options.push({ name: row.option2Name, count: row.option2Count, kind: row.option2Kind })
 				if (row.option3Name) options.push({ name: row.option3Name, count: row.option3Count, kind: row.option3Kind })
 				if (row.option4Name) options.push({ name: row.option4Name, count: row.option4Count, kind: row.option4Kind })

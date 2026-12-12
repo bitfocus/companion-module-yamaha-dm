@@ -23,6 +23,8 @@ import {
 } from './models.js'
 
 const logger = createModuleLogger('Main')
+const DISCOVERY_WINDOW_MS = 30_000
+const DISCOVERY_REFRESH_GRACE_MS = 1000
 
 export type ModuleSchema = {
 	config: ModuleConfig
@@ -39,6 +41,9 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	private mixer: DM<ModuleSchema> | null = null
 	private familyServices: FamilyServices | null = null
 	private discoveryActive = false
+	private discoveryStopTimer: NodeJS.Timeout | null = null
+	private dropdownRefreshUntil = 0
+	private destroyed = false
 	private discovered: DiscoveredDevice[] = []
 	private lastConnectedMac: string = ''
 	public isRecording = false
@@ -74,7 +79,11 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		}
 		logger.debug(`init: derived model="${model}"`)
 
-		if (this.config.connectionMode === 'mixer' && this.config.device !== 'manual') {
+		if (
+			this.config.connectionMode === 'mixer' &&
+			this.config.device !== 'manual' &&
+			!(this.config.rivage && this.config.devMode)
+		) {
 			this.lastConnectedMac = this.config.lastConnectedMac ?? ''
 			this.config = { ...this.config, device: '' }
 		}
@@ -97,8 +106,9 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 
 	async destroy(): Promise<void> {
 		logger.debug('destroy')
-		await this.stopDiscovery()
+		this.destroyed = true
 		await this.stopMixer()
+		await this.stopDiscovery()
 	}
 
 	async configUpdated(config: ModuleConfig): Promise<void> {
@@ -127,8 +137,8 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 					this.saveConfig(this.config)
 				}
 
-				await this.stopDiscovery()
 				await this.stopMixer()
+				await this.stopDiscovery()
 
 				logDetail(logger, 'configUpdated (deferred): starting connection')
 				void this.startConnection()
@@ -137,6 +147,13 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	}
 
 	getConfigFields(): SomeCompanionConfigField[] {
+		if (
+			this.config?.connectionMode === 'mixer' &&
+			!(this.config.rivage && this.config.devMode) &&
+			Date.now() >= this.dropdownRefreshUntil
+		) {
+			this.startDiscovery(true)
+		}
 		return GetConfigFields(this.config, this.discovered)
 	}
 
@@ -169,24 +186,31 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		if (this.config.device === 'manual') {
 			logger.debug('startConnection: taking manual-IP branch')
 			this.lastConnectedMac = ''
-			this.startDiscovery()
+			if (!(this.config.rivage && this.config.devMode)) this.startDiscovery()
 			if (!this.config.host) {
 				logger.warn('Manual mode: no IP address configured')
 				this.updateStatus(InstanceStatus.BadConfig, 'No IP address configured')
-				this.startDiscovery()
 				return
 			}
 			this.setVariableValues({ [VAR.MIXER_IP]: this.config.host })
 
-			logDetail(logger, `Manual mode: probing ${this.config.host} to detect console type`)
-			this.updateStatus(InstanceStatus.Connecting, 'Detecting console type…')
-			logger.debug(`Manual mode: probing ${this.config.host} — this can take up to 10s`)
-			const productName = await DEFAULT_MIXER_FAMILY.probeModel(this, this.config.host)
-			logger.debug(`Manual mode: probe returned productName="${productName ?? '(null)'}"`)
-			const detected = productName !== null ? deriveModelFromRawModel(productName) : null
+			const isConfiguredRivage = Boolean(this.config.rivage && this.config.devMode)
+			let productName: string | null = null
+			let detected = null
+			if (!isConfiguredRivage) {
+				logDetail(logger, `Manual mode: probing ${this.config.host} to detect console type`)
+				this.updateStatus(InstanceStatus.Connecting, 'Detecting console type…')
+				logger.debug(`Manual mode: probing ${this.config.host} — this can take up to 10s`)
+				productName = await DEFAULT_MIXER_FAMILY.probeModel(this, this.config.host)
+				logger.debug(`Manual mode: probe returned productName="${productName ?? '(null)'}"`)
+				detected = productName !== null ? deriveModelFromRawModel(productName) : null
+			}
 
 			let model: string
-			if (detected !== null) {
+			if (isConfiguredRivage) {
+				model = 'Rivage'
+				logDetail(logger, 'Manual mode: Rivage selected — skipping standard console probe')
+			} else if (detected !== null) {
 				logDetail(logger, `Manual mode: detected ${detected.id} at ${this.config.host} (ProductName="${productName}")`)
 				model = detected.id
 				if (model !== this.config.model) {
@@ -212,11 +236,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			}
 
 			logDetail(logger, `Manual mode: connecting to ${this.config.host} as ${model}`)
-			this.mixer = this.createMixer(model, this.config.host)
-			if (this.mixer === null) return
-			this.familyServices?.startMeter(Boolean(this.config.unicastMetering), this.mixer.getMeterMulticastGroup())
-			await this.mixer.connect()
-			void this.stopDiscoveryBroadcast()
+			await this.connectMixer(model, this.config.host)
 			return
 		}
 
@@ -232,11 +252,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			logDetail(logger, `Connecting to ${parsed.ip} (${parsed.rawModel})`)
 			if (discoveredEntry)
 				setDiscoveryVariables(this, { ...discoveredEntry, model: discoveredEntry.rawModel, available: true })
-			this.mixer = this.createMixer(parsed.rawModel, parsed.ip)
-			if (this.mixer === null) return
-			this.familyServices?.startMeter(Boolean(this.config.unicastMetering), this.mixer.getMeterMulticastGroup())
-			await this.mixer.connect()
-			void this.stopDiscoveryBroadcast()
+			await this.connectMixer(parsed.rawModel, parsed.ip)
 			return
 		}
 
@@ -258,18 +274,24 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			return
 		}
 		logger.warn('Unexpected mixer disconnect — clearing stale reference and resuming discovery')
+		this.clearDiscoveryStopTimer()
 		this.mixer = null
 		this.familyServices?.stopMeter()
 		clearDiscoveryVariables(this)
 		this.startDiscovery()
 	}
 
-	private startDiscovery(): void {
+	private startDiscovery(fromSettings = false): void {
+		if (this.destroyed) return
+		if (this.discoveryActive) {
+			if (!fromSettings && this.mixer === null) this.clearDiscoveryStopTimer()
+			return
+		}
+
 		if (this.familyServices === null) {
 			this.familyServices = DEFAULT_MIXER_FAMILY.createServices({
 				onDeviceFound: (found: FoundDevice) => {
 					if (!found.available) {
-						logger.warn(`Mixer at ${found.ip} has no free connection slots — skipping`)
 						return
 					}
 					const existing = this.discovered.findIndex((d) => d.mac === found.mac || d.ip === found.ip)
@@ -280,40 +302,49 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 						unitId: found.unitId,
 						mac: found.mac,
 					}
-					if (existing === -1) {
+					const previous = this.discovered[existing]
+					const changed =
+						!previous ||
+						previous.ip !== entry.ip ||
+						previous.rawModel !== entry.rawModel ||
+						previous.name !== entry.name ||
+						previous.unitId !== entry.unitId ||
+						previous.mac !== entry.mac
+					if (!previous) {
 						this.discovered.push(entry)
 						logDetail(logger, `Discovery: found ${found.name} (${found.rawModel}) at ${found.ip} [${found.mac}]`)
-					} else {
+					} else if (changed) {
 						this.discovered[existing] = entry
 					}
-					this.saveConfig(this.config)
 
-					if (
+					const reconnect =
 						found.mac &&
 						found.mac === this.lastConnectedMac &&
 						this.config.connectionMode === 'mixer' &&
 						this.mixer === null
-					) {
+					if (reconnect) {
 						logDetail(
 							logger,
 							`Discovery: last-connected device found (MAC ${found.mac}) — auto-connecting to ${entry.name} at ${entry.ip}`,
 						)
-						void this.stopDiscoveryBroadcast().then(() => {
-							const normalizedModel = deriveModelFromRawModel(entry.rawModel)?.id ?? entry.rawModel
-							this.config = { ...this.config, device: `${entry.ip}|${entry.rawModel}`, model: normalizedModel }
-							this.saveConfig(this.config)
-							setDiscoveryVariables(this, { ...entry, model: entry.rawModel, available: true })
-							this.mixer = this.createMixer(entry.rawModel, entry.ip)
-							if (this.mixer === null) return
-							this.familyServices?.startMeter(Boolean(this.config.unicastMetering), this.mixer.getMeterMulticastGroup())
-							void this.mixer.connect()
-						})
+						const normalizedModel = deriveModelFromRawModel(entry.rawModel)?.id ?? entry.rawModel
+						this.config = { ...this.config, device: `${entry.ip}|${entry.rawModel}`, model: normalizedModel }
+					}
+					if (reconnect || changed) {
+						// Companion can request the fields again after this save, even if the scan has ended.
+						this.dropdownRefreshUntil = Date.now() + DISCOVERY_REFRESH_GRACE_MS
+						this.saveConfig(this.config)
+					}
+					if (reconnect) {
+						setDiscoveryVariables(this, { ...entry, model: entry.rawModel, available: true })
+						void this.connectMixer(entry.rawModel, entry.ip)
 					}
 				},
 				onDiscoveryError: (message: string) => {
 					logger.error(`Discovery error: ${message}`)
-					this.updateStatus(InstanceStatus.ConnectionFailure, message)
-					void this.stopDiscovery()
+					const hasMixer = this.mixer !== null
+					if (!hasMixer) this.updateStatus(InstanceStatus.ConnectionFailure, message)
+					void this.stopDiscovery(!hasMixer)
 				},
 				onMeterData: (data: Buffer) => {
 					this.mixer?.meter?.processPacket(data)
@@ -321,35 +352,48 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			})
 		}
 
-		if (this.discoveryActive) return
-
 		logDetail(logger, 'Discovery: scanning for mixers…')
-		this.updateStatus(InstanceStatus.Connecting, 'Scanning network for mixers…')
+		if (!fromSettings) this.updateStatus(InstanceStatus.Connecting, 'Scanning network for mixers…')
 		this.familyServices.startDiscovery()
 		this.discoveryActive = true
+		if (fromSettings) this.scheduleDiscoveryStop()
 	}
 
-	private async stopDiscoveryBroadcast(): Promise<void> {
-		if (!this.discoveryActive || this.familyServices === null) return Promise.resolve()
+	private async stopDiscovery(releaseServices = true): Promise<void> {
+		this.clearDiscoveryStopTimer()
+		const services = this.familyServices
+		this.discoveryActive = false
+		if (releaseServices) this.familyServices = null
+		if (services === null) return
 		return new Promise((resolve) => {
-			this.familyServices!.stopDiscovery(() => {
-				this.discoveryActive = false
-				logger.debug('Discovery: broadcast stopped (services kept alive for meter)')
+			services.stopDiscovery(() => {
+				logger.debug('Discovery: scan stopped')
 				resolve()
 			})
 		})
 	}
 
-	private async stopDiscovery(): Promise<void> {
-		if (this.familyServices === null) return Promise.resolve()
-		return new Promise((resolve) => {
-			this.familyServices!.stopDiscovery(() => {
-				this.discoveryActive = false
-				this.familyServices = null
-				logger.debug('Discovery: scan stopped and services released')
-				resolve()
-			})
-		})
+	private clearDiscoveryStopTimer(): void {
+		if (this.discoveryStopTimer === null) return
+		clearTimeout(this.discoveryStopTimer)
+		this.discoveryStopTimer = null
+	}
+
+	private scheduleDiscoveryStop(): void {
+		this.clearDiscoveryStopTimer()
+		this.discoveryStopTimer = setTimeout(() => void this.stopDiscovery(false), DISCOVERY_WINDOW_MS)
+	}
+
+	private async connectMixer(model: string, host: string): Promise<void> {
+		const mixer = this.createMixer(model, host)
+		this.mixer = mixer
+		if (mixer === null) return
+
+		const services = this.familyServices
+		if (this.discoveryActive) this.scheduleDiscoveryStop()
+
+		services?.startMeter(Boolean(this.config.unicastMetering), mixer.getMeterMulticastGroup())
+		await mixer.connect()
 	}
 
 	private createMixer(model: string, host: string): DM<ModuleSchema> | null {

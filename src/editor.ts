@@ -2,7 +2,6 @@ import * as net from 'node:net'
 import { InstanceStatus, createModuleLogger } from '@companion-module/base'
 import { logDetail } from './devMode.js'
 import {
-	TCP_PORT,
 	HEADER_LENGTH,
 	RR_INITIATOR,
 	RR_ACKNOWLEDGER,
@@ -101,12 +100,14 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 			if (this.getMmsxlitPacket(fn.tag) !== null) this.markMmsxlitAvailable(fn.tag)
 		}
 		this.updateStatus(InstanceStatus.Connecting, 'Waiting for Editor connection…')
+		this.startEditorDiscovery()
 		this.startTcpServer()
 	}
 
 	public override async disconnect(): Promise<void> {
 		logDetail(logger, 'Shutting down')
 		this.stopEditorTimers()
+		this.stopEditorDiscovery()
 		this.editorSocket?.destroy()
 		this.editorSocket = null
 
@@ -131,6 +132,12 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 
 	protected override async openConnection(): Promise<void> {}
 	protected override async closeConnection(): Promise<void> {}
+	protected startEditorDiscovery(): void {}
+	protected stopEditorDiscovery(): void {}
+	protected onEditorSocketConnected(): void {}
+	protected handleEditorTransportPacket(_packet: Buffer): boolean {
+		return false
+	}
 	protected override requiresExactFirmwareSchema(): boolean {
 		return false
 	}
@@ -174,6 +181,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 	protected override stopKeepaliveTimer(): void {}
 
 	protected override onPacketReceived(packet: Buffer): void {
+		if (this.handleEditorTransportPacket(packet)) return
 		if (packet.length >= HEADER_LENGTH + 9) {
 			const { tag, flag, rr } = this.readPacketHeader(packet)
 			const isKeepAlive =
@@ -263,12 +271,12 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 			if (syncMatch) this.editorSyncDirection = parseInt(syncMatch[1], 10)
 			void this.sendRaw(buildEevtReply(packet))
 			void this.sendRaw(this.buildMproClientTypePacket('Editor'))
-			// Mirror the Editor's requested synchronization direction. The real
-			// DM7 emulator replies to SYNCDIR:2 with SyncDirection=2; sending the
-			// inverse leaves the Editor in the wrong authority/session state.
+
 			void this.sendRaw(this.buildMproSyncDirPacket(this.editorSyncDirection))
 			void this.sendRaw(buildKeepalivePacket(), !LOG_KEEPALIVE)
 			void this.sendRaw(buildEevtRequest('onSetClientType', ''))
+
+			this.enableLibraryUSyncAll()
 			void this.sendRaw(
 				buildEevtRequest(
 					'NotifySyncStatus',
@@ -283,7 +291,6 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 			return
 		}
 
-		// All non-handshake EEVTs use the shared DM implementation.
 		super.onEevt(packet)
 	}
 
@@ -478,6 +485,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 			this.editorSocket = socket
 			this.receiveBuffer = Buffer.alloc(0)
 			this.connectionState = ConnectionState.HANDSHAKE_PROPERTY
+			this.onEditorSocketConnected()
 
 			socket.on('data', (data: Buffer) => {
 				this.resetKeepaliveRecvTimer()
@@ -503,8 +511,8 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 			this.updateStatus(InstanceStatus.ConnectionFailure, err.message)
 		})
 
-		this.tcpServer.listen(TCP_PORT, () => {
-			logDetail(logger, `TCP server listening on port ${TCP_PORT}`)
+		this.tcpServer.listen(this.getTcpPort(), () => {
+			logDetail(logger, `TCP server listening on port ${this.getTcpPort()}`)
 		})
 	}
 

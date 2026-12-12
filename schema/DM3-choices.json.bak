@@ -46,7 +46,8 @@
   ],
   "MMIX.Mixing.InputChannel.Label.Category": [
     "Vocal",
-    "----"
+    "----",
+    "Drums"
   ],
   "MMIX.Mixing.InputChannel.Label.Color": [
     "Blue",
@@ -60,7 +61,8 @@
     ""
   ],
   "MMIX.Mixing.InputChannel.Label.Icon": [
-    "DynamicMic"
+    "DynamicMic",
+    "Blank"
   ],
   "MMIX.Mixing.InputChannel.PEQ.Bank.Type": [
     "BOLD"
@@ -93,7 +95,9 @@
     "test",
     "test1",
     "testes",
-    "twerk"
+    "twerk",
+    "Andy",
+    "ANDY B"
   ],
   "MMIX.Mixing.StInChannel.Label.Category": [
     "Others"
@@ -180,7 +184,8 @@
     ""
   ],
   "MMIX.Mixing.Mix.Label.Icon": [
-    "Wedge"
+    "Wedge",
+    "Blank"
   ],
   "MMIX.Mixing.Mix.PEQ.Bank.Type": [
     "BOLD"
@@ -243,10 +248,12 @@
     "Output"
   ],
   "MMIX.Mixing.Stereo.Label.Color": [
-    "Red"
+    "Red",
+    "Orange"
   ],
   "MMIX.Mixing.Stereo.Label.Icon": [
-    "Speaker"
+    "Speaker",
+    "Blank"
   ],
   "MMIX.Mixing.Stereo.PEQ.Bank.Type": [
     "BOLD"

@@ -146,7 +146,6 @@ export function buildKeepalivePacket(): Buffer {
 	return buildEevtRequest(EEVT_KEEPALIVE, '')
 }
 
-/** Build the LibraryU file request observed in the DM7 Editor sync. */
 function getLibraryPacketFilename(filename: string, namespace: string): string {
 	if (namespace === 'LibraryU') return filename.includes('/') ? filename : `CHInput/${filename}`
 	return filename.split('/').pop() ?? filename
@@ -165,7 +164,6 @@ export function buildLibraryURequest(filename: string, namespace = 'LibraryU', p
 	)
 }
 
-/** Request the first content chunk after library-file metadata. */
 export function buildLibraryUContentRequest(
 	filename: string,
 	namespace = 'LibraryU',
@@ -187,7 +185,6 @@ export function buildLibraryUContentRequest(
 	)
 }
 
-/** Build a library capability announcement or acknowledgement. */
 export function buildLibraryAnnouncement(tag: string, name: string, rr = RR_INITIATOR): Buffer {
 	const flag = rr === RR_INITIATOR ? FLAG_LIBRARY_REQUEST : FLAG_LIBRARY_ANNOUNCE
 	return buildPacket(tag, buildRootList(flag, rr, [encodeUint32(0), encodeUint32(0xf0), encodeString(name)]))
@@ -221,12 +218,10 @@ function buildEditorPropertyParameter(value: string | number, propertyIndex: num
 	)
 }
 
-/** Set the client identity used by the Editor-to-mixer sync handshake. */
 export function buildEditorClientTypePacket(): Buffer {
 	return buildEditorPropertyParameter('Editor', 0)
 }
 
-/** Set the client synchronization direction used by the Editor-to-mixer handshake. */
 export function buildEditorSyncDirectionPacket(value: number): Buffer {
 	return buildEditorPropertyParameter(value, 1)
 }
@@ -238,8 +233,7 @@ export function buildMmsxlitDumpPacket(
 	destinationChannelIndex = 0,
 ): Buffer {
 	const indexedDepth = tag === 'MPRC' ? 3 : 1
-	// MPRC's successful channel-5 packet uses the Processing collection
-	// [0,0,1]; the destination channel is carried by its array indices.
+
 	const collectionIndices = tag === 'MPRC' ? [0, 0, 1] : [0]
 	const arrayIndices = tag === 'MPRC' ? [0, destinationChannelIndex, 0] : [destinationChannelIndex]
 	const indices = Buffer.allocUnsafe(5 + indexedDepth * 4)

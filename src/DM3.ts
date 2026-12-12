@@ -42,7 +42,6 @@ function extractDm3pSection(file: Buffer, mmsName: string): Buffer | null {
 	return null
 }
 
-/** DM3 MPRC uses Processing/{BuiltIn,Dante}/InputPort, unlike the DM7 MPRC tree. */
 function buildDm3ProcessingDump(blob: Buffer, inputPortIndex: number, dante: boolean): Buffer {
 	const depth = 2
 	const collectionIndices = [0, dante ? 3 : 0]
@@ -198,6 +197,24 @@ function dm3BuildChinfo(type: ChinfoChannelType, num: number, stereoIndex: 0 | 1
 }
 
 export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
+	public override getInputPatchSourceChoices(): readonly { id: string; label: string }[] {
+		const choices: Array<{ id: string; label: string }> = [{ id: 'source:0', label: 'None' }]
+		const add = (value: number, label: string): void => {
+			choices.push({ id: `source:${value >>> 0}`, label })
+		}
+		// DM3 patch IDs differ from DM7. These bases match the values in the supplied log.
+		for (let n = 1; n <= 16; n++) add(0x01400000 + n - 1, `In: ${n}`)
+		for (let n = 1; n <= 16; n++) add(0x01800000 + n - 1, `Dante: ${n}`)
+		for (let n = 1; n <= 18; n++) add(0x01600000 + n - 1, `USB: ${n}`)
+		add(0x07800000, 'PB: L')
+		add(0x07800001, 'PB: R')
+		for (let n = 1; n <= 16; n++) {
+			add(0x06400000 + ((n - 1) << 4), `FX${n}: L`)
+			add(0x06400001 + ((n - 1) << 4), `FX${n}: R`)
+		}
+		return choices
+	}
+
 	private readonly librarySlotByPath = new Map<string, number>()
 
 	public getModelName(): string {
@@ -299,7 +316,7 @@ export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 				)
 				this.scheduleRebuild()
 			} catch {
-				// The transfer itself has already completed; metadata enrichment is optional.
+				// The preset file is already cached. Its display metadata is optional.
 			}
 		})
 	}
@@ -321,7 +338,7 @@ export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 						if (typeof metadata.libraryIndex === 'number') libraryIndex = metadata.libraryIndex
 						if (typeof metadata.name === 'string' && metadata.name.trim()) name = metadata.name.trim()
 					} catch {
-						// Older cache metadata has no display information.
+						// Fall back to the filename if the metadata is missing or unreadable.
 					}
 					return { filename, libraryIndex, name }
 				})

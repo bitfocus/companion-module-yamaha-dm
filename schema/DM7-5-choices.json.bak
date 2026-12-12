@@ -26,6 +26,9 @@
   "MCSV.ConsoleVolatile.NetworkConfig.DanteAPI.Mode": [
     "DHCP"
   ],
+  "MCSV.ConsoleVolatile.NetworkConfig.WiFi.Mode": [
+    "DHCP"
+  ],
   "MCSV.ConsoleVolatile.Ctrl.NetworkConfig.Mode": [
     "DHCP"
   ],
@@ -69,7 +72,8 @@
     ""
   ],
   "MMIX.Mixing.InputChannel.Signal.StereoInputType": [
-    "STEREO"
+    "STEREO",
+    ""
   ],
   "MMIX.Mixing.InputChannel.Label.Color": [
     "Blue",
@@ -80,7 +84,9 @@
     "Red",
     "SkyBlue",
     "Pink",
-    "Purple"
+    "Purple",
+    "LtGreen",
+    ""
   ],
   "MMIX.Mixing.InputChannel.Label.Icon": [
     "Blank",
@@ -88,7 +94,13 @@
     "Fx",
     "Wireless",
     "PC",
-    "Media2"
+    "Media2",
+    "Choir",
+    "Trumpet",
+    "E.Bass",
+    "Snare",
+    "Tom",
+    ""
   ],
   "MMIX.Mixing.InputChannel.PEQ.Bank.Type": [
     "PRECISE",
@@ -153,7 +165,8 @@
     "PM Comp"
   ],
   "MMIX.Mixing.Mix.Dynamics.KeyIn.SourceSelect": [
-    "SELF POST EQ"
+    "SELF POST EQ",
+    "MIX OUT"
   ],
   "MMIX.Mixing.Mix.Dynamics.KeyIn.FilterType": [
     "NONE"
@@ -230,6 +243,9 @@
   ],
   "MMIX.Mixing.AIMixing.AutoFader.Mode": [
     "Manual"
+  ],
+  "MMIX.Mixing.AIMixing.AutoFader.SplitSide.PresetName": [
+    "balance.jsonl"
   ],
   "MPR.PremiumRack.PremiumRack2.PlugIn.PluginName": [
     "REV-X",
@@ -423,6 +439,9 @@
   "MSTA.StaticSetup.DateTime.CityName": [
     "Tokyo"
   ],
+  "MSTA.StaticSetup.Wireless.Country.Name": [
+    "Other countries"
+  ],
   "MSTA.StaticSetup.Network.DeviceName": [
     "Yamaha DM7"
   ],
@@ -464,7 +483,8 @@
   ],
   "MVOL.Volatile.Cue.Active": [
     "NONE",
-    "INPUT"
+    "INPUT",
+    "OUTPUT"
   ],
   "MVOL.Volatile.SurroundCue.Active": [
     "NONE"
@@ -490,16 +510,11 @@
     }
   ],
   "MSUP.Setup.WordClock.Source": [
-    "DANTE96000"
-  ],
-  "MCSV.ConsoleVolatile.NetworkConfig.WiFi.Mode": [
-    "DHCP"
-  ],
-  "MMIX.Mixing.AIMixing.AutoFader.SplitSide.PresetName": [
-    "balance.jsonl"
-  ],
-  "MSTA.StaticSetup.Wireless.Country.Name": [
-    "Other countries"
+    "DANTE96000",
+    "DANTE48000",
+    "INT48000",
+    "INT96000",
+    "BNC"
   ],
   "Tempo": [
     {

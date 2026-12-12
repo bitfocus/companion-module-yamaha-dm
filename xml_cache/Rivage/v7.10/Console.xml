@@ -1,0 +1,3594 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<function name="Console" collections="386" parameters="482" datasize="(((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((4 + (((((((((((((((((((((((((((((((((((((((((((((10569 + (((((((((0 + (((((((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 24)) + (1 * 4)) + (1 * 2)) + (1 * 2)) + 0) + 8) + 0) * 2)) + ((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + 0) * 1)) + ((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + 0) * 1)) + 0) + 4) + 0) + 4) + 0) * 1)) + (4 * 1)) + (64 * 1)) + (1 * 1)) + (1 * 1)) + (1 * 1)) + (2 * 1)) + (1 * 1)) + (1 * 1)) + (1 * 1)) + (13 * 1)) + (1 * 1)) + ((((((((((0 + ((0 + (((((238 + ( 1 * $INPUT)))) + 7) / 8)) * 1)) + (25 * 1)) + (4 * 1)) + (2 * 1)) + (12 * 1)) + (16 * $FXRACK)) + 0) + 1) + 0) * 1)) + (2 * 1)) + (1 * 1)) + (1 * 1)) + (1 * 1)) + (47 * 1)) + (49 * 1)) + (255 * 1)) + (779 * 1)) + (1 * 1)) + ((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (8 * 1)) + 0) * 1)) + ((0 + (((((0 + ( 1 * $INPUT)))) + 7) / 8)) * 1)) + (1 * 1)) + (1 * 1)) + ((((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + (((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + 0) * 1)) + 0) * 1)) + (4 * 1)) + (4 * 1)) + (4 * 1)) + (12 * 1)) + (16 * 1)) + (1 * 1)) + (22 * 1)) + (24 * 2)) + (3 * 1)) + (1 * 1)) + (1 * 1)) + (2 * 1)) + 0) + 50) + 0) + 17) + 1) * 3)) + (((((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + 0) + 1) + 0) + 1) + 0) * 1)) + (1 * 1)) + (2 * 1)) + (1 * 1)) + (4372 * 1)) + (400 * 1)) + (519 * 1)) + (22 * 48)) + (1536 * 24)) + (13904 * 2)) + (4 * 4)) + (2277 * 4)) + (1232 * 2)) + (897 * 1)) + (7 * 1)) + (22 * 1)) + (4 * 1)) + (4 * 1)) + (1 * 1)) + (258 * 1)) + (2 * 4)) + (425 * 1)) + (27 * 1)) + (11 * 2)) + (1782 * 1)) + (((0 + (((0 + (((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + 0) * 8)) + 0) * 3)) + 0) * 1)) + (1 * 1)) + (4 * 1)) + (35328 * 8)) + (2 * 1)) + (1 * 1)) + (30720 * 1)) + (((0 + (((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + 0) * 1)) + 0) * 1)) + (40390 * 1)) + (1372 * 1)) + (255 * 1)) + (1 * 1)) + (4 * 1)) + (((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + 0) * 1)) + (((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + 0) * 1)) + (4 * 1)) + ((((((((((((((((((((0 + (9 * $INPUT)) + (9 * 72)) + (9 * 36)) + (9 * 4)) + (1 * 4)) + (1 * 6)) + (1 * 2)) + (3 * 2)) + (6 * 2)) + (6 * 2)) + (3 * 1)) + (2 * 1)) + (1 * 36)) + (16 * 2)) + (256 * 4)) + (384 * 12)) + 0) + 4) + 0) * 2)) + (12 * 1)) + (1 * 1)) + (1 * 1)) + (4 * 1)) + (18 * 1)) + (1 * 72)) + (4 * 1)) + (4 * 1)) + (5 * 1)) + (1 * 1)) + (1 * 1)) + (6 * 64)) + (1 * 1)) + (1 * 5)) + (4 * 64)) + (5 * 1)) + (17 * 1)) + (18 * 1)) + (1 * 1)) + (104 * 1)) + (1 * 1)) + ((((((0 + (255 * $INPUT)) + (255 * 72)) + (255 * 36)) + (255 * 4)) + 0) * 1)) + (4 * 1)) + (128 * 1)) + (25 * 1)) + (144 * 1)) + 0" stringsize="142">
+<collections>
+    <collection name="Perseus" datasize="4" arraysize="1">
+        <parameter name="Initialized" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Mode" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="Plugin" datasize="2" arraysize="1">
+            <collection name="MountView" datasize="1" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="Mount" datasize="1" arraysize="1">
+                <parameter name="Status" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>2</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="Course" datasize="(((((((((((((((((((((((((((((((((((((((((((10569 + (((((((((0 + (((((((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 24)) + (1 * 4)) + (1 * 2)) + (1 * 2)) + 0) + 8) + 0) * 2)) + ((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + 0) * 1)) + ((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + 0) * 1)) + 0) + 4) + 0) + 4) + 0) * 1)) + (4 * 1)) + (64 * 1)) + (1 * 1)) + (1 * 1)) + (1 * 1)) + (2 * 1)) + (1 * 1)) + (1 * 1)) + (1 * 1)) + (13 * 1)) + (1 * 1)) + ((((((((((0 + ((0 + (((((238 + ( 1 * $INPUT)))) + 7) / 8)) * 1)) + (25 * 1)) + (4 * 1)) + (2 * 1)) + (12 * 1)) + (16 * $FXRACK)) + 0) + 1) + 0) * 1)) + (2 * 1)) + (1 * 1)) + (1 * 1)) + (1 * 1)) + (47 * 1)) + (49 * 1)) + (255 * 1)) + (779 * 1)) + (1 * 1)) + ((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (8 * 1)) + 0) * 1)) + ((0 + (((((0 + ( 1 * $INPUT)))) + 7) / 8)) * 1)) + (1 * 1)) + (1 * 1)) + ((((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + (((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + 0) * 1)) + 0) * 1)) + (4 * 1)) + (4 * 1)) + (4 * 1)) + (12 * 1)) + (16 * 1)) + (1 * 1)) + (22 * 1)) + (24 * 2)) + (3 * 1)) + (1 * 1)) + (1 * 1)) + (2 * 1)) + 0) + 50) + 0) + 17) + 1" arraysize="3">
+        <parameter name="CurrentViewName" type="string" arraysize="1">
+            <maximum>50</maximum>
+            <default></default>
+        </parameter>
+        <parameter name="PluginName" type="string" arraysize="1">
+            <maximum>17</maximum>
+            <default></default>
+        </parameter>
+        <parameter name="Orphan" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="GUIEnable" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>1</default>
+            <step>0</step>
+        </parameter>
+        <collection name="Toolbar" datasize="1" arraysize="1">
+            <parameter name="Update" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Perseus" datasize="19" arraysize="2">
+            <parameter name="Update" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Assist" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <collection name="TouchAndTurn" datasize="13" arraysize="1">
+                <parameter name="Value" type="int8_t" arraysize="1">
+                    <minimum>-128</minimum>
+                    <maximum>127</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <collection name="Parameter" datasize="12" arraysize="1">
+                    <parameter name="Number" type="int32_t" arraysize="1">
+                        <minimum>-2147483648</minimum>
+                        <maximum>2147483647</maximum>
+                        <default>2147483647</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="PinningNumber" type="int32_t" arraysize="1">
+                        <minimum>-2147483648</minimum>
+                        <maximum>2147483647</maximum>
+                        <default>2147483647</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="TabPageKnob" type="int32_t" arraysize="1">
+                        <minimum>-2147483648</minimum>
+                        <maximum>2147483647</maximum>
+                        <default>2147483647</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+            <collection name="Delay" datasize="4" arraysize="1">
+                <parameter name="Time" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1000000000</maximum>
+                    <default>0</default>
+                    <step>100</step>
+                    <unit>ms</unit>
+                    <scaling>1000</scaling>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="PageBookmark" datasize="4" arraysize="73">
+            <parameter name="Store" type="uint16_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>65535</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Restore" type="uint16_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>65535</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="SendsOnFader" datasize="2" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <collection name="View" datasize="1" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="FaderCalibration" datasize="14" arraysize="1">
+            <collection name="Fader" datasize="1" arraysize="14">
+                <parameter name="Select" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="ColorCalibration" datasize="10204" arraysize="1">
+            <parameter name="ReferenceColor" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>0xFFFFFFFFUL</maximum>
+                <default>0x00FFFFFFUL</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="CalibColor" type="string" arraysize="2">
+                <maximum>8</maximum>
+                <default></default>
+            </parameter>
+            <collection name="Select" datasize="8" arraysize="1">
+                <parameter name="Color" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>11</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="LightAndDark" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Red" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>7680</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Green" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>7680</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Blue" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>7680</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="MiniLcd" datasize="192" arraysize="53">
+                <collection name="Color" datasize="16" arraysize="12">
+                    <parameter name="BrightRed" type="uint16_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>7680</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="BrightGreen" type="uint16_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>7680</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="BrightBlue" type="uint16_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>7680</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="DarkRed" type="uint16_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>7680</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="DarkGreen" type="uint16_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>7680</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="DarkBlue" type="uint16_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>7680</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="BrightErr" type="uint16_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>65535</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="DarkErr" type="uint16_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>65535</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="Test" datasize="16" arraysize="1">
+            <parameter name="Mode" type="string" arraysize="1">
+                <maximum>16</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+        <collection name="Menu" datasize="1" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Overview" datasize="1" arraysize="1">
+            <collection name="Meter" datasize="1" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Selkey" datasize="(((((((0 + (((((((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 24)) + (1 * 4)) + (1 * 2)) + (1 * 2)) + 0) + 8) + 0) * 2)) + ((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + 0) * 1)) + ((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + 0) * 1)) + 0) + 4) + 0) + 4) + 0" arraysize="1">
+            <parameter name="Mode" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>0xFFFFFFFFUL</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="StripID" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>0xFFFFFFFFUL</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <collection name="Work" datasize="(((((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 24)) + (1 * 4)) + (1 * 2)) + (1 * 2)) + 0) + 8) + 0" arraysize="2">
+                <parameter name="StripID" type="uint32_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>0xFFFFFFFFUL</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <collection name="InputChannel" datasize="1" arraysize="$INPUT">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Mix" datasize="1" arraysize="72">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Matrix" datasize="1" arraysize="36">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="DCA" datasize="1" arraysize="24">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Stereo" datasize="1" arraysize="4">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Cue" datasize="1" arraysize="2">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Monitor" datasize="1" arraysize="2">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+            <collection name="ChMoveFrom" datasize="((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + 0" arraysize="1">
+                <collection name="InputChannel" datasize="1" arraysize="$INPUT">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Mix" datasize="1" arraysize="72">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Matrix" datasize="1" arraysize="36">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Stereo" datasize="1" arraysize="4">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+            <collection name="ChMoveTo" datasize="((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + 0" arraysize="1">
+                <collection name="InputChannel" datasize="1" arraysize="$INPUT">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Mix" datasize="1" arraysize="72">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Matrix" datasize="1" arraysize="36">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Stereo" datasize="1" arraysize="4">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="Fader" datasize="4" arraysize="1">
+            <parameter name="Mode" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>0xFFFFFFFFUL</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="SetBySel" datasize="64" arraysize="1">
+            <parameter name="Name" type="string" arraysize="1">
+                <maximum>64</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+        <collection name="SelectedDCA" datasize="1" arraysize="1">
+            <parameter name="GroupID" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>23</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="SelectedMute" datasize="1" arraysize="1">
+            <parameter name="GroupID" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>12</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="PageNo" datasize="1" arraysize="1">
+            <parameter name="GEQRackPage" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>3</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Work" datasize="2" arraysize="1">
+            <collection name="GEQRackMount" datasize="1" arraysize="1">
+                <parameter name="MountType" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>5</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="SystemConfig" datasize="1" arraysize="1">
+                <parameter name="SnakeNetworkUnitNo" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>23</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Oscillator" datasize="1" arraysize="1">
+            <parameter name="AssignTabBlock" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>4</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Talkback" datasize="1" arraysize="1">
+            <parameter name="AssignTabBlock" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>4</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="GPI" datasize="1" arraysize="1">
+            <parameter name="Unit" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>7</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Scene" datasize="13" arraysize="1">
+            <collection name="Candidate" datasize="13" arraysize="1">
+                <parameter name="Index" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>999</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Number" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>99999</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="SceneNoString" type="string" arraysize="1">
+                    <maximum>7</maximum>
+                    <default></default>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="MenuArea" datasize="1" arraysize="1">
+            <parameter name="OpenedViewID" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>255</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="GlobalPaste" datasize="((((((((0 + ((0 + (((((238 + ( 1 * $INPUT)))) + 7) / 8)) * 1)) + (25 * 1)) + (4 * 1)) + (2 * 1)) + (12 * 1)) + (16 * $FXRACK)) + 0) + 1) + 0" arraysize="1">
+            <parameter name="ListSelMode" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>255</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <collection name="Input" datasize="0 + (((((238 + ( 1 * $INPUT)))) + 7) / 8)" arraysize="1">
+                <parameter name="ParamNo" type="bit" arraysize="130">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="MixSend" type="bit" arraysize="72">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="MatrixSend" type="bit" arraysize="36">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Select" type="bit" arraysize="$INPUT">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="Output" datasize="25" arraysize="1">
+                <parameter name="ParamNo" type="bit" arraysize="52">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="MatrixSend" type="bit" arraysize="36">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Select" type="bit" arraysize="112">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="DCA" datasize="4" arraysize="1">
+                <parameter name="ParamNo" type="bit" arraysize="5">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Select" type="bit" arraysize="24">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="MUTE" datasize="2" arraysize="1">
+                <parameter name="ParamNo" type="bit" arraysize="3">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Select" type="bit" arraysize="12">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="GEQ" datasize="12" arraysize="1">
+                <parameter name="Select" type="bit" arraysize="96">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="PlugIn" datasize="16" arraysize="$FXRACK">
+                <collection name="Unit" datasize="1" arraysize="16">
+                    <parameter name="Select" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="Insert" datasize="2" arraysize="1">
+            <parameter name="No" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="SlotNo" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>3</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="PlugIns" datasize="1" arraysize="1">
+            <parameter name="On" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="CueButtonRotate" datasize="1" arraysize="1">
+            <parameter name="Assign" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>2</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="CustomFaderAssignMode" datasize="1" arraysize="1">
+            <parameter name="SelectStripNo" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>12</maximum>
+                <default>12</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Diag" datasize="47" arraysize="1">
+            <parameter name="Interval" type="uint32_t" arraysize="1">
+                <minimum>100</minimum>
+                <maximum>600000</maximum>
+                <default>500</default>
+                <step>50</step>
+                <unit>ms</unit>
+            </parameter>
+            <collection name="ColorLed" datasize="5" arraysize="1">
+                <parameter name="Select" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>54</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Red" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>255</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Green" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>255</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Blue" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>255</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Brightness" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>20</maximum>
+                    <default>16</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="ChColorLed" datasize="1" arraysize="1">
+                <parameter name="Brightness" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>20</maximum>
+                    <default>16</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="MiniLcd" datasize="5" arraysize="1">
+                <parameter name="Select" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>42</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Contrast" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>63</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Backlight" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>255</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Brightness" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>20</maximum>
+                    <default>16</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="OverallContrast" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>20</maximum>
+                    <default>16</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="MainLcd" datasize="2" arraysize="1">
+                <parameter name="Brightness" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>20</maximum>
+                    <default>16</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Backlight" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>255</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="Led" datasize="2" arraysize="1">
+                <parameter name="Brightness" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>20</maximum>
+                    <default>16</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Speed" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>15</maximum>
+                    <default>9</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="Fader" datasize="2" arraysize="14">
+                <parameter name="Position" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1000</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="DCARollOut" datasize="49" arraysize="1">
+            <parameter name="DCANo" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>24</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="ScrollOffset" type="uint16_t" arraysize="24">
+                <minimum>0</minimum>
+                <maximum>399</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="TouchAndTurn" datasize="255" arraysize="1">
+            <parameter name="Address" type="string" arraysize="1">
+                <maximum>255</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+        <collection name="MiniPopup" datasize="779" arraysize="1">
+            <parameter name="Address" type="string" arraysize="1">
+                <maximum>255</maximum>
+                <default></default>
+            </parameter>
+            <parameter name="FuncColor" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>0</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="PositionID" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>0xFFFFFFFFUL</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Message" type="string" arraysize="4">
+                <maximum>128</maximum>
+                <default></default>
+            </parameter>
+            <collection name="Plugin" datasize="4" arraysize="1">
+                <parameter name="Rack" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>255</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Slot" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>255</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Side" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>255</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Param" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>255</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Func" datasize="1" arraysize="1">
+            <parameter name="ShowHome" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>3</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="ChLinkWork" datasize="((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (8 * 1)) + 0" arraysize="1">
+            <collection name="InputChannel" datasize="1" arraysize="$INPUT">
+                <parameter name="On" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="Mix" datasize="1" arraysize="72">
+                <parameter name="On" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="Matrix" datasize="1" arraysize="36">
+                <parameter name="On" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="SetBySel" datasize="8" arraysize="1">
+                <parameter name="PositionID" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>0xFFFFFFFFUL</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="StripNo" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>0xFFFFFFFFUL</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="MixMinusOwnerWork" datasize="0 + (((((0 + ( 1 * $INPUT)))) + 7) / 8)" arraysize="1">
+            <parameter name="InputChannel" type="bit" arraysize="$INPUT">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="PortToPort" datasize="1" arraysize="1">
+            <parameter name="DispMode" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>5</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Progress" datasize="1" arraysize="1">
+            <parameter name="On" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="TempRecallSafe" datasize="((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + (((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + 0) * 1)) + 0" arraysize="1">
+            <collection name="InputChannel" datasize="1" arraysize="$INPUT">
+                <parameter name="On" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+            </collection>
+            <collection name="Mix" datasize="1" arraysize="72">
+                <parameter name="On" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+            </collection>
+            <collection name="Matrix" datasize="1" arraysize="36">
+                <parameter name="On" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+            </collection>
+            <collection name="Stereo" datasize="1" arraysize="4">
+                <parameter name="On" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+            </collection>
+            <collection name="DCA" datasize="1" arraysize="24">
+                <parameter name="On" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+            </collection>
+            <collection name="FaderTouch" datasize="(((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + 0" arraysize="1">
+                <collection name="InputChannel" datasize="1" arraysize="$INPUT">
+                    <parameter name="On" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+                <collection name="Mix" datasize="1" arraysize="72">
+                    <parameter name="On" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+                <collection name="Matrix" datasize="1" arraysize="36">
+                    <parameter name="On" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+                <collection name="Stereo" datasize="1" arraysize="4">
+                    <parameter name="On" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+                <collection name="DCA" datasize="1" arraysize="24">
+                    <parameter name="On" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="Fading" datasize="4" arraysize="1">
+            <parameter name="Time" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>60000</maximum>
+                <default>0</default>
+                <step>100</step>
+                <unit>ms</unit>
+                <scaling>1000</scaling>
+            </parameter>
+        </collection>
+        <collection name="SelectedSend" datasize="4" arraysize="1">
+            <parameter name="StripID" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>0xFFFFFFFFUL</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="ChJob" datasize="4" arraysize="1">
+            <parameter name="Running" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>255</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <collection name="Paste" datasize="2" arraysize="1">
+                <collection name="GUI" datasize="1" arraysize="1">
+                    <parameter name="Running" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>255</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Panel" datasize="1" arraysize="1">
+                    <parameter name="Running" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>255</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+            <collection name="Default" datasize="1" arraysize="1">
+                <collection name="GUI" datasize="1" arraysize="1">
+                    <parameter name="Running" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>255</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="PEQ" datasize="12" arraysize="1">
+            <collection name="Bank" datasize="12" arraysize="1">
+                <parameter name="Type" type="string" arraysize="1">
+                    <maximum>12</maximum>
+                    <default>PRECISE</default>
+                    <kind>41</kind>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Dynamics" datasize="16" arraysize="1">
+            <collection name="Bank" datasize="16" arraysize="1">
+                <parameter name="Type" type="string" arraysize="1">
+                    <maximum>16</maximum>
+                    <default>GATE</default>
+                    <kind>22</kind>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="ToAny" datasize="1" arraysize="1">
+            <parameter name="Pre" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+        <collection name="MixingMode" datasize="22" arraysize="1">
+            <parameter name="Mode" type="string" arraysize="1">
+                <maximum>22</maximum>
+                <default>Stereo</default>
+            </parameter>
+        </collection>
+        <collection name="Surround" datasize="24" arraysize="2">
+            <collection name="BusAssign" datasize="4" arraysize="6">
+                <parameter name="Assign" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>0xFFFFFFFFUL</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="SurroundPan" datasize="3" arraysize="1">
+            <parameter name="Select" type="string" arraysize="1">
+                <maximum>3</maximum>
+                <default>LR</default>
+            </parameter>
+        </collection>
+        <collection name="KeyInfo" datasize="1" arraysize="1">
+            <parameter name="Shift" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="PortName" datasize="1" arraysize="1">
+            <parameter name="AssignMode" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>2</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="TouchSenseState" datasize="2" arraysize="1">
+            <parameter name="Fader" type="bit" arraysize="14">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <nominal>0</nominal>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="TempLink" datasize="(((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + 0) + 1) + 0) + 1) + 0" arraysize="1">
+        <parameter name="Mode" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>2</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="BayNo" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>2</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="InputChannel" datasize="1" arraysize="$INPUT">
+            <parameter name="On" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Mix" datasize="1" arraysize="72">
+            <parameter name="On" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Matrix" datasize="1" arraysize="36">
+            <parameter name="On" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="DCARollOut" datasize="1" arraysize="1">
+        <parameter name="DCANo" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>23</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="InsButton" datasize="2" arraysize="1">
+        <collection name="Insert" datasize="2" arraysize="1">
+            <parameter name="No" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="SlotNo" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>3</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="GlobalPaste" datasize="1" arraysize="1">
+        <parameter name="On" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>3</maximum>
+            <default>3</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="Scene" datasize="4372" arraysize="1">
+        <parameter name="StoreMode" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="ViewFlag" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Subscribed" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="Candidate" datasize="30" arraysize="3">
+            <parameter name="Index" type="uint16_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>999</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Number" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>99999</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="SceneNoString" type="string" arraysize="1">
+                <maximum>7</maximum>
+                <default></default>
+            </parameter>
+            <parameter name="SceneTitle" type="string" arraysize="1">
+                <maximum>17</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+        <collection name="Prefetch" datasize="7" arraysize="5">
+            <parameter name="SceneNoString" type="string" arraysize="1">
+                <maximum>7</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+        <collection name="Stock" datasize="7" arraysize="8">
+            <parameter name="SceneNoString" type="string" arraysize="1">
+                <maximum>7</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+        <collection name="Store" datasize="24" arraysize="1">
+            <parameter name="SceneNoString" type="string" arraysize="1">
+                <maximum>7</maximum>
+                <default></default>
+            </parameter>
+            <parameter name="SceneTitle" type="string" arraysize="1">
+                <maximum>17</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+        <collection name="Current" datasize="33" arraysize="1">
+            <parameter name="SceneNoString" type="string" arraysize="1">
+                <maximum>7</maximum>
+                <default></default>
+            </parameter>
+            <parameter name="SceneTitle" type="string" arraysize="1">
+                <maximum>17</maximum>
+                <default></default>
+            </parameter>
+            <parameter name="EditFlag" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="RequestedModeName" type="string" arraysize="1">
+                <maximum>8</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+        <collection name="Preview" datasize="98" arraysize="1">
+            <parameter name="SceneNumber" type="string" arraysize="1">
+                <maximum>7</maximum>
+                <default>0.00</default>
+            </parameter>
+            <parameter name="EditFlag" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <collection name="Candidate" datasize="30" arraysize="3">
+                <parameter name="Index" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>999</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Number" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>99999</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="SceneNoString" type="string" arraysize="1">
+                    <maximum>7</maximum>
+                    <default></default>
+                </parameter>
+                <parameter name="SceneTitle" type="string" arraysize="1">
+                    <maximum>17</maximum>
+                    <default></default>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="GlobalPaste" datasize="4033" arraysize="1">
+            <parameter name="Select" type="uint32_t" arraysize="1000">
+                <minimum>0</minimum>
+                <maximum>99999</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="EditFlag" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="SumMode" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <collection name="SceneGroup" datasize="1" arraysize="32">
+                <parameter name="SumOn" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="Work" datasize="400" arraysize="1">
+        <collection name="Dir" datasize="400" arraysize="1">
+            <parameter name="Working" type="string" arraysize="1">
+                <maximum>200</maximum>
+                <default></default>
+            </parameter>
+            <parameter name="Preset" type="string" arraysize="1">
+                <maximum>200</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="IITrRec" datasize="519" arraysize="1">
+        <parameter name="On" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Status" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>2</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="PlayStatus" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>4</maximum>
+            <default>1</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="SortStatus" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>7</maximum>
+            <default>4</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="RecStatus" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>3</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="PlayRequest" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="RecRequest" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="ExecuteName" type="string" arraysize="1">
+            <maximum>256</maximum>
+            <default></default>
+        </parameter>
+        <parameter name="RequestPlayFileName" type="string" arraysize="1">
+            <maximum>256</maximum>
+            <default></default>
+        </parameter>
+        <parameter name="SongFileListChanged" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="GEQSlot" datasize="22" arraysize="48">
+        <parameter name="Type" type="string" arraysize="1">
+            <maximum>10</maximum>
+            <default>31BandGEQ</default>
+        </parameter>
+        <parameter name="GEQLink" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>48</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="GEQLRLink" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>2</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="LR" datasize="5" arraysize="2">
+            <parameter name="AvailableBands" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>15</maximum>
+                <default>15</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="FaderAssign" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>4</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="LastEditGain" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>30</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="LastGainValue" type="int16_t" arraysize="1">
+                <minimum>-2400</minimum>
+                <maximum>1500</maximum>
+                <default>0</default>
+                <step>50</step>
+                <scaling>100</scaling>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="IOUnit" datasize="1536" arraysize="24">
+        <collection name="CardDevice" datasize="64" arraysize="16">
+            <collection name="OutputPort" datasize="4" arraysize="16">
+                <collection name="Patch" datasize="4" arraysize="1">
+                    <parameter name="Source" type="uint32_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>0xFFFFFFFFUL</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="HCSlot2" datasize="512" arraysize="1">
+            <collection name="OutputPort" datasize="4" arraysize="128">
+                <collection name="Patch" datasize="4" arraysize="1">
+                    <parameter name="Source" type="uint32_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>0xFFFFFFFFUL</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="MainSub" datasize="13904" arraysize="2">
+        <collection name="IOUnit" datasize="1158" arraysize="12">
+            <parameter name="isReal" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Name" type="string" arraysize="1">
+                <maximum>64</maximum>
+                <default></default>
+            </parameter>
+            <parameter name="SystemStatus" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>3</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="48VMasterOn" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="InNumTotal" type="uint16_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>400</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="PatchMaster" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <collection name="CardDevice" datasize="68" arraysize="16">
+                <parameter name="Name" type="string" arraysize="1">
+                    <maximum>64</maximum>
+                    <default></default>
+                </parameter>
+                <parameter name="isReal" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="InNum" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>400</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="WithRecall" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="DSPUnit" datasize="2" arraysize="4">
+            <parameter name="InNumTotal" type="uint16_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>400</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="DSPUnitAll" datasize="4" arraysize="4">
+        <collection name="MainSub" datasize="2" arraysize="2">
+            <parameter name="InNumTotal" type="uint16_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>400</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="DSPUnit" datasize="2277" arraysize="4">
+        <parameter name="isReal" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Name" type="string" arraysize="1">
+            <maximum>64</maximum>
+            <default></default>
+        </parameter>
+        <parameter name="SystemStatus" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>3</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="48VMasterOn" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="CardDevice" datasize="65" arraysize="34">
+            <parameter name="Name" type="string" arraysize="1">
+                <maximum>64</maximum>
+                <default></default>
+            </parameter>
+            <parameter name="isReal" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="ConsoleUnit" datasize="1232" arraysize="2">
+        <collection name="CardDevice" datasize="65" arraysize="16">
+            <parameter name="Name" type="string" arraysize="1">
+                <maximum>64</maximum>
+                <default></default>
+            </parameter>
+            <parameter name="isReal" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="AnalogOutputPort" datasize="4" arraysize="8">
+            <collection name="Patch" datasize="4" arraysize="1">
+                <parameter name="Source" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>0xFFFFFFFFUL</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="DigitalOutputPort" datasize="4" arraysize="8">
+            <collection name="Patch" datasize="4" arraysize="1">
+                <parameter name="Source" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>0xFFFFFFFFUL</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="MY" datasize="64" arraysize="2">
+            <collection name="OutputPort" datasize="4" arraysize="16">
+                <collection name="Patch" datasize="4" arraysize="1">
+                    <parameter name="Source" type="uint32_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>0xFFFFFFFFUL</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="Talkback" datasize="897" arraysize="1">
+        <parameter name="Define" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>7</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="SendAssign" datasize="896" arraysize="1">
+            <collection name="Define" datasize="112" arraysize="8">
+                <parameter name="Mix" type="uint8_t" arraysize="72">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Matrix" type="uint8_t" arraysize="36">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="Stereo" type="uint8_t" arraysize="4">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="Preference" datasize="7" arraysize="1">
+        <parameter name="CourseLink" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>4</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="Panel" datasize="2" arraysize="1">
+            <collection name="Light" datasize="1" arraysize="1">
+                <collection name="FrontLight" datasize="1" arraysize="1">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>1</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+            <collection name="FaderTouch" datasize="1" arraysize="1">
+                <parameter name="Enable" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="BayLink" datasize="1" arraysize="1">
+            <collection name="SendsOnFader" datasize="1" arraysize="1">
+                <parameter name="On" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>4</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Course" datasize="1" arraysize="3">
+            <parameter name="SendMode" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>0</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="SceneCurrent" datasize="22" arraysize="1">
+        <parameter name="Index" type="uint16_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>999</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Number" type="uint32_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>99999</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="CurrentTitle" type="string" arraysize="1">
+            <maximum>16</maximum>
+            <default>----</default>
+        </parameter>
+    </collection>
+    <collection name="SceneRecall" datasize="4" arraysize="1">
+        <parameter name="Num" type="uint32_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>0xFFFFFFFFUL</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="SceneStore" datasize="4" arraysize="1">
+        <parameter name="Num" type="uint32_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>0xFFFFFFFFUL</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="SceneFilter" datasize="1" arraysize="1">
+        <collection name="SetByEdit" datasize="1" arraysize="1">
+            <parameter name="Mode" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>255</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="SaveLoad" datasize="258" arraysize="1">
+        <parameter name="SaveLoad" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="TargetVolume" datasize="256" arraysize="1">
+            <parameter name="Volume" type="string" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>256</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+        <collection name="LoadContents" datasize="1" arraysize="1">
+            <parameter name="DanteSetup" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="RecallSafe" datasize="2" arraysize="4">
+        <parameter name="NotifySetAll" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="SetAllType" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>255</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="Test" datasize="425" arraysize="1">
+        <collection name="DeviceList" datasize="420" arraysize="1">
+            <collection name="Engine" datasize="105" arraysize="4">
+                <parameter name="UnitID" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>0xFFFFFFFFUL</maximum>
+                    <default>0xFFFFFFFFUL</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="SocketState" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>4</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="SyncType" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>6</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="isReal" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="SyncEngineDirection" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>2</maximum>
+                    <default>2</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="SyncRioDirection" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>2</maximum>
+                    <default>2</default>
+                    <step>1</step>
+                </parameter>
+                <collection name="RIO" datasize="6" arraysize="16">
+                    <parameter name="UnitID" type="uint32_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>0xFFFFFFFFUL</maximum>
+                        <default>0xFFFFFFFFUL</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="SyncType" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>6</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                    <parameter name="isReal" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="ContinuouslyRecall" datasize="5" arraysize="1">
+            <parameter name="Trigger" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>255</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Interval" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>0xFFFFFFFFUL</maximum>
+                <default>500</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="DeviceSync" datasize="27" arraysize="1">
+        <collection name="Engine" datasize="27" arraysize="1">
+            <parameter name="SyncEngineDirection" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>2</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <collection name="CSNo" datasize="1" arraysize="2">
+                <parameter name="SyncConsoleDirection" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>2</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="SnakeNetwork" datasize="12" arraysize="2">
+                <collection name="RioNo" datasize="1" arraysize="12">
+                    <parameter name="SyncRioDirection" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>2</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="RTA" datasize="11" arraysize="2">
+        <collection name="Line" datasize="4" arraysize="2">
+            <collection name="Patch" datasize="4" arraysize="1">
+                <collection name="Backup" datasize="4" arraysize="1">
+                    <parameter name="Source" type="uint32_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>0xFFFFFFFFUL</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="Source" datasize="1" arraysize="1">
+            <collection name="Backup" datasize="1" arraysize="1">
+                <parameter name="Select" type="uint8_t" arraysize="1">
+                    <minimum>1</minimum>
+                    <maximum>3</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Hold" datasize="1" arraysize="1">
+            <parameter name="On" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Graph" datasize="1" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="System" datasize="1782" arraysize="1">
+        <parameter name="Lock" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="PinCode" type="string" arraysize="1">
+            <maximum>5</maximum>
+            <default></default>
+        </parameter>
+        <parameter name="Message" type="string" arraysize="1">
+            <maximum>256</maximum>
+            <default></default>
+        </parameter>
+        <parameter name="PopupMessage" type="string" arraysize="1">
+            <maximum>256</maximum>
+            <default></default>
+        </parameter>
+        <parameter name="BayNum" type="uint8_t" arraysize="1">
+            <minimum>1</minimum>
+            <maximum>3</maximum>
+            <default>3</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="DevelopMode" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="PERMIT_TEMPLINK" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="PERMIT_HY128MD" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="PERMIT_CSDR7" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="Initialize" datasize="1" arraysize="1">
+            <parameter name="RelatedTrigger" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Diag" datasize="1259" arraysize="1">
+            <parameter name="On" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="CheckItem" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>255</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="LCDCheckST" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>15</maximum>
+                <default>0</default>
+            </parameter>
+            <parameter name="FactoryDiagJudgment" type="string" arraysize="33">
+                <maximum>5</maximum>
+                <default>?</default>
+            </parameter>
+            <parameter name="FactoryCaribJudgment" type="string" arraysize="8">
+                <maximum>5</maximum>
+                <default>?</default>
+            </parameter>
+            <parameter name="FactoryInspectOn" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Result" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>0xFFFFFFFFUL</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Message" type="string" arraysize="1">
+                <maximum>1024</maximum>
+                <default></default>
+            </parameter>
+            <collection name="Encoder" datasize="1" arraysize="22">
+                <parameter name="Tick" type="int8_t" arraysize="1">
+                    <minimum>-48</minimum>
+                    <maximum>48</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="File" datasize="1" arraysize="1">
+            <parameter name="Accessing" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Calibration" datasize="1" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>4</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="Gpi" datasize="(0 + (((0 + (((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + 0) * 8)) + 0) * 3)) + 0" arraysize="1">
+        <collection name="Unit" datasize="(0 + (((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + 0) * 8)) + 0" arraysize="3">
+            <collection name="Port" datasize="(((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + 0" arraysize="8">
+                <collection name="InputChannel" datasize="1" arraysize="$INPUT">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Mix" datasize="1" arraysize="72">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Matrix" datasize="1" arraysize="36">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Stereo" datasize="1" arraysize="4">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="DCA" datasize="1" arraysize="24">
+                    <parameter name="On" type="uint8_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="InputPatch" datasize="1" arraysize="1">
+        <parameter name="EditMode" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>255</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="InsertPatch" datasize="4" arraysize="1">
+        <parameter name="EditMode" type="uint32_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>65535</maximum>
+            <default>1</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="TalkbackDefine" datasize="35328" arraysize="8">
+        <collection name="LocalIO" datasize="192" arraysize="2">
+            <collection name="MY" datasize="64" arraysize="2">
+                <collection name="Patch" datasize="4" arraysize="16">
+                    <parameter name="Source" type="uint32_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>0xFFFFFFFFUL</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+            <collection name="DA" datasize="32" arraysize="1">
+                <collection name="Patch" datasize="4" arraysize="8">
+                    <parameter name="Source" type="uint32_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>0xFFFFFFFFUL</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+            <collection name="AES" datasize="32" arraysize="1">
+                <collection name="Patch" datasize="4" arraysize="8">
+                    <parameter name="Source" type="uint32_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>0xFFFFFFFFUL</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="MY" datasize="64" arraysize="2">
+            <collection name="Patch" datasize="4" arraysize="16">
+                <parameter name="Source" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>0xFFFFFFFFUL</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="HC" datasize="1024" arraysize="4">
+            <collection name="Patch" datasize="4" arraysize="256">
+                <parameter name="Source" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>0xFFFFFFFFUL</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="RIO" datasize="2560" arraysize="12">
+            <collection name="MY" datasize="64" arraysize="2">
+                <collection name="Patch" datasize="4" arraysize="16">
+                    <parameter name="Source" type="uint32_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>0xFFFFFFFFUL</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+            <collection name="Pancake" datasize="64" arraysize="6">
+                <collection name="Patch" datasize="4" arraysize="16">
+                    <parameter name="Source" type="uint32_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>0xFFFFFFFFUL</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+            <collection name="HC" datasize="1024" arraysize="2">
+                <collection name="Patch" datasize="4" arraysize="256">
+                    <parameter name="Source" type="uint32_t" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>0xFFFFFFFFUL</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="ClockFormat" datasize="2" arraysize="1">
+        <parameter name="Date" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>2</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Time" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="EQ" datasize="1" arraysize="1">
+        <collection name="Graph" datasize="1" arraysize="1">
+            <parameter name="On" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="MIDI" datasize="30720" arraysize="1">
+        <collection name="ControlChange" datasize="30720" arraysize="1">
+            <parameter name="Event" type="string" arraysize="120">
+                <maximum>256</maximum>
+                <default>NO ASSIGN</default>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="Cue" datasize="(0 + (((((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + 0) * 1)) + 0" arraysize="1">
+        <collection name="CueButtonRotate" datasize="(((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + 0" arraysize="1">
+            <collection name="InputChannel" datasize="1" arraysize="$INPUT">
+                <parameter name="Assign" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>3</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="Mix" datasize="1" arraysize="72">
+                <parameter name="Assign" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>3</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="Matrix" datasize="1" arraysize="36">
+                <parameter name="Assign" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>3</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="Stereo" datasize="1" arraysize="4">
+                <parameter name="Assign" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>3</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="DCA" datasize="1" arraysize="24">
+                <parameter name="Assign" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>3</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="UserDefine" datasize="40390" arraysize="1">
+        <collection name="Bank" datasize="9472" arraysize="4">
+            <collection name="Keys" datasize="512" arraysize="12">
+                <parameter name="Function" type="string" arraysize="1">
+                    <maximum>128</maximum>
+                    <default></default>
+                </parameter>
+                <parameter name="Param1" type="string" arraysize="1">
+                    <maximum>128</maximum>
+                    <default></default>
+                </parameter>
+                <parameter name="Param2" type="string" arraysize="1">
+                    <maximum>128</maximum>
+                    <default></default>
+                </parameter>
+                <parameter name="Param3" type="string" arraysize="1">
+                    <maximum>128</maximum>
+                    <default></default>
+                </parameter>
+            </collection>
+            <collection name="Knobs" datasize="512" arraysize="4">
+                <parameter name="Function" type="string" arraysize="1">
+                    <maximum>128</maximum>
+                    <default></default>
+                </parameter>
+                <parameter name="Param1" type="string" arraysize="1">
+                    <maximum>128</maximum>
+                    <default></default>
+                </parameter>
+                <parameter name="Param2" type="string" arraysize="1">
+                    <maximum>128</maximum>
+                    <default></default>
+                </parameter>
+                <parameter name="Param3" type="string" arraysize="1">
+                    <maximum>128</maximum>
+                    <default></default>
+                </parameter>
+            </collection>
+            <collection name="AssignableEncoder" datasize="256" arraysize="5">
+                <parameter name="Function" type="string" arraysize="1">
+                    <maximum>128</maximum>
+                    <default></default>
+                </parameter>
+                <parameter name="Param1" type="string" arraysize="1">
+                    <maximum>128</maximum>
+                    <default></default>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Extra" datasize="1024" arraysize="1">
+            <collection name="Keys" datasize="512" arraysize="2">
+                <parameter name="Function" type="string" arraysize="1">
+                    <maximum>128</maximum>
+                    <default></default>
+                </parameter>
+                <parameter name="Param1" type="string" arraysize="1">
+                    <maximum>128</maximum>
+                    <default></default>
+                </parameter>
+                <parameter name="Param2" type="string" arraysize="1">
+                    <maximum>128</maximum>
+                    <default></default>
+                </parameter>
+                <parameter name="Param3" type="string" arraysize="1">
+                    <maximum>128</maximum>
+                    <default></default>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Enable" datasize="5" arraysize="1">
+            <parameter name="Key" type="bit" arraysize="32">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="ExtraKey" type="bit" arraysize="2">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Knob" type="bit" arraysize="4">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="NameSelect" datasize="1" arraysize="1">
+            <parameter name="Setting" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>9</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Name" datasize="128" arraysize="10">
+            <parameter name="Setting" type="string" arraysize="1">
+                <maximum>128</maximum>
+                <default>Default</default>
+            </parameter>
+        </collection>
+        <collection name="Func" datasize="8" arraysize="24">
+            <collection name="LED" datasize="4" arraysize="1">
+                <parameter name="On" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>0xFFFFFFFFUL</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="ExtraLED" datasize="4" arraysize="1">
+                <parameter name="On" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>0xFFFFFFFFUL</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="Func" datasize="1372" arraysize="1">
+        <parameter name="AllMute" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Brightness" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="ChInc" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="ChDec" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="CueClearA" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="CueClearB" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="CueClearAB" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="CueClearSurround" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="CueClearABS" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="GEQBankInc" type="bit" arraysize="3">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="GEQBankDec" type="bit" arraysize="3">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="GEQSelect" type="bit" arraysize="96">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="SendMIDIPGM" type="bit" arraysize="128">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="SendMIDICTL" type="bit" arraysize="120">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="SendMIDINoteOn" type="bit" arraysize="128">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="KnobMIDICTL" type="uint8_t" arraysize="120">
+            <minimum>0</minimum>
+            <maximum>127</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="GpiOut" type="bit" arraysize="8">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="ClosePopup" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="RecPlay" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="RecPause" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="RecStop" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="RecFF" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="RecNext" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="RecREW" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="RecPrevious" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="RecRec" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="RecAutoRec" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="RecStart" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="RecDirectPlay" type="string" arraysize="1">
+            <maximum>256</maximum>
+            <default></default>
+        </parameter>
+        <parameter name="IncRecall" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="DecRecall" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="DirectRecall" type="string" arraysize="1">
+            <maximum>16</maximum>
+            <default></default>
+        </parameter>
+        <parameter name="Undo" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="SetBySel" type="uint8_t" arraysize="2">
+            <minimum>0</minimum>
+            <maximum>10</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="SetDefault" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="SetNominal" type="bit" arraysize="2">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="TalkbackOn" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="TalkbackSelChAssign" type="uint8_t" arraysize="8">
+            <minimum>0</minimum>
+            <maximum>2</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="withConfirmation" type="uint32_t" arraysize="3">
+            <minimum>0</minimum>
+            <maximum>0xFFFFFFFFUL</maximum>
+            <default>0xFFFFFFFFUL</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Shutdown" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>2</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Alternate" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="Monitor" datasize="8" arraysize="2">
+            <parameter name="SelChAssign" type="uint8_t" arraysize="8">
+                <minimum>0</minimum>
+                <maximum>2</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Bank" datasize="144" arraysize="6">
+            <collection name="Key" datasize="12" arraysize="12">
+                <parameter name="OscillatorSelChAssign" type="uint8_t" arraysize="2">
+                    <minimum>0</minimum>
+                    <maximum>2</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="PageBookmark" type="uint8_t" arraysize="3">
+                    <minimum>0</minimum>
+                    <maximum>2</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="PageBookmarkWithSel" type="uint8_t" arraysize="3">
+                    <minimum>0</minimum>
+                    <maximum>2</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="FaderBankSnapshot" type="uint8_t" arraysize="4">
+                    <minimum>0</minimum>
+                    <maximum>2</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Home" datasize="9" arraysize="1">
+            <parameter name="ChView" type="uint8_t" arraysize="3">
+                <minimum>0</minimum>
+                <maximum>2</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Overview" type="uint8_t" arraysize="3">
+                <minimum>0</minimum>
+                <maximum>2</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Toggle" type="uint8_t" arraysize="3">
+                <minimum>0</minimum>
+                <maximum>2</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="ChangeDialAddress" datasize="255" arraysize="1">
+        <parameter name="Name" type="string" arraysize="1">
+            <maximum>255</maximum>
+            <default></default>
+        </parameter>
+    </collection>
+    <collection name="ParameterAccessorExcept" datasize="1" arraysize="1">
+        <parameter name="Initialized" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="FaderAutoMove" datasize="4" arraysize="1">
+        <parameter name="Mode" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Time" type="uint16_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>60</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="Direction" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="TempRecallSafe" datasize="(((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + 0" arraysize="1">
+        <collection name="InputChannel" datasize="1" arraysize="$INPUT">
+            <parameter name="On" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+        <collection name="Mix" datasize="1" arraysize="72">
+            <parameter name="On" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+        <collection name="Matrix" datasize="1" arraysize="36">
+            <parameter name="On" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+        <collection name="Stereo" datasize="1" arraysize="4">
+            <parameter name="On" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+        <collection name="DCA" datasize="1" arraysize="24">
+            <parameter name="On" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="Fading" datasize="(((((0 + (1 * $INPUT)) + (1 * 72)) + (1 * 36)) + (1 * 4)) + (1 * 24)) + 0" arraysize="1">
+        <collection name="InputChannel" datasize="1" arraysize="$INPUT">
+            <parameter name="Cancel" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+        <collection name="Mix" datasize="1" arraysize="72">
+            <parameter name="Cancel" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+        <collection name="Matrix" datasize="1" arraysize="36">
+            <parameter name="Cancel" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+        <collection name="Stereo" datasize="1" arraysize="4">
+            <parameter name="Cancel" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+        <collection name="DCA" datasize="1" arraysize="24">
+            <parameter name="Cancel" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="SelectedChannel" datasize="4" arraysize="1">
+        <parameter name="StripID" type="uint32_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>0xFFFFFFFFUL</maximum>
+            <default>0x01000000UL</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="AssignToSnake" datasize="((((((((((((((((((0 + (9 * $INPUT)) + (9 * 72)) + (9 * 36)) + (9 * 4)) + (1 * 4)) + (1 * 6)) + (1 * 2)) + (3 * 2)) + (6 * 2)) + (6 * 2)) + (3 * 1)) + (2 * 1)) + (1 * 36)) + (16 * 2)) + (256 * 4)) + (384 * 12)) + 0) + 4) + 0" arraysize="2">
+        <parameter name="Trigger" type="uint32_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>0xFFFFFFFFUL</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="InputChannel" datasize="9" arraysize="$INPUT">
+            <parameter name="Status" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <collection name="Insert" datasize="4" arraysize="2">
+                <collection name="Module" datasize="1" arraysize="4">
+                    <parameter name="Status" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="Mix" datasize="9" arraysize="72">
+            <parameter name="Status" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <collection name="Insert" datasize="4" arraysize="2">
+                <collection name="Module" datasize="1" arraysize="4">
+                    <parameter name="Status" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="Matrix" datasize="9" arraysize="36">
+            <parameter name="Status" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <collection name="Insert" datasize="4" arraysize="2">
+                <collection name="Module" datasize="1" arraysize="4">
+                    <parameter name="Status" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="Stereo" datasize="9" arraysize="4">
+            <parameter name="Status" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <collection name="Insert" datasize="4" arraysize="2">
+                <collection name="Module" datasize="1" arraysize="4">
+                    <parameter name="Status" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="Cue" datasize="1" arraysize="4">
+            <parameter name="Status" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+        <collection name="SurroundCue" datasize="1" arraysize="6">
+            <parameter name="Status" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+        <collection name="Talkback" datasize="1" arraysize="2">
+            <parameter name="Status" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+        <collection name="Monitor" datasize="3" arraysize="2">
+            <collection name="Line" datasize="1" arraysize="3">
+                <parameter name="Status" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="SurroundMonitor" datasize="6" arraysize="2">
+            <collection name="Line" datasize="1" arraysize="6">
+                <parameter name="Status" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="SurroundMonitorMeter" datasize="6" arraysize="2">
+            <collection name="Line" datasize="1" arraysize="6">
+                <parameter name="Status" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="MonitorAB" datasize="3" arraysize="1">
+            <collection name="Line" datasize="1" arraysize="3">
+                <parameter name="Status" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Oscillator" datasize="2" arraysize="1">
+            <collection name="Line" datasize="1" arraysize="2">
+                <parameter name="Status" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="SlotToSlot" datasize="1" arraysize="36">
+            <parameter name="Status" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+        <collection name="MY" datasize="16" arraysize="2">
+            <collection name="Port" datasize="1" arraysize="16">
+                <parameter name="Status" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="HC" datasize="256" arraysize="4">
+            <collection name="Channel" datasize="1" arraysize="256">
+                <parameter name="Status" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="IOUnit" datasize="384" arraysize="12">
+            <collection name="MY" datasize="16" arraysize="2">
+                <collection name="Port" datasize="1" arraysize="16">
+                    <parameter name="Status" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+            </collection>
+            <collection name="Pancake" datasize="16" arraysize="6">
+                <collection name="Port" datasize="1" arraysize="16">
+                    <parameter name="Status" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+            </collection>
+            <collection name="HC" datasize="128" arraysize="2">
+                <collection name="Channel" datasize="1" arraysize="128">
+                    <parameter name="Status" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>31</kind>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="PremiumRack" datasize="12" arraysize="1">
+        <collection name="ResourceMeter" datasize="12" arraysize="1">
+            <collection name="Effect" datasize="6" arraysize="1">
+                <parameter name="UsedSlot" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>$FXRACK*16</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="MaximumSlot" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>$FXRACK*16</maximum>
+                    <default>$FXRACK*16</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="MaximumMountableSlot" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>$FXRACK*16</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="GEQ" datasize="6" arraysize="1">
+                <parameter name="UsedSlot" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>48</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="MaximumSlot" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>48</maximum>
+                    <default>48</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="MaximumMountableSlot" type="uint16_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>48</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="FirmUpdate" datasize="1" arraysize="1">
+        <parameter name="On" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+            <kind>31</kind>
+        </parameter>
+    </collection>
+    <collection name="ChJob" datasize="1" arraysize="1">
+        <collection name="Copy" datasize="1" arraysize="1">
+            <collection name="Panel" datasize="1" arraysize="1">
+                <parameter name="PasteEnable" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="BayLink" datasize="4" arraysize="1">
+        <parameter name="ReleasedCounter" type="uint32_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>0xFFFFFFFFUL</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="Overlay" datasize="18" arraysize="1">
+        <parameter name="UnEditCounter" type="uint32_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>0xFFFFFFFFUL</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="EditProhibitedCounter" type="uint32_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>0xFFFFFFFFUL</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="LastEdit" datasize="10" arraysize="1">
+            <parameter name="Value" type="int16_t" arraysize="1">
+                <minimum>-2000</minimum>
+                <maximum>1000</maximum>
+                <default>0</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+                <kind>50</kind>
+            </parameter>
+            <parameter name="Position" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>0xFFFFFFFFUL</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="SendPosition" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>0xFFFFFFFFUL</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="PageBookmark" datasize="1" arraysize="72">
+        <parameter name="Opened" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+            <kind>31</kind>
+        </parameter>
+    </collection>
+    <collection name="GUISpeedTest" datasize="4" arraysize="1">
+        <collection name="TargetCourse" datasize="4" arraysize="1">
+            <parameter name="CourseNo" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>3</maximum>
+                <default>3</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="PageBookmarkTest" datasize="4" arraysize="1">
+        <parameter name="Recording" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <collection name="Course" datasize="1" arraysize="3">
+            <parameter name="Playing" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="OVMenuIndicator" datasize="5" arraysize="1">
+        <collection name="DSP" datasize="1" arraysize="1">
+            <parameter name="Status" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>3</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Rio" datasize="1" arraysize="1">
+            <parameter name="Status" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>3</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="TL" datasize="1" arraysize="2">
+            <parameter name="Status" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>5</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="TL1G" datasize="1" arraysize="1">
+            <parameter name="Status" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>4</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="FaderPanel" datasize="1" arraysize="1">
+        <collection name="SelectedLayer" datasize="1" arraysize="1">
+            <parameter name="LayerNo" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>10</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="kSceneDuganAutomixer" datasize="1" arraysize="1">
+        <parameter name="kAutomixerMode" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="kAutomixerLink" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="kSceneDuganAutomixerCh" datasize="6" arraysize="64">
+        <parameter name="kGroup" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>4</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="kBypass" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="kOverride" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="kChMode" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>2</maximum>
+            <default>1</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="kChModePreset" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>2</maximum>
+            <default>1</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="kWeight" type="int16_t" arraysize="1">
+            <minimum>-200</minimum>
+            <maximum>30</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="kBackupDuganAutomixer" datasize="1" arraysize="1">
+        <parameter name="kMeterType" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>2</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="kBackupAutomixerMaster" datasize="1" arraysize="5">
+        <parameter name="kMasterOverride" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="kMasterMute" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="kMeterDuganAutomixer" datasize="4" arraysize="64">
+        <parameter name="kGain" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>127</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="kInputLevel" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>127</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="kOutputLevel" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>127</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="kPostWeightingFilter" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>127</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="EventList" datasize="5" arraysize="1">
+        <parameter name="isEditting" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+        <parameter name="lastIntervalTime" type="uint32_t" arraysize="1">
+            <minimum>100</minimum>
+            <maximum>999900</maximum>
+            <default>1000</default>
+            <step>100</step>
+            <unit>ms</unit>
+        </parameter>
+    </collection>
+    <collection name="CopyPaste" datasize="17" arraysize="1">
+        <parameter name="PluginName" type="string" arraysize="1">
+            <maximum>17</maximum>
+            <default></default>
+        </parameter>
+    </collection>
+    <collection name="Temp" datasize="18" arraysize="1">
+        <collection name="InternalDSP" datasize="1" arraysize="1">
+            <parameter name="UnitID" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>4</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+        <collection name="Console" datasize="17" arraysize="1">
+            <parameter name="UnitID" type="uint8_t" arraysize="1">
+                <minimum>1</minimum>
+                <maximum>2</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="ConsoleMode" type="string" arraysize="1">
+                <maximum>16</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="Preview" datasize="1" arraysize="1">
+        <parameter name="Status" type="uint8_t" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>3</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="RIOMeterReq" datasize="104" arraysize="1">
+        <collection name="SnakeNetwork" datasize="96" arraysize="1">
+            <collection name="Unit" datasize="4" arraysize="24">
+                <collection name="Course" datasize="1" arraysize="3">
+                    <parameter name="On" type="bit" arraysize="3">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="StageMix" datasize="1" arraysize="1">
+                    <parameter name="On" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+        <collection name="ConsoleNetwork" datasize="8" arraysize="1">
+            <collection name="Unit" datasize="4" arraysize="2">
+                <collection name="Course" datasize="1" arraysize="3">
+                    <parameter name="On" type="bit" arraysize="3">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="StageMix" datasize="1" arraysize="1">
+                    <parameter name="On" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="SelectedChannelSection" datasize="1" arraysize="1">
+        <parameter name="DynamicsSelectedNumber" type="bit" arraysize="1">
+            <minimum>0</minimum>
+            <maximum>1</maximum>
+            <default>0</default>
+            <step>1</step>
+        </parameter>
+    </collection>
+    <collection name="FunctionKnob" datasize="((((0 + (255 * $INPUT)) + (255 * 72)) + (255 * 36)) + (255 * 4)) + 0" arraysize="1">
+        <collection name="InputChannel" datasize="255" arraysize="$INPUT">
+            <parameter name="Setting" type="string" arraysize="1">
+                <maximum>255</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+        <collection name="Mix" datasize="255" arraysize="72">
+            <parameter name="Setting" type="string" arraysize="1">
+                <maximum>255</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+        <collection name="Matrix" datasize="255" arraysize="36">
+            <parameter name="Setting" type="string" arraysize="1">
+                <maximum>255</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+        <collection name="Stereo" datasize="255" arraysize="4">
+            <parameter name="Setting" type="string" arraysize="1">
+                <maximum>255</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="InterThreadNotification" datasize="4" arraysize="1">
+        <collection name="FunctionKnob" datasize="4" arraysize="1">
+            <parameter name="WidgetTouchedCount" type="uint32_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>0xFFFFFFFF</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="ImmersiveSound" datasize="128" arraysize="1">
+        <collection name="OBA" datasize="128" arraysize="1">
+            <collection name="Object" datasize="1" arraysize="128">
+                <parameter name="Link" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>1</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="UserSetting" datasize="25" arraysize="1">
+        <collection name="GlobalPaste" datasize="25" arraysize="1">
+            <collection name="Scene" datasize="13" arraysize="1">
+                <parameter name="Name" type="string" arraysize="1">
+                    <maximum>12</maximum>
+                    <default></default>
+                </parameter>
+                <parameter name="GroupSelect" type="uint8_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>32</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+            <collection name="ParameterBank" datasize="12" arraysize="1">
+                <parameter name="Name" type="string" arraysize="1">
+                    <maximum>12</maximum>
+                    <default></default>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="MCA" datasize="144" arraysize="1">
+        <collection name="Course" datasize="48" arraysize="3">
+            <collection name="DCA" datasize="2" arraysize="24">
+                <parameter name="Level" type="int16_t" arraysize="1">
+                    <minimum>-2000</minimum>
+                    <maximum>2000</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <unit>dB</unit>
+                    <nominal>0</nominal>
+                    <scaling>100</scaling>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+</collections>
+</function>

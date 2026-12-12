@@ -7,4 +7,4 @@ DEBUG-*
 /.yarn
 /.vscode
 .DS_Store
-docs
+/docs/

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<function name="RemoteInfo" collections="22" parameters="10" datasize="205" stringsize="10" version="01.00.00 A">
+<collections>
+    <collection name="Console" datasize="14" arraysize="2">
+        <collection name="Talkback" datasize="2" arraysize="1">
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>0</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+        </collection>
+        <collection name="Monitor" datasize="2" arraysize="2">
+            <parameter name="Level" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>0</maximum>
+                <default>-32768</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+        </collection>
+        <collection name="Sync" datasize="8" arraysize="1">
+            <collection name="toEngine" datasize="8" arraysize="1">
+                <collection name="Scene" datasize="4" arraysize="1">
+                    <parameter name="remainingNum" type="int32_t" arraysize="1">
+                        <minimum>-1</minimum>
+                        <maximum>0x7FFFFFFF</maximum>
+                        <default>-1</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Library" datasize="4" arraysize="1">
+                    <parameter name="remainingNum" type="int32_t" arraysize="1">
+                        <minimum>-1</minimum>
+                        <maximum>0x7FFFFFFF</maximum>
+                        <default>-1</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="Editor" datasize="8" arraysize="2">
+        <collection name="Sync" datasize="8" arraysize="1">
+            <collection name="toEngine" datasize="8" arraysize="1">
+                <collection name="Scene" datasize="4" arraysize="1">
+                    <parameter name="remainingNum" type="int32_t" arraysize="1">
+                        <minimum>-1</minimum>
+                        <maximum>0x7FFFFFFF</maximum>
+                        <default>-1</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+                <collection name="Library" datasize="4" arraysize="1">
+                    <parameter name="remainingNum" type="int32_t" arraysize="1">
+                        <minimum>-1</minimum>
+                        <maximum>0x7FFFFFFF</maximum>
+                        <default>-1</default>
+                        <step>1</step>
+                    </parameter>
+                </collection>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="Prefetch" datasize="161" arraysize="1">
+        <collection name="SceneList" datasize="35" arraysize="1">
+            <collection name="Candidate" datasize="7" arraysize="5">
+                <parameter name="SceneNumber" type="string" arraysize="1">
+                    <maximum>7</maximum>
+                    <default></default>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="EventList" datasize="35" arraysize="1">
+            <collection name="Candidate" datasize="7" arraysize="5">
+                <parameter name="SceneNumber" type="string" arraysize="1">
+                    <maximum>7</maximum>
+                    <default></default>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="UDKDirectRecall" datasize="35" arraysize="1">
+            <collection name="Candidate" datasize="7" arraysize="5">
+                <parameter name="SceneNumber" type="string" arraysize="1">
+                    <maximum>7</maximum>
+                    <default></default>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="Stock" datasize="56" arraysize="1">
+            <collection name="Candidate" datasize="7" arraysize="8">
+                <parameter name="SceneNumber" type="string" arraysize="1">
+                    <maximum>7</maximum>
+                    <default></default>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+</collections>
+</function>

@@ -28,6 +28,7 @@ export type ParameterOption = {
 	name: string
 	count: number
 	kind: string
+	choiceFormat?: string
 }
 
 export type ParameterDef = {
@@ -160,11 +161,6 @@ export function extractFunctionHash(mmsxlitPacket: Buffer): string | null {
 	return hash || null
 }
 
-/**
- * Read the compact Editor-to-module 0x0114 response observed after Editor
- * state sync. It is a valid protocol packet, but it is not a full MMSXLIT
- * dump: it contains one uint32 status value instead of prop7's byte array.
- */
 export function extractCompactMmsxlitStatus(packet: Buffer): number | null {
 	if (packet.length < 16) return null
 	if (packet.readUInt16BE(13) !== FLAG_MMSXLIT_DUMP || packet[15] !== RR_ACKNOWLEDGER) return null
@@ -372,11 +368,6 @@ function expectedSchemaRecords(nodes: XmlNode[], result: Array<{ kind: 'COL0' | 
 	return result
 }
 
-/**
- * Resolve a partial MMSXLIT root using its wire schema, not just its name.
- * DM7 has several collections called (for example) "Bank". The Editor sends
- * only the selected collection, so the name alone is ambiguous.
- */
 function findMatchingPartialCollection(
 	rootTree: XmlNode[],
 	name: string,
@@ -513,7 +504,6 @@ export function probeProductName(mmsxlitPacket: Buffer): string | null {
 	return null
 }
 
-/** Rewrite only the ProductName value inside a Property MMSXLIT packet. */
 export function rewriteMmsxlitProductName(packet: Buffer, productName: string): Buffer {
 	const rewritten = Buffer.from(packet)
 	const props = decodePropsFromPacket(rewritten)
@@ -552,7 +542,6 @@ export type ProbedProperty = {
 	protocolVersion: string | null
 }
 
-/** Read the identity fields from the self-describing Property MMSXLIT blob. */
 export function probeMmsxlitProperty(mmsxlitPacket: Buffer): ProbedProperty | null {
 	const props = decodePropsFromPacket(mmsxlitPacket)
 	if (props.length < 8 || props[7].wireType !== 0x11) return null
@@ -669,9 +658,6 @@ export async function parseMmsxlit(
 			return nextRecord?.kind !== 'COL0' || nextRecord.name !== firstRecord.name
 		})()
 	) {
-		// Some responses omit the function-level collection record. The first
-		// record is then the repeated inner collection (for example FX[16]),
-		// while the packet's collection/array indices identify the instance.
 		parseTree = [rootTree[0].children[0]]
 		partialNestedRootName = firstRecord.name
 		partialNestedRootIndex = extractKey(packet).arrayIndices[0] ?? 0

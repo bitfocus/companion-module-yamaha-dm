@@ -86,11 +86,6 @@ export abstract class Meter {
 		logDebug(logger, `Unsubscribed from hi=0x${highByte.toString(16).padStart(2, '0')} ch=${channelIndex}`)
 	}
 
-	/**
-	 * Return the logical meter type used by the feedback subscriptions.
-	 * DM3 puts this directly in the block type byte. DM7 uses the low byte of
-	 * the block id for the level/peak variant and uses the schema to identify GR.
-	 */
 	protected getLogicalRawType(_blockId: number, rawType: number, _entry: MeterEntry): number {
 		return rawType
 	}

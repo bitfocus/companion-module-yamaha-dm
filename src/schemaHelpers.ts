@@ -31,6 +31,15 @@ export function rawToDisplay(raw: number, minimum: number, scaling: number): num
 	return display
 }
 
+export function valueFeedbackDisplay(
+	raw: number | null | undefined,
+	minimum: number | null | undefined,
+	scaling: number,
+): number | string {
+	if (raw === FADER_OFF_RAW && minimum === FADER_OFF_RAW) return '-∞'
+	return scaleForDisplay(raw, scaling)
+}
+
 export const TAG_TO_FUNCTION: Readonly<Record<string, string>> = Object.fromEntries(
 	Object.entries(FUNCTION_TO_TAG).map(([name, tag]) => [tag, name]),
 )
@@ -41,7 +50,39 @@ export const LABEL_SOURCE_MAP: Readonly<Record<string, string>> = {
 	ToFX: 'FxBus',
 }
 
+const CHANNEL_LABEL_PREFIXES: Readonly<Record<string, string>> = {
+	InputChannel: 'CH',
+	StInChannel: 'ST IN',
+	StInputChannel: 'ST IN',
+	Mix: 'MX',
+	Matrix: 'MT',
+	FxBus: 'FX',
+	FxRtnChannel: 'FX RTN',
+	DCA: 'DCA',
+}
+
+export function formatChannelChoice(axis: string, number: number, count?: number): string {
+	if (axis === 'Stereo' && (count === 2 || count === 4)) {
+		const side = number % 2 === 1 ? 'L' : 'R'
+		return count === 2 ? `ST ${side}` : `ST ${number <= 2 ? 'A' : 'B'} ${side}`
+	}
+	return `${CHANNEL_LABEL_PREFIXES[axis] ?? axis} ${number}`
+}
+
 export const ALL_INDICES = '__all__'
+
+const DM7_INPUT_BANK_BASE = 0x01000000
+const DM7_INPUT_BANK_OFFSET = 0x10000
+const DM7_INPUTS_PER_BANK = 12
+
+export const DM7_INPUT_BANK_CHOICES = Array.from({ length: 10 }, (_, index) => ({
+	id: DM7_INPUT_BANK_BASE + index * DM7_INPUT_BANK_OFFSET,
+	label: `CH ${index * DM7_INPUTS_PER_BANK + 1}–${(index + 1) * DM7_INPUTS_PER_BANK}`,
+}))
+
+export function isDm7SelectedBank(param: ParameterDef): boolean {
+	return param.tag === 'MMIX' && param.id === 'Mixing.Console.Course.FaderBank.SelectedBank'
+}
 
 export function optionPathInfo(optionName: string): { segmentName: string; occurrence: number } {
 	const match = /^(.*)_(\d+)$/.exec(optionName)
@@ -127,8 +168,8 @@ export function getChannelLabel(
 	idx: number,
 	dataStore: DataStore | null,
 	labelConfig?: OptionLabelConfig | null,
+	fallback = formatChannelChoice(optName, idx),
 ): string {
-	const fallback = `${optName} ${idx}`
 	if (!dataStore || !labelConfig) {
 		return fallback
 	}
@@ -139,13 +180,12 @@ export function getChannelLabel(
 	const nameVal = dataStore.get(labelConfig.tag, nameKey)
 	const name = nameVal ? String(nameVal.value).trim() : ''
 
-	let defaultName = ''
-	if (labelConfig.defaultNamePath) {
+	let prefix = fallback
+	if (!CHANNEL_LABEL_PREFIXES[optName] && optName !== 'Stereo' && labelConfig.defaultNamePath) {
 		const defVal = dataStore.get(labelConfig.tag, `${base}.${labelConfig.defaultNamePath}`)
-		defaultName = defVal ? String(defVal.value).trim() : ''
+		if (defVal) prefix = String(defVal.value).trim() || fallback
 	}
 
-	const prefix = defaultName || fallback
 	return name ? `${prefix}: ${name}` : prefix
 }
 
@@ -245,7 +285,13 @@ export function makeIndexDropdowns(
 				: dataStore && labelConfig
 					? Array.from({ length: opt.count }, (_, i) => ({
 							id: i + 1,
-							label: getChannelLabel(labelSourceName, i + 1, dataStore, labelConfig),
+							label: getChannelLabel(
+								labelSourceName,
+								i + 1,
+								dataStore,
+								labelConfig,
+								formatChannelChoice(labelSourceName, i + 1, opt.count),
+							),
 						}))
 					: Array.from({ length: opt.count }, (_, i) => ({
 							id: i + 1,
@@ -291,10 +337,15 @@ export function makeIndexDropdowns(
 											? String.fromCharCode(65 + i)
 											: premiumRackLr
 												? (['L', 'R'][i] ?? `LR ${i + 1}`)
-												: `${labelSourceName} ${i + 1}`,
+												: formatChannelChoice(labelSourceName, i + 1, opt.count),
 						}))
 			choicesCache?.set(cacheKey, choices)
 		}
+		if (opt.choiceFormat)
+			choices = choices.map((choice) => ({
+				...choice,
+				label: opt.choiceFormat!.replaceAll('{index}', String(choice.id)),
+			}))
 		return {
 			id: opt.name,
 			label: isGeqRack ? 'GEQ' : isGeqAb ? 'A/B' : premiumRackBank ? 'BANK' : labelSourceName,

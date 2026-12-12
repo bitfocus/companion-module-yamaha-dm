@@ -42,8 +42,6 @@ export const WIRE_INT16 = 0x22
 export const WIRE_INT32 = 0x24
 export const WIRE_STRING = 0x31
 
-// MMIX 0x0111 parameter-change packets identify the connection role rather
-// than the mixer model.
 export const PARAMETER_CHANGE_MAGIC_CLIENT_TO_MIXER = 0xa0
 export const PARAMETER_CHANGE_MAGIC_MIXER_TO_EDITOR = 0xa1
 

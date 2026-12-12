@@ -39,7 +39,10 @@ export interface NetworkCallbacks {
 	onYmdp?: (data: Buffer) => void
 }
 
-const YSDP_TARGETS = [{ id: '', vendor: YSDP_VENDOR, name: '' }] as const
+const YSDP_TARGETS = [
+	{ id: 'DM3', vendor: YSDP_VENDOR, name: 'Yamaha DM3' },
+	{ id: 'DM7', vendor: YSDP_VENDOR, name: 'Yamaha DM7' },
+] as const
 
 export class Network {
 	private readonly callbacks: NetworkCallbacks
@@ -125,9 +128,10 @@ export class Network {
 			this.callbacks.onError(err)
 		})
 
-		sock.bind(UDP_PORT, () => {
+		sock.bind(0, '0.0.0.0', () => {
 			sock.setBroadcast(true)
-			logDevOnly(logger, `UDP socket bound on port ${UDP_PORT} — sending YSDP broadcasts`)
+			const localPort = sock.address().port
+			logDevOnly(logger, `YSDP listening on UDP ${localPort} — sending broadcasts to UDP ${UDP_PORT}`)
 			this.sendYsdpBroadcasts()
 			this.discoveryRebroadcastTimer = setInterval(() => this.sendYsdpBroadcasts(), YSDP_REBROADCAST_INTERVAL_MS)
 		})
@@ -207,7 +211,7 @@ export class Network {
 		}
 
 		if (ysdpStat === YSDP_STATUS_FULL) {
-			logger.warn(`YSDP: mixer at ${senderIp} has no free connection slots`)
+			logDebug(logger, `YSDP: mixer at ${senderIp} has no free connection slots`)
 			this.callbacks.onDiscovered({ ip: senderIp, model: '', unitId: '', name: '', mac: '', available: false })
 			return
 		}
@@ -224,24 +228,24 @@ export class Network {
 		const unitId = strings[2] ?? ''
 		const name = strings[3] ?? ''
 
-		logDevOnly(logger, `YSDP: found "${name}" model=${model} unit=${unitId} mac=${mac} at ${senderIp}`)
+		logDebug(logger, `YSDP: reply from "${name}" model=${model} unit=${unitId} mac=${mac} at ${senderIp}`)
 		this.callbacks.onDiscovered({ ip: senderIp, model, unitId, name, mac, available: true })
 	}
 
-	connect(host: string): void {
+	connect(host: string, port = TCP_PORT): void {
 		if (this.tcpSocket !== null) {
 			logger.warn('connect: already connected — ignoring')
 			return
 		}
 
-		logDevOnly(logger, `TCP connecting to ${host}:${TCP_PORT}`)
+		logDevOnly(logger, `TCP connecting to ${host}:${port}`)
 		this.receiveBuffer = Buffer.alloc(0)
 
-		const socket = createConnection({ host, port: TCP_PORT })
+		const socket = createConnection({ host, port })
 		this.tcpSocket = socket
 
 		socket.on('connect', () => {
-			logDevOnly(logger, `TCP connected to ${host}:${TCP_PORT}`)
+			logDevOnly(logger, `TCP connected to ${host}:${port}`)
 			this.callbacks.onConnected()
 		})
 
@@ -307,6 +311,8 @@ function buildYsdpRequest(modelId: string, vendor: string, modelName: string): B
 		modelIdBytes,
 		Buffer.from([modelNameBytes.length]),
 		modelNameBytes,
+
+		Buffer.from([0x00]),
 	])
 
 	const payload = Buffer.concat([

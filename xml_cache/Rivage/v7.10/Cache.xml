@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<function name="Cache" collections="4" parameters="4" datasize="74" stringsize="1" version="01.00.00 A">
+<collections>
+    <collection name="UnitStatus" datasize="74" arraysize="1">
+        <collection name="AutoSync" datasize="74" arraysize="1">
+            <parameter name="Permission" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>1</default>
+                <step>1</step>
+            </parameter>
+            <collection name="LastChangedFile" datasize="73" arraysize="1">
+                <parameter name="isRemove" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+                <parameter name="FileName" type="string" arraysize="1">
+                    <maximum>40</maximum>
+                    <default></default>
+                </parameter>
+                <parameter name="FileUuid" type="uint8_t" arraysize="32">
+                    <minimum>0</minimum>
+                    <maximum>0xFF</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+</collections>
+</function>

@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<function name="Processing" collections="17" parameters="16" datasize="4704" stringsize="16">
+<collections>
+    <collection name="Pancake" datasize="408" arraysize="6">
+        <collection name="InputPort" datasize="20" arraysize="16">
+            <parameter name="Phase" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <collection name="HeadAmp" datasize="6" arraysize="1">
+                <parameter name="48V" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>31</kind>
+                </parameter>
+                <parameter name="Gain" type="int16_t" arraysize="1">
+                    <minimum>-600</minimum>
+                    <maximum>6600</maximum>
+                    <default>-600</default>
+                    <step>100</step>
+                    <unit>dB</unit>
+                    <scaling>100</scaling>
+                    <kind>2</kind>
+                </parameter>
+                <collection name="Compensation" datasize="3" arraysize="1">
+                    <parameter name="On" type="bit" arraysize="1">
+                        <minimum>0</minimum>
+                        <maximum>1</maximum>
+                        <default>0</default>
+                        <step>1</step>
+                        <kind>66</kind>
+                    </parameter>
+                    <parameter name="Gain" type="int16_t" arraysize="1">
+                        <minimum>-600</minimum>
+                        <maximum>6600</maximum>
+                        <default>-600</default>
+                        <step>100</step>
+                        <unit>dB</unit>
+                        <scaling>100</scaling>
+                    </parameter>
+                </collection>
+            </collection>
+            <collection name="Silk" datasize="13" arraysize="1">
+                <parameter name="On" type="bit" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>1</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <kind>66</kind>
+                </parameter>
+                <parameter name="Texture" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>100</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                    <scaling>10</scaling>
+                    <kind>55</kind>
+                </parameter>
+                <parameter name="Type" type="string" arraysize="1">
+                    <maximum>8</maximum>
+                    <default>Red</default>
+                    <kind>55</kind>
+                </parameter>
+            </collection>
+        </collection>
+        <collection name="MSDecode" datasize="3" arraysize="8">
+            <parameter name="On" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <parameter name="SideGain" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>0</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <scaling>100</scaling>
+                <kind>30</kind>
+            </parameter>
+        </collection>
+        <collection name="OutputPort" datasize="4" arraysize="16">
+            <collection name="Patch" datasize="4" arraysize="1">
+                <parameter name="Source" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>0xFFFFFFFFUL</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="MY" datasize="104" arraysize="2">
+        <collection name="InputPort" datasize="1" arraysize="16">
+            <parameter name="Phase" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+        </collection>
+        <collection name="MSDecode" datasize="3" arraysize="8">
+            <parameter name="On" type="bit" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+                <kind>31</kind>
+            </parameter>
+            <parameter name="SideGain" type="int16_t" arraysize="1">
+                <minimum>-32768</minimum>
+                <maximum>1000</maximum>
+                <default>0</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <scaling>100</scaling>
+                <kind>30</kind>
+            </parameter>
+        </collection>
+        <collection name="OutputPort" datasize="4" arraysize="16">
+            <collection name="Patch" datasize="4" arraysize="1">
+                <parameter name="Source" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>0xFFFFFFFFUL</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+    <collection name="HC" datasize="1024" arraysize="2">
+        <collection name="OutputPort" datasize="4" arraysize="256">
+            <collection name="Patch" datasize="4" arraysize="1">
+                <parameter name="Source" type="uint32_t" arraysize="1">
+                    <minimum>0</minimum>
+                    <maximum>0xFFFFFFFFUL</maximum>
+                    <default>0</default>
+                    <step>1</step>
+                </parameter>
+            </collection>
+        </collection>
+    </collection>
+</collections>
+</function>

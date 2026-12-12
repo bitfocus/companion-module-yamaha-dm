@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<function name="Backup" collections="7" parameters="4" datasize="224" stringsize="12">
+<collections>
+    <collection name="Pancake" datasize="32" arraysize="3">
+        <collection name="InputPort" datasize="2" arraysize="8">
+            <parameter name="PortTrim" type="int16_t" arraysize="1">
+                <minimum>-150</minimum>
+                <maximum>150</maximum>
+                <default>0</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+        </collection>
+        <collection name="OutputPort" datasize="2" arraysize="8">
+            <parameter name="PortTrim" type="int16_t" arraysize="1">
+                <minimum>-150</minimum>
+                <maximum>150</maximum>
+                <default>0</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+        </collection>
+    </collection>
+    <collection name="MY" datasize="64" arraysize="2">
+        <collection name="InputPort" datasize="2" arraysize="16">
+            <parameter name="PortTrim" type="int16_t" arraysize="1">
+                <minimum>-150</minimum>
+                <maximum>150</maximum>
+                <default>0</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+        </collection>
+        <collection name="OutputPort" datasize="2" arraysize="16">
+            <parameter name="PortTrim" type="int16_t" arraysize="1">
+                <minimum>-150</minimum>
+                <maximum>150</maximum>
+                <default>0</default>
+                <step>1</step>
+                <unit>dB</unit>
+                <nominal>0</nominal>
+                <scaling>100</scaling>
+            </parameter>
+        </collection>
+    </collection>
+</collections>
+</function>

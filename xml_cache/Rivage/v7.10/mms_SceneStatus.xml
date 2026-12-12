@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<function name="SceneStatus" collections="3" parameters="4" datasize="194000" stringsize="2">
+<collections>
+    <collection name="Bank" datasize="194000" arraysize="1">
+        <collection name="Info" datasize="194" arraysize="1000">
+            <parameter name="DataType" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>0</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Protect" type="uint8_t" arraysize="1">
+                <minimum>0</minimum>
+                <maximum>1</maximum>
+                <default>0</default>
+                <step>1</step>
+            </parameter>
+            <parameter name="Title" type="string" arraysize="1">
+                <maximum>64</maximum>
+                <default></default>
+            </parameter>
+            <parameter name="Comment" type="string" arraysize="1">
+                <maximum>128</maximum>
+                <default></default>
+            </parameter>
+        </collection>
+    </collection>
+</collections>
+</function>

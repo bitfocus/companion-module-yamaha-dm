@@ -6,6 +6,7 @@ import { probeDmModel, type DM } from './DM.js'
 import { DM3, DM3Editor, DM3S, DM3SEditor } from './DM3.js'
 import { DM7, DM7Editor, DM7C, DM7CEditor } from './DM7.js'
 import { TF1, TF1Editor, TF3, TF3Editor, TF5, TF5Editor, TFRack, TFRackEditor } from './TF.js'
+import { Rivage, RivageEditor } from './Rivage.js'
 import { Network } from './network.js'
 import { TCP_PORT } from './protocol.js'
 
@@ -49,14 +50,12 @@ export const MODEL_VARIANTS: readonly ModelVariant[] = [
 		classes: { mixer: DM7C, editor: DM7CEditor },
 	},
 	{
-		// DM5 currently uses the DM7 protocol and schema implementation.
 		id: 'DM5',
 		label: 'Yamaha DM5',
 		rawModelStrings: ['DM5'],
 		classes: { mixer: DM7, editor: DM7Editor },
 	},
 	{
-		// DM5C currently uses the same DM7-family protocol and schema implementation.
 		id: 'DM5C',
 		label: 'Yamaha DM5C',
 		rawModelStrings: ['DM5C'],
@@ -85,6 +84,12 @@ export const MODEL_VARIANTS: readonly ModelVariant[] = [
 		label: 'Yamaha TF-Rack',
 		rawModelStrings: ['TFRack'],
 		classes: { mixer: TFRack, editor: TFRackEditor },
+	},
+	{
+		id: 'Rivage',
+		label: 'Yamaha Rivage',
+		rawModelStrings: ['Rivage', 'RIVAGE', 'RIVAGE PM'],
+		classes: { mixer: Rivage, editor: RivageEditor },
 	},
 ]
 

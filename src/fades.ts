@@ -120,8 +120,7 @@ export class FadeEngine {
 			this.jobs.set(key, job)
 			if (abortHandler) {
 				signal?.addEventListener('abort', abortHandler, { once: true })
-				// addEventListener() does not invoke the handler for a signal that
-				// was aborted immediately before it was registered.
+
 				if (signal?.aborted) {
 					this.cancel(key, signal.reason ?? new Error('Fade aborted'))
 					return

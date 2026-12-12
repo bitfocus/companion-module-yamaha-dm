@@ -3,6 +3,8 @@ import { join } from 'path'
 import {
 	ALL_FUNCTION_TAGS,
 	RR_ACKNOWLEDGER,
+	WIRE_INT32,
+	WIRE_UINT32,
 	YMDP_DM7_MULTICAST_GROUP,
 	type ChinfoChannelType,
 	type ModelConfig,
@@ -12,7 +14,8 @@ import { EditorServer } from './editor.js'
 import { Meter, type MeterEntry } from './meters.js'
 import { DEFAULT_STRIP_CONFIGS, type PresetModelConfig } from './presets.js'
 import { getCacheDir } from './schemaLoader.js'
-import { parseMmsxlit } from './parsing.js'
+import { parseMmsxlit, type ParameterDef } from './parsing.js'
+import { DM7_MATRIX_SOURCE_BASE, DM7_MIX_SOURCE_BASE, DM7_STEREO_SOURCE_BASE } from './sourceInfo.js'
 import {
 	buildEevtRequestWithRr,
 	buildLibraryUContentRequest,
@@ -38,6 +41,40 @@ function extractChannelLibraryMmsxlit(file: Buffer, mmsName: string): Buffer | n
 		searchOffset += 7
 	}
 	return null
+}
+
+function extractChannelLibraryHeadAmp(file: Buffer): Buffer | null {
+	let searchOffset = 0
+	while ((searchOffset = file.indexOf(Buffer.from('MMSXLIT'), searchOffset, 'ascii')) >= 0) {
+		if (searchOffset + 88 <= file.length) {
+			const schemaSize = file.readUInt32LE(searchOffset + 80)
+			const payloadSize = file.readUInt32LE(searchOffset + 84)
+			const schemaStart = searchOffset + 88
+			const end = schemaStart + schemaSize + payloadSize
+			if (
+				end <= file.length &&
+				schemaSize >= 48 &&
+				file.subarray(schemaStart, schemaStart + 4).toString('ascii') === 'COL0' &&
+				file
+					.subarray(schemaStart + 4, schemaStart + 32)
+					.toString('ascii')
+					.replace(/\0.*$/, '') === 'HeadAmp'
+			) {
+				return Buffer.from(file.subarray(searchOffset, end))
+			}
+		}
+		searchOffset += 7
+	}
+	return null
+}
+
+function renameChannelLibraryMmsxlit(blob: Buffer, mmsName: string): Buffer {
+	const renamed = Buffer.from(blob)
+	if (renamed.length >= 44 && renamed.subarray(0, 7).toString('ascii') === 'MMSXLIT') {
+		renamed.fill(0, 8, 44)
+		Buffer.from(mmsName, 'ascii').copy(renamed, 8, 0, 36)
+	}
+	return renamed
 }
 
 const DM7_STEREO_NAMES = ['ST A L', 'ST A R', 'ST B L', 'ST B R'] as const
@@ -141,7 +178,66 @@ function dm7BuildChinfo(type: ChinfoChannelType, num: number, stereoIndex: 0 | 1
 	return null
 }
 
+function buildDm7InputPatchSourceChoices(params: ParameterDef[], model: string): Array<{ id: string; label: string }> {
+	const getSchemaCount = (tag: string, path: string, axis: string, fallback: number): number => {
+		let count = 0
+		for (const param of params) {
+			if (param.tag !== tag || !param.id.startsWith(path)) continue
+			for (const option of param.options) {
+				if (option.name === axis) count = Math.max(count, option.count)
+			}
+		}
+		return count || fallback
+	}
+	const choices: Array<{ id: string; label: string }> = [{ id: 'source:0', label: 'None' }]
+	const add = (value: number, label: string): void => {
+		choices.push({ id: `source:${value >>> 0}`, label })
+	}
+	const omniCount =
+		model === 'DM7C' || model === 'DM5' || model === 'DM5C'
+			? 16
+			: getSchemaCount('MPRC', 'Processing.Omni.InputPort.', 'InputPort', 32)
+	for (let n = 1; n <= omniCount; n++) add(0x01401000 + n - 1, `OMNI ${n}`)
+	const danteCount = getSchemaCount('MPRC', 'Processing.Dante.OutputPort.', 'OutputPort', 144)
+	for (let n = 1; n <= danteCount; n++) add(0x01a00000 + n - 1, `DANTE ${n}`)
+	for (let n = 1; n <= 18; n++) add(0x01c00000 + n - 1, `USB ${n}`)
+	const pyCount = getSchemaCount('MPRC', 'Processing.PY.OutputPort.', 'OutputPort', 64)
+	for (let n = 1; n <= pyCount; n++) add(0x02c00000 + n - 1, `PY ${n}`)
+	for (let group = 0; group < 4; group++) {
+		for (let n = 1; n <= 16; n++) {
+			const letter = String.fromCharCode(65 + group)
+			for (let side = 0; side < 2; side++) {
+				add(0x06600000 + (group << 15) + ((n - 1) << 4) + side, `Premium ${letter}${n} ${side === 0 ? 'L' : 'R'}`)
+			}
+		}
+	}
+	for (let n = 1; n <= 16; n++) {
+		add(0x06c00000 + ((n - 1) << 4), `FX ${n}L(A)`)
+		add(0x06c00000 + ((n - 1) << 4) + 1, `FX ${n}R(B)`)
+	}
+	const mixCount = getSchemaCount('MMIX', 'Mixing.Mix.', 'Mix', 48)
+	for (let n = 1; n <= mixCount; n++) add(DM7_MIX_SOURCE_BASE + n - 1, `MX ${n}`)
+	const matrixCount = getSchemaCount('MMIX', 'Mixing.Matrix.', 'Matrix', 12)
+	for (let n = 1; n <= matrixCount; n++) add(DM7_MATRIX_SOURCE_BASE + n - 1, `MT ${n}`)
+	const stereoCount = Math.min(4, getSchemaCount('MMIX', 'Mixing.Stereo.', 'Stereo', 4))
+	const stereoLabels = ['ST A L', 'ST A R', 'ST B L', 'ST B R']
+	for (let n = 0; n < stereoCount; n++) add(DM7_STEREO_SOURCE_BASE + ((n >> 1) << 4) + (n & 1), stereoLabels[n])
+	for (let bus = 0; bus < 2; bus++) {
+		for (let side = 0; side < 2; side++)
+			add(0x05000000 + (bus << 4) + side, `CUE${bus === 0 ? 'A' : 'B'} ${side === 0 ? 'L' : 'R'}`)
+	}
+	add(0x07801000, 'PB L')
+	add(0x07801001, 'PB R')
+	return choices
+}
+
 export class DM7<TConfig extends DmInstanceTypes> extends DM<TConfig> {
+	public override getInputPatchSourceChoices(): readonly { id: string; label: string }[] {
+		const configuredModel = String((this.getConfig() as unknown as { model?: string }).model ?? '')
+		const model = configuredModel.startsWith('DM') ? configuredModel : this.getModelName()
+		return buildDm7InputPatchSourceChoices(this.schema.getAllParameters(), model)
+	}
+
 	public getModelName(): string {
 		return 'DM7'
 	}
@@ -206,10 +302,6 @@ export class DM7<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 	}
 
 	protected override sendLibraryMetadataResponse(path: string, statusArgs: string, requestContents = true): void {
-		// Match the Editor trace: metadata reply + sync status, followed by an
-		// explicit first content-range request at offset zero. The initial range
-		// request is essential; waiting for an unsolicited first chunk shifts the
-		// mixer's range sequence and can leave a hole in the cached file.
 		const metadataAndStatus = Buffer.concat([
 			buildLibraryURequest(path, this.getLibraryNamespace(path)),
 			buildEevtRequestWithRr('NotifySyncStatus', statusArgs, RR_ACKNOWLEDGER),
@@ -317,7 +409,13 @@ export class DM7<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 		return edited
 	}
 
-	private getProcessingPortIndex(destinationChannelIndex: number): number | null {
+	private getHaDestination(
+		destinationChannelIndex: number,
+	):
+		| { type: 'omni'; portIndex: number }
+		| { type: 'dante'; ioUnitIndex: number; inputPortIndex: number }
+		| { type: 'none' }
+		| null {
 		const channel = destinationChannelIndex + 1
 		const selectPath = `Mixing.InputChannel[${channel}].InPatch.Select`
 		const selectedBank = Number(this.dataStore.get('MMIX', selectPath)?.value ?? 0) + 1
@@ -327,17 +425,168 @@ export class DM7<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 			const unsignedSource = source >>> 0
 			if ((unsignedSource & 0xffffff00) === 0x01401000) {
 				const portIndex = unsignedSource & 0xff
-				if (portIndex < 32) return portIndex
+				if (portIndex < 32) return { type: 'omni', portIndex }
 			}
 			const decoded = this.decodeChinfo(source)
-			if (decoded.type === 'input' && decoded.number > 0) return decoded.number - 1
-			logger.warn(
-				`getProcessingPortIndex: cannot map ${sourcePath} ChId=0x${unsignedSource.toString(16)} to an HA input port`,
+			if (decoded.type === 'input' && decoded.number > 0) return { type: 'omni', portIndex: decoded.number - 1 }
+
+			if ((unsignedSource & 0x0ff00000) === 0x01a00000) {
+				const dantePoolInput = (unsignedSource & 0xff) + 1
+				const networkMatches = new Map<string, { ioUnitIndex: number; inputPortIndex: number }>()
+				for (let networkIndex = 1; networkIndex <= 2; networkIndex++) {
+					const networkPatchPath = `Setup.DanteNetwork[${networkIndex}].InputPort[${dantePoolInput}].Patch.Source`
+					const configuredSource = this.dataStore.get('MSUP', networkPatchPath)?.value
+					const statusSource = this.dataStore.get(
+						'MSTS',
+						`Status.DanteNetwork[${networkIndex}].InputPort[${dantePoolInput}].Patch.Source`,
+					)?.value
+					const networkSource = typeof configuredSource === 'number' ? configuredSource : statusSource
+					if (typeof networkSource !== 'number') continue
+					const unsignedNetworkSource = networkSource >>> 0
+					if ((unsignedNetworkSource & 0xffff0000) !== 0x44000000) continue
+
+					const ioUnitIndex = (unsignedNetworkSource >>> 12) & 0xff
+					const inputPortIndex = (unsignedNetworkSource & 0xff) + 1
+					if (ioUnitIndex < 1 || ioUnitIndex > 24 || inputPortIndex > 128) continue
+					networkMatches.set(`${ioUnitIndex}:${inputPortIndex}`, { ioUnitIndex, inputPortIndex })
+				}
+				const networkDestinations = [...networkMatches.values()]
+				if (networkDestinations.length === 1) {
+					const destination = networkDestinations[0]
+					let hasWirelessMicAssignment = false
+					for (let micIndex = 1; micIndex <= 8; micIndex++) {
+						const micAssignPath = `Setup.DanteRemoteControl.IOUnit[${destination.ioUnitIndex}].WirelessMic.Mic[${micIndex}].PortAssign`
+						const micAssignment = this.dataStore.get('MSUP', micAssignPath)?.value
+						if (typeof micAssignment === 'number' && micAssignment > 0) {
+							hasWirelessMicAssignment = true
+							break
+						}
+					}
+					if (hasWirelessMicAssignment) {
+						logger.debug(
+							`getHaDestination: Dante IOUnit ${destination.ioUnitIndex} is assigned to wireless mic control; skipping HA recall`,
+						)
+						return { type: 'none' }
+					}
+					return { type: 'dante', ...destination }
+				}
+				if (networkDestinations.length > 1) {
+					logger.warn(
+						`getHaDestination: Dante pool input ${dantePoolInput} maps to multiple remote HA ports: ${networkDestinations.map((match) => `IOUnit ${match.ioUnitIndex} port ${match.inputPortIndex}`).join(', ')}`,
+					)
+					return null
+				}
+				const matches: Array<{ ioUnitIndex: number; inputPortIndex: number }> = []
+				for (let ioUnitIndex = 1; ioUnitIndex <= 24; ioUnitIndex++) {
+					const mounted = this.dataStore.get(
+						'MSUP',
+						`Setup.DanteRemoteControl.IOUnit[${ioUnitIndex}].DeviceMount`,
+					)?.value
+					if (typeof mounted === 'number' && mounted === 0) continue
+
+					for (let inputPortIndex = 1; inputPortIndex <= 256; inputPortIndex++) {
+						const assignPath = `Setup.DantePool.IOUnit[${ioUnitIndex}].Port[${inputPortIndex}].Assign`
+						const assignedInput = this.dataStore.get('MSUP', assignPath)?.value
+						if (typeof assignedInput !== 'number' || assignedInput !== dantePoolInput) continue
+
+						if (inputPortIndex > 128) continue
+						let hasWirelessMicAssignment = false
+						for (let micIndex = 1; micIndex <= 8; micIndex++) {
+							const micAssignPath = `Setup.DanteRemoteControl.IOUnit[${ioUnitIndex}].WirelessMic.Mic[${micIndex}].PortAssign`
+							const micAssignment = this.dataStore.get('MSUP', micAssignPath)?.value
+							if (typeof micAssignment === 'number' && micAssignment > 0) {
+								hasWirelessMicAssignment = true
+								break
+							}
+						}
+						if (hasWirelessMicAssignment) {
+							logger.warn(
+								`getHaDestination: Dante IOUnit ${ioUnitIndex} has wireless mic assignments; wireless recall is not supported`,
+							)
+							continue
+						}
+						matches.push({ ioUnitIndex, inputPortIndex })
+					}
+				}
+				if (matches.length === 1) return { type: 'dante', ...matches[0] }
+				logger.warn(
+					`getHaDestination: ${matches.length === 0 ? 'no' : 'multiple'} DantePool.IOUnit.Port.Assign entries map to input ${dantePoolInput}${matches.length > 1 ? `: ${matches.map((match) => `IOUnit ${match.ioUnitIndex} port ${match.inputPortIndex}`).join(', ')}` : ''} for ${sourcePath}`,
+				)
+				return null
+			}
+			logger.debug(
+				`getHaDestination: ${sourcePath} ChId=0x${unsignedSource.toString(16)} has no HA endpoint; skipping HA recall`,
 			)
+			return { type: 'none' }
 		} else {
-			logger.warn(`getProcessingPortIndex: no numeric active patch source at ${sourcePath}`)
+			logger.debug(`getHaDestination: no numeric active patch source at ${sourcePath}; skipping HA recall`)
+			return { type: 'none' }
 		}
-		return null
+	}
+
+	private getChannelLibraryHaValues(haBlob: Buffer): Map<string, number> | null {
+		if (haBlob.length < 88 || haBlob.subarray(0, 7).toString('ascii') !== 'MMSXLIT') return null
+		const schemaSize = haBlob.readUInt32LE(80)
+		const payloadSize = haBlob.readUInt32LE(84)
+		const schemaStart = 88
+		const payloadStart = schemaStart + schemaSize
+		if (
+			payloadStart + payloadSize > haBlob.length ||
+			schemaSize < 48 ||
+			haBlob.subarray(schemaStart, schemaStart + 4).toString('ascii') !== 'COL0' ||
+			haBlob
+				.subarray(schemaStart + 4, schemaStart + 32)
+				.toString('ascii')
+				.replace(/\0.*$/, '') !== 'HeadAmp' ||
+			haBlob.readUInt32LE(schemaStart + 40) !== payloadSize
+		) {
+			return null
+		}
+
+		const haValues = new Map<string, number>()
+		const expectedTypes = new Map([
+			['48V', { type: 2, itemSize: 0 }],
+			['Gain', { type: 1, itemSize: 2 }],
+			['CompensationOn', { type: 2, itemSize: 0 }],
+			['CompensationGain', { type: 1, itemSize: 2 }],
+		])
+		let schemaOffset = schemaStart + 48
+		let valueOffset = payloadStart
+		while (schemaOffset < payloadStart) {
+			if (
+				schemaOffset + 32 > payloadStart ||
+				haBlob.subarray(schemaOffset, schemaOffset + 3).toString('ascii') !== 'PR '
+			) {
+				return null
+			}
+			const name = haBlob
+				.subarray(schemaOffset + 8, schemaOffset + 32)
+				.toString('ascii')
+				.replace(/\0.*$/, '')
+			const type = haBlob[schemaOffset + 3]
+			const itemSize = haBlob.readUInt16LE(schemaOffset + 4)
+			const arraySize = haBlob.readUInt16LE(schemaOffset + 6)
+			const expected = expectedTypes.get(name)
+			const storedSize = (itemSize || 1) * arraySize
+			if (
+				!expected ||
+				type !== expected.type ||
+				itemSize !== expected.itemSize ||
+				arraySize !== 1 ||
+				valueOffset + storedSize > payloadStart + payloadSize
+			) {
+				return null
+			}
+			const value = itemSize === 2 ? haBlob.readInt16LE(valueOffset) : haBlob.readUInt8(valueOffset)
+			haValues.set(name, value)
+			schemaOffset += 32
+			valueOffset += storedSize
+		}
+		if (schemaOffset !== payloadStart || valueOffset !== payloadStart + payloadSize || haValues.size !== 4) {
+			logger.warn(`getChannelLibraryHaValues: expected four HeadAmp fields, parsed ${haValues.size}`)
+			return null
+		}
+		return haValues
 	}
 
 	public override async sendChannelLibraryToChannels(
@@ -356,20 +605,28 @@ export class DM7<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 			return false
 		}
 		const mixing = includeMixing ? extractChannelLibraryMmsxlit(file, 'Mixing') : null
-		const processing = includeProcessing ? extractChannelLibraryMmsxlit(file, 'Processing') : null
-		if (
-			(includeMixing && mixing === null) ||
-			(includeProcessing && processing === null) ||
-			(!includeMixing && !includeProcessing)
-		) {
+		const processing = includeProcessing ? extractChannelLibraryHeadAmp(file) : null
+		if ((includeMixing && mixing === null) || (!includeMixing && (!includeProcessing || processing === null))) {
 			logger.warn(`sendChannelLibrary: requested sections unavailable in ${filePath}`)
 			return false
 		}
+		if (includeProcessing && processing === null) {
+			logger.debug(`sendChannelLibrary: no HA section in ${filePath}; recalling Mixing only`)
+		}
+
+		const haValues = processing !== null ? this.getChannelLibraryHaValues(processing) : null
+		if (processing !== null && haValues === null) return false
 
 		const writes: Array<{ tag: string; name: string; blob: Buffer; index: number }> = []
+		const danteWrites: Array<{ ioUnitIndex: number; inputPortIndex: number }> = []
 		for (const destinationChannelIndex of destinationChannelIndices) {
-			const processingPortIndex = processing !== null ? this.getProcessingPortIndex(destinationChannelIndex) : null
-			if (processing !== null && processingPortIndex === null) return false
+			const haDestination = processing !== null ? this.getHaDestination(destinationChannelIndex) : null
+			if (processing !== null && haDestination === null) {
+				logger.warn(
+					`sendChannelLibrary: HA destination could not be resolved for InputChannel[${destinationChannelIndex + 1}]`,
+				)
+				return false
+			}
 			let destinationMixing = mixing
 			if (mixing !== null && (preservePatch || preserveNameColor)) {
 				destinationMixing = await this.editDestinationMixing(
@@ -382,14 +639,59 @@ export class DM7<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 			}
 			if (destinationMixing !== null)
 				writes.push({ tag: 'MMIX', name: 'Mixing', blob: destinationMixing, index: destinationChannelIndex })
-			if (processing !== null && processingPortIndex !== null)
-				writes.push({ tag: 'MPRC', name: 'Processing', blob: processing, index: processingPortIndex })
+			if (processing !== null && haDestination?.type === 'omni')
+				writes.push({
+					tag: 'MPRC',
+					name: 'Processing',
+					blob: renameChannelLibraryMmsxlit(processing, 'Processing'),
+					index: haDestination.portIndex,
+				})
+			if (processing !== null && haDestination?.type === 'dante') danteWrites.push(haDestination)
+		}
+
+		const danteParameterWrites: Array<{
+			collectionIndices: number[]
+			arrayIndices: number[]
+			value: number
+			wireType: number
+		}> = []
+		if (haValues !== null) {
+			const fields: Array<{ name: string; wireType: number }> = [
+				{ name: '48V', wireType: WIRE_UINT32 },
+				{ name: 'Gain', wireType: WIRE_INT32 },
+				{ name: 'CompensationOn', wireType: WIRE_UINT32 },
+				{ name: 'CompensationGain', wireType: WIRE_INT32 },
+			]
+			for (const destination of danteWrites) {
+				for (const field of fields) {
+					const path = `DanteRemoteControl.IOUnit[${destination.ioUnitIndex}].InputPort[${destination.inputPortIndex}].HeadAmp.${field.name}`
+					const indices = this.schemaIndex.lookupByPath('MMIX', path)
+					const value = haValues.get(field.name)
+					if (!indices || value === undefined) {
+						logger.warn(`sendChannelLibrary: cannot resolve Dante HA field Mixing.${path}`)
+						return false
+					}
+					danteParameterWrites.push({ ...indices, value, wireType: field.wireType })
+				}
+			}
 		}
 
 		for (const write of writes) {
 			void this.sendRaw(buildMmsxlitDumpPacket(write.tag, write.name, write.blob, write.index))
 			logger.debug(
 				`sendChannelLibrary: sent ${write.tag} ${write.name} to index ${write.index} (${write.blob.byteLength} bytes)`,
+			)
+		}
+		for (const write of danteParameterWrites) {
+			await this.sendParameterChange(
+				'MMIX',
+				'Mixing',
+				write.collectionIndices,
+				write.arrayIndices,
+				write.value,
+				write.wireType,
+				undefined,
+				true,
 			)
 		}
 		return true
@@ -405,6 +707,12 @@ export class DM7<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 }
 
 export class DM7Editor<TConfig extends DmInstanceTypes> extends EditorServer<TConfig> {
+	public override getInputPatchSourceChoices(): readonly { id: string; label: string }[] {
+		const configuredModel = String((this.getConfig() as unknown as { model?: string }).model ?? '')
+		const model = configuredModel.startsWith('DM') ? configuredModel : this.getModelName()
+		return buildDm7InputPatchSourceChoices(this.schema.getAllParameters(), model)
+	}
+
 	public getModelName(): string {
 		return 'DM7'
 	}

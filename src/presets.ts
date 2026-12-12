@@ -172,7 +172,7 @@ function baseElements(): SomeButtonGraphicsElement[] {
 			y: 0,
 			width: 62,
 			height: 100,
-			value: { isExpression: true, value: '$(local:f)' },
+			value: { isExpression: true, value: 'isNumber($(local:f)) ? $(local:f) : -100' },
 			min: -60,
 			max: 10,
 			origin: -60,
@@ -261,7 +261,13 @@ function stripLocalVariables(cfg: StripConfig): CompanionPresetLocalVariable<Mod
 	const sides = stripSides(cfg)
 	const primary = sides[0].channel
 	const vars: CompanionPresetLocalVariable<ModuleSchema['feedbacks']>[] = []
-	if (!cfg.stereo) vars.push({ variableType: 'simple', variableName: 'Channel', startupValue: 1 })
+	if (!cfg.stereo)
+		vars.push({
+			variableType: 'simple',
+			variableName: 'Channel',
+			headline: 'Choose the channel to show',
+			startupValue: 1,
+		})
 	vars.push({
 		variableType: 'feedback',
 		variableName: 'n',
@@ -357,7 +363,7 @@ function tapTempoPreset(
 				color: {
 					isExpression: true,
 					value: isBpm
-						? 'blink($(local:diff), 0.1) ? "rgb(255,0,0)" : 0'
+						? '$(local:tap) > 0 ? blink(60000 / $(local:tap), 0.1) ? "rgb(255,0,0)" : 0 : 0'
 						: 'blink($(local:tap), 0.1) ? "rgb(255,0,0)" : 0',
 				},
 			},

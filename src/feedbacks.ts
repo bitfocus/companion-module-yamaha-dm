@@ -3,13 +3,14 @@ import { logDetail } from './devMode.js'
 import type {
 	CompanionFeedbackDefinition,
 	CompanionFeedbackDefinitions,
+	CompanionFeedbackSchema,
 	CompanionOptionValues,
 } from '@companion-module/base'
 import type ModuleInstance from './main.js'
 import type { ParameterDef } from './parsing.js'
 import type { DataStore } from './dataStore.js'
+import { buildSourceInfoChoices, getSourceInfoLabel, isSourceInfoKind } from './sourceInfo.js'
 import {
-	scaleForDisplay,
 	makeParamLabel,
 	buildIndexedPath,
 	makeIndexDropdowns,
@@ -20,12 +21,13 @@ import {
 	ALL_INDICES,
 	hasKnownAccessType,
 	hasReadAccess,
+	valueFeedbackDisplay,
 	type ChannelChoicesCache,
 } from './schemaHelpers.js'
 
 const logger = createModuleLogger('Feedbacks')
 
-export type FeedbacksSchema = Record<string, { type: 'boolean' | 'value' | 'advanced'; options: CompanionOptionValues }>
+export type FeedbacksSchema = Record<string, CompanionFeedbackSchema<CompanionOptionValues>>
 
 type NestedValue<T> = T | NestedValue<T>[]
 
@@ -77,9 +79,17 @@ function buildMeterFeedbacks(self: ModuleInstance, feedbacks: CompanionFeedbackD
 	}
 
 	const channelTypes = [...new Set([...schema.values()].map((e) => e.channelType))]
+	const channelCounts = new Map<string, number>()
+	for (const param of mixer.schema.getAllParameters()) {
+		for (const option of param.options) {
+			const count = channelCounts.get(option.name) ?? 0
+			if (option.count > count) channelCounts.set(option.name, option.count)
+		}
+	}
 
 	for (const channelType of channelTypes) {
 		const entries = [...schema.values()].filter((e) => e.channelType === channelType)
+		const channelCount = channelCounts.get(channelType)
 		const pickPoints = [...new Set(entries.map((e) => e.pickPoint))]
 		const feedbackId = `meter.${channelType}`
 
@@ -110,7 +120,7 @@ function buildMeterFeedbacks(self: ModuleInstance, feedbacks: CompanionFeedbackD
 					label: 'Channel',
 					default: 1,
 					min: 1,
-					max: 40,
+					max: channelCount ?? Number.MAX_SAFE_INTEGER,
 				},
 				{
 					id: 'peakHold',
@@ -180,6 +190,14 @@ export function BuildFeedbackDefinitions(self: ModuleInstance): CompanionFeedbac
 	const labelConfigs = detectOptionLabelConfigs(params)
 	const choicesCache: ChannelChoicesCache = self.getMixer()?.choicesCache ?? new Map()
 	const choicesMap = schema.getChoicesMap()
+	const sourceInfoChoices = self.getMixer()?.getInputPatchSourceChoices() ?? []
+	const sourceInfoKinds = new Set(params.map((param) => param.metadata.paramKind ?? 'number').filter(isSourceInfoKind))
+	const sourceChoices = Object.fromEntries(
+		[...sourceInfoKinds].map((kind) => [
+			kind,
+			buildSourceInfoChoices(kind, params, sourceInfoChoices, dataStore, labelConfigs),
+		]),
+	)
 	const feedbacks: CompanionFeedbackDefinitions = {}
 
 	for (const param of params) {
@@ -197,13 +215,14 @@ export function BuildFeedbackDefinitions(self: ModuleInstance): CompanionFeedbac
 
 		const feedback: CompanionFeedbackDefinition = {
 			name: makeParamLabel(param.tag, param.id),
+			description: schema.getDescription(feedbackId) || undefined,
 			type: 'value',
 			options: makeOptions(param, dataStore, labelConfigs, choicesMap, choicesCache),
 			callback: (event) => {
 				const mixer = self.getMixer()
 				const opts = event.options as Record<string, unknown>
 				const selections = expandOptionSelections(param.options, opts)
-				const fallback = param.type === 'string' ? '' : scaleForDisplay(m.default, scaling)
+				const fallback = param.type === 'string' ? '' : valueFeedbackDisplay(m.default, m.minimum, scaling)
 				const values = selections.map((selection) => {
 					if (!mixer) return fallback
 					const path = buildIndexedPath(param.id, param.options, selection)
@@ -213,11 +232,15 @@ export function BuildFeedbackDefinitions(self: ModuleInstance): CompanionFeedbac
 					const raw = stored.value
 					if (typeof raw === 'string') return raw
 					if (typeof raw === 'boolean') return raw ? 1 : 0
+					const paramKind = m.paramKind ?? 'number'
+					if (isSourceInfoKind(paramKind)) {
+						return getSourceInfoLabel(Number(raw), sourceChoices[paramKind] ?? []) ?? raw
+					}
 					if ((m.paramKind ?? 'number') === 'chinfo') {
 						const ch = mixer.decodeChinfo(raw)
 						return ch.type !== 'unknown' ? `${ch.type}:${ch.number}` : raw
 					}
-					return scaleForDisplay(raw, scaling)
+					return valueFeedbackDisplay(raw, m.minimum, scaling)
 				})
 				if (!hasMultiSelectableAxis) return values[0] ?? fallback
 				const usesAll = multiSelectableAxes.some((axis) => {

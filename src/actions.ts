@@ -9,6 +9,7 @@ import { logDetail } from './devMode.js'
 import type ModuleInstance from './main.js'
 import type { ChoiceOption, ParameterDef } from './parsing.js'
 import type { DataStore } from './dataStore.js'
+import { buildSourceInfoChoices, isSourceInfoKind } from './sourceInfo.js'
 import { WIRE_INT32, WIRE_UINT32, WIRE_STRING } from './protocol.js'
 import type { ChinfoChannelType } from './protocol.js'
 import {
@@ -18,16 +19,18 @@ import {
 	buildIndexedPath,
 	makeIndexDropdowns,
 	detectOptionLabelConfigs,
+	getChannelLabel,
 	expandOptionSelections,
 	ALL_INDICES,
 	FADER_OFF_RAW,
 	FADER_OFF_STEP,
 	FADER_AUDIBLE_MIN,
 	rawToDisplay,
-	getChannelLabel,
 	type ChannelChoicesCache,
 	hasKnownAccessType,
 	hasWriteAccess,
+	DM7_INPUT_BANK_CHOICES,
+	isDm7SelectedBank,
 } from './schemaHelpers.js'
 
 const logger = createModuleLogger('Actions')
@@ -41,8 +44,6 @@ function escapeRecorderFilename(filename: string): string {
 }
 
 function wireTypeFromParamType(paramType: string): number {
-	// The XML type describes the logical/storage type. ParameterChange packets
-	// encode scalar values in 32-bit fields on the wire.
 	switch (paramType) {
 		case 'uint8_t':
 		case 'bit':
@@ -89,6 +90,7 @@ function makeOptions(
 	dataStore: DataStore | null,
 	labelConfigs: ReturnType<typeof detectOptionLabelConfigs>,
 	allChannelChoices: { id: string; label: string }[],
+	sourceInfoChoices: Record<string, { id: string; label: string }[]>,
 	choicesMap: Record<string, ChoiceOption[]>,
 	devMode: boolean,
 	currentDescription: string,
@@ -105,6 +107,7 @@ function makeOptions(
 				id: dropdown.id,
 				type: 'multidropdown',
 				label: dropdown.label,
+				description: currentDescription || undefined,
 				default: [1],
 				choices: [{ id: ALL_INDICES, label: 'All' }, ...dropdown.choices],
 				sortSelection: true,
@@ -114,6 +117,7 @@ function makeOptions(
 				id: dropdown.id,
 				type: 'dropdown',
 				label: dropdown.label,
+				description: currentDescription || undefined,
 				default: 1,
 				choices: dropdown.choices,
 			})
@@ -121,6 +125,20 @@ function makeOptions(
 	}
 
 	const isBoolean = param.type !== 'string' && m.minimum === 0 && m.maximum === 1
+
+	if (isDm7SelectedBank(param)) {
+		options.push({
+			id: 'value',
+			type: 'dropdown',
+			label: 'Bank',
+			default: DM7_INPUT_BANK_CHOICES[0].id,
+			choices: DM7_INPUT_BANK_CHOICES,
+			allowCustom: true,
+			regex: '^[0-9]{1,10}$',
+		})
+		appendDevModeFields(options, devMode, currentDescription)
+		return options
+	}
 
 	if (paramKind === 'bitmap') {
 		const allDropdowns = makeIndexDropdowns(param, dataStore, labelConfigs, choicesMap, choicesCache)
@@ -165,9 +183,24 @@ function makeOptions(
 		options.push({
 			id: 'value',
 			type: 'dropdown',
-			label: 'Channel',
-			default: allChannelChoices[0]?.id ?? 'input:1',
-			choices: allChannelChoices,
+			label: m.name,
+			description: currentDescription || undefined,
+			default: allChannelChoices[0]?.id ?? 'none:0',
+			choices: [...allChannelChoices],
+		})
+		appendDevModeFields(options, devMode, currentDescription)
+		return options
+	}
+
+	if (isSourceInfoKind(paramKind)) {
+		const sourceChoices = sourceInfoChoices[paramKind] ?? []
+		options.push({
+			id: 'value',
+			type: 'dropdown',
+			label: m.name,
+			description: currentDescription || undefined,
+			default: sourceChoices[0]?.id ?? 'source:0',
+			choices: [...sourceChoices],
 		})
 		appendDevModeFields(options, devMode, currentDescription)
 		return options
@@ -181,14 +214,14 @@ function makeOptions(
 			default: 0,
 			choices: [
 				{ id: 0, label: 'Exit' },
-				...Array.from({ length: 6 }, (_, i) => ({
-					id: i + 1,
-					label: getChannelLabel('Mix', i + 1, dataStore, labelConfigs.get('Mix')),
-				})),
-				{ id: 15, label: 'FX 1' },
-				{ id: 16, label: 'FX 2' },
-				{ id: 17, label: getChannelLabel('Matrix', 1, dataStore, labelConfigs.get('Matrix')) },
-				{ id: 18, label: getChannelLabel('Matrix', 2, dataStore, labelConfigs.get('Matrix')) },
+				...allChannelChoices
+					.filter((choice) => choice.id.startsWith('mix:'))
+					.map((choice) => ({ id: Number(choice.id.slice('mix:'.length)), label: choice.label })),
+				{ id: 15, label: allChannelChoices.find((choice) => choice.id === 'fxbus:1')?.label ?? 'FX 1' },
+				{ id: 16, label: allChannelChoices.find((choice) => choice.id === 'fxbus:2')?.label ?? 'FX 2' },
+				...allChannelChoices
+					.filter((choice) => choice.id.startsWith('matrix:'))
+					.map((choice) => ({ id: 16 + Number(choice.id.slice('matrix:'.length)), label: choice.label })),
 			],
 		})
 		appendDevModeFields(options, devMode, currentDescription)
@@ -304,6 +337,14 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 	const dataStore = self.getMixer()?.dataStore ?? null
 	const labelConfigs = detectOptionLabelConfigs(params)
 	const choicesCache: ChannelChoicesCache = self.getMixer()?.choicesCache ?? new Map()
+	const inputPatchSourceChoices = self.getMixer()?.getInputPatchSourceChoices() ?? []
+	const sourceInfoKinds = new Set(params.map((param) => param.metadata.paramKind ?? 'number').filter(isSourceInfoKind))
+	const sourceInfoChoices = Object.fromEntries(
+		[...sourceInfoKinds].map((kind) => [
+			kind,
+			buildSourceInfoChoices(kind, params, inputPatchSourceChoices, dataStore, labelConfigs),
+		]),
+	)
 
 	const choicesMap: Record<string, ChoiceOption[]> = schema.getChoicesMap()
 	if (Object.keys(choicesMap).length === 0) {
@@ -331,14 +372,17 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 		}
 	}
 	for (const st of self.getMixer()?.getStereoChoices() ?? []) {
-		allChannelChoices.push({ id: `stereo:${st.id}`, label: st.label })
+		const label = getChannelLabel('Stereo', st.id + 1, dataStore, labelConfigs.get('Stereo'), st.label)
+		allChannelChoices.push({ id: `stereo:${st.id}`, label })
 	}
 	for (const choice of self.getMixer()?.getAdditionalChinfoChoices() ?? []) {
 		if (choice.id.startsWith('dca:')) {
 			const number = Number(choice.id.slice('dca:'.length))
-			const nameValue = dataStore?.get('MMIX', `Mixing.DCA[${number}].Label.Name`)
-			const name = nameValue ? String(nameValue.value).trim() : ''
-			allChannelChoices.push({ ...choice, label: name ? `DCA ${number}: ${name}` : `DCA ${number}` })
+			allChannelChoices.push({ ...choice, label: getChannelLabel('DCA', number, dataStore, labelConfigs.get('DCA')) })
+		} else if (choice.id.startsWith('input_insert_out:')) {
+			const number = Number(choice.id.slice('input_insert_out:'.length))
+			const label = getChannelLabel('InputChannel', number, dataStore, labelConfigs.get('InputChannel'))
+			allChannelChoices.push({ ...choice, label: `${label} — Insert Out` })
 		} else {
 			allChannelChoices.push(choice)
 		}
@@ -362,6 +406,7 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 		const isBoolean = param.type !== 'string' && param.metadata.minimum === 0 && param.metadata.maximum === 1
 		const isFaderMin = param.type !== 'string' && !isBoolean && param.metadata.minimum === FADER_OFF_RAW
 		const isWriteOnly = (param.metadata.accessType ?? '').trim().toLowerCase() === 'w'
+		const isSelectedBank = isDm7SelectedBank(param)
 
 		const currentDescription = schema.getDescription(actionId)
 		const action: CompanionActionDefinition = {
@@ -372,6 +417,7 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 				dataStore,
 				labelConfigs,
 				allChannelChoices,
+				sourceInfoChoices,
 				choicesMap,
 				devMode,
 				currentDescription,
@@ -402,6 +448,8 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 						const raw = stored.value
 						if (typeof raw === 'string') return { value: raw }
 						if (typeof raw === 'boolean') return { value: raw ? 1 : 0 }
+						if (isSourceInfoKind(param.metadata.paramKind ?? 'number') && typeof raw === 'number')
+							return { value: `source:${raw >>> 0}` }
 						if ((param.metadata.paramKind ?? 'number') === 'chinfo') {
 							const ch = mixer.decodeChinfo(raw)
 							if (!ch || ch.type === 'unknown') return undefined
@@ -477,13 +525,29 @@ export function BuildActionDefinitions(self: ModuleInstance): CompanionActionDef
 					return
 				}
 				const fnName = TAG_TO_FUNCTION[param.tag] ?? param.tag
-				const isRelative = !isBoolean && param.type !== 'string' && paramKind !== 'chinfo' && Boolean(opts['relative'])
-				const isFade = !isBoolean && param.type !== 'string' && paramKind !== 'chinfo' && Boolean(opts['fade'])
+				const supportsOffsets =
+					!isSelectedBank &&
+					!isBoolean &&
+					param.type !== 'string' &&
+					paramKind !== 'chinfo' &&
+					!isSourceInfoKind(paramKind)
+				const isRelative = supportsOffsets && Boolean(opts['relative'])
+				const isFade = supportsOffsets && Boolean(opts['fade'])
 				await Promise.all(
 					expandOptionSelections(param.options, opts).map(async (selection) => {
 						const dataStorePath = buildIndexedPath(param.id, param.options, selection)
 						let rawValue: number | string
-						if (paramKind === 'chinfo') {
+						if (isSelectedBank) {
+							const bank = Number(opts['value'])
+							if (!Number.isInteger(bank) || bank < 0 || bank > (param.metadata.maximum ?? 0xffffffff)) {
+								logger.warn(`${actionId}: invalid bank ID ${String(opts['value'])}`)
+								return
+							}
+							rawValue = bank
+						} else if (isSourceInfoKind(paramKind)) {
+							const raw = typeof opts['value'] === 'string' ? opts['value'] : 'source:0'
+							rawValue = Number(raw.slice('source:'.length)) >>> 0
+						} else if (paramKind === 'chinfo') {
 							const raw = typeof opts['value'] === 'string' ? opts['value'] : 'input:1'
 							const colon = raw.indexOf(':')
 							const type = raw.slice(0, colon) as ChinfoChannelType
