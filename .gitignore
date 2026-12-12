@@ -8,3 +8,5 @@ DEBUG-*
 /.vscode
 .DS_Store
 /docs/
+/tools/
+/xml_cache/
