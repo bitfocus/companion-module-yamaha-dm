@@ -23,6 +23,7 @@ import {
 } from './models.js'
 
 const logger = createModuleLogger('Main')
+const INITIAL_RETRY_MS = 2000
 const DISCOVERY_WINDOW_MS = 30_000
 const DISCOVERY_REFRESH_GRACE_MS = 1000
 
@@ -44,6 +45,9 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	private discoveryStopTimer: NodeJS.Timeout | null = null
 	private dropdownRefreshUntil = 0
 	private destroyed = false
+	private connection = new AbortController()
+	private retryTimer: NodeJS.Timeout | null = null
+	private retryDelay = INITIAL_RETRY_MS
 	private discovered: DiscoveredDevice[] = []
 	private lastConnectedMac: string = ''
 	public isRecording = false
@@ -89,7 +93,9 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		}
 
 		logDetail(logger, 'init: returning to Companion — deferring saveConfig/presets/variables/connection to next tick')
+		const { signal } = this.connection
 		setImmediate(() => {
+			if (this.destroyed) return
 			logger.debug('init (deferred): saving config')
 			this.saveConfig(this.config)
 
@@ -100,18 +106,23 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			this.updateVariableDefinitions()
 
 			logDetail(logger, 'init (deferred): starting connection')
-			void this.startConnection()
+			void this.startConnection(signal)
 		})
 	}
 
 	async destroy(): Promise<void> {
 		logger.debug('destroy')
 		this.destroyed = true
+		this.cancelConnection()
 		await this.stopMixer()
 		await this.stopDiscovery()
 	}
 
 	async configUpdated(config: ModuleConfig): Promise<void> {
+		if (this.destroyed) return
+		this.cancelConnection()
+		this.connection = new AbortController()
+		const { signal } = this.connection
 		const prevMode = this.config.connectionMode
 		const model = deriveModel(config)
 		this.config = { ...config, model }
@@ -132,16 +143,19 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		logDetail(logger, 'configUpdated: returning to Companion — deferring save/reconnect to next tick')
 		setImmediate(() => {
 			void (async () => {
+				if (signal.aborted) return
 				if (needsSave) {
 					logger.debug('configUpdated (deferred): saving config')
 					this.saveConfig(this.config)
 				}
 
+				this.resetManualRetry()
 				await this.stopMixer()
+				if (signal.aborted) return
 				await this.stopDiscovery()
 
 				logDetail(logger, 'configUpdated (deferred): starting connection')
-				void this.startConnection()
+				void this.startConnection(signal)
 			})()
 		})
 	}
@@ -157,7 +171,38 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		return GetConfigFields(this.config, this.discovered)
 	}
 
-	private async startConnection(): Promise<void> {
+	private cancelConnection(): void {
+		this.connection.abort()
+		this.resetManualRetry()
+	}
+
+	private resetManualRetry(): void {
+		if (this.retryTimer) clearTimeout(this.retryTimer)
+		this.retryTimer = null
+		this.retryDelay = INITIAL_RETRY_MS
+	}
+
+	private scheduleManualRetry(reason: string): void {
+		const { signal } = this.connection
+		if (
+			signal.aborted ||
+			this.retryTimer ||
+			this.config.connectionMode !== 'mixer' ||
+			this.config.device !== 'manual' ||
+			!this.config.host
+		)
+			return
+		const delay = this.retryDelay
+		this.retryDelay = Math.min(delay * 2, 30000)
+		this.updateStatus(InstanceStatus.ConnectionFailure, `${reason}. Retrying in ${delay / 1000}s`)
+		this.retryTimer = setTimeout(() => {
+			this.retryTimer = null
+			void this.startConnection(signal)
+		}, delay)
+	}
+
+	private async startConnection(signal: AbortSignal): Promise<void> {
+		if (signal.aborted || this.mixer) return
 		logDetail(
 			logger,
 			`startConnection: entered (connectionMode="${this.config.connectionMode}" device="${this.config.device}")`,
@@ -166,6 +211,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		if (this.config.connectionMode === 'editor') {
 			logger.debug('startConnection: taking editor-mode branch')
 			await this.stopDiscovery()
+			if (signal.aborted) return
 			if (!this.config.model) {
 				logger.warn('Editor mode: no model configured')
 				this.updateStatus(InstanceStatus.BadConfig, 'Select a console model')
@@ -201,7 +247,8 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 				logDetail(logger, `Manual mode: probing ${this.config.host} to detect console type`)
 				this.updateStatus(InstanceStatus.Connecting, 'Detecting console type…')
 				logger.debug(`Manual mode: probing ${this.config.host} — this can take up to 10s`)
-				productName = await DEFAULT_MIXER_FAMILY.probeModel(this, this.config.host)
+				productName = await DEFAULT_MIXER_FAMILY.probeModel(this, this.config.host, signal)
+				if (signal.aborted) return
 				logger.debug(`Manual mode: probe returned productName="${productName ?? '(null)'}"`)
 				detected = productName !== null ? deriveModelFromRawModel(productName) : null
 			}
@@ -228,10 +275,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 					`Manual mode: could not detect model at ${this.config.host} ` +
 						`(ProductName="${productName ?? '(none)'}") and none previously known`,
 				)
-				this.updateStatus(
-					InstanceStatus.ConnectionFailure,
-					`Could not detect console type at ${this.config.host} — check the mixer is powered on and reachable`,
-				)
+				this.scheduleManualRetry(`Could not detect console type at ${this.config.host}`)
 				return
 			}
 
@@ -261,23 +305,29 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 
 	private async stopMixer(): Promise<void> {
 		if (this.mixer !== null) {
-			await this.mixer.disconnect()
+			const mixer = this.mixer
 			this.mixer = null
 			this.familyServices?.stopMeter()
 			clearDiscoveryVariables(this)
+			await mixer.disconnect()
 		}
 	}
 
 	public handleUnexpectedMixerDisconnect(mixer: unknown): void {
-		if (this.mixer !== mixer) {
+		if (!this.mixer || this.mixer !== mixer) {
 			logger.debug('Unexpected disconnect from a superseded mixer instance — ignoring')
 			return
 		}
-		logger.warn('Unexpected mixer disconnect — clearing stale reference and resuming discovery')
+		logger.warn('Unexpected mixer disconnect')
+		if (this.mixer.isReady()) this.retryDelay = INITIAL_RETRY_MS
 		this.clearDiscoveryStopTimer()
 		this.mixer = null
 		this.familyServices?.stopMeter()
 		clearDiscoveryVariables(this)
+		if (this.config.device === 'manual') {
+			this.scheduleManualRetry(`Lost connection to ${this.config.host}`)
+			return
+		}
 		this.startDiscovery()
 	}
 
@@ -289,9 +339,10 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		}
 
 		if (this.familyServices === null) {
+			const { signal } = this.connection
 			this.familyServices = DEFAULT_MIXER_FAMILY.createServices({
 				onDeviceFound: (found: FoundDevice) => {
-					if (!found.available) {
+					if (signal.aborted || !this.discoveryActive || !found.available) {
 						return
 					}
 					const existing = this.discovered.findIndex((d) => d.mac === found.mac || d.ip === found.ip)
@@ -320,6 +371,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 					const reconnect =
 						found.mac &&
 						found.mac === this.lastConnectedMac &&
+						this.config.device !== 'manual' &&
 						this.config.connectionMode === 'mixer' &&
 						this.mixer === null
 					if (reconnect) {
@@ -341,6 +393,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 					}
 				},
 				onDiscoveryError: (message: string) => {
+					if (signal.aborted) return
 					logger.error(`Discovery error: ${message}`)
 					const hasMixer = this.mixer !== null
 					if (!hasMixer) this.updateStatus(InstanceStatus.ConnectionFailure, message)
@@ -385,6 +438,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	}
 
 	private async connectMixer(model: string, host: string): Promise<void> {
+		if (this.destroyed || this.mixer) return
 		const mixer = this.createMixer(model, host)
 		this.mixer = mixer
 		if (mixer === null) return

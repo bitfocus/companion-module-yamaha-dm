@@ -1,3 +1,4 @@
+import { createModuleLogger } from '@companion-module/base'
 import { readFileSync, readdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import {
@@ -23,6 +24,8 @@ import {
 	encodeUint16,
 	encodeUint32,
 } from './packet.js'
+
+const logger = createModuleLogger('DM3')
 
 function extractDm3pSection(file: Buffer, mmsName: string): Buffer | null {
 	let searchOffset = 0
@@ -375,7 +378,7 @@ export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 		try {
 			file = readFileSync(filePath)
 		} catch (err) {
-			console.warn(`DM3 sendChannelLibrary: cannot read ${filePath}: ${String(err)}`)
+			logger.warn(`DM3 sendChannelLibrary: cannot read ${filePath}: ${String(err)}`)
 			return false
 		}
 		const mixing = includeMixing ? extractDm3pSection(file, 'Mixing') : null
@@ -385,7 +388,7 @@ export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 			(includeMixing && mixing === null) ||
 			(includeProcessing && processing === null)
 		) {
-			console.warn(`DM3 sendChannelLibrary: requested sections unavailable in ${filePath}`)
+			logger.warn(`DM3 sendChannelLibrary: requested sections unavailable in ${filePath}`)
 			return false
 		}
 
@@ -422,7 +425,7 @@ export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 						}
 					}
 					if (candidates === 0 || copied !== candidates) {
-						console.warn(
+						logger.warn(
 							`DM3 sendChannelLibrary: could not preserve all destination fields on channel ${destinationIndex + 1}`,
 						)
 						return false
@@ -433,7 +436,7 @@ export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 			if (processing !== null) {
 				const source = this.dataStore.get('MMIX', `Mixing.InputChannel[${destinationIndex + 1}].Patch.Source`)?.value
 				if (typeof source !== 'number') {
-					console.warn(`DM3 sendChannelLibrary: no active input patch found for channel ${destinationIndex + 1}`)
+					logger.warn(`DM3 sendChannelLibrary: no active input patch found for channel ${destinationIndex + 1}`)
 					return false
 				}
 				const unsignedSource = source >>> 0
@@ -443,7 +446,7 @@ export class DM3<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 				const isDante = (unsignedSource & 0xfffff000) === danteBase
 				const inputPortIndex = unsignedSource & 0x0fff
 				if ((!isBuiltIn && !isDante) || inputPortIndex >= 16) {
-					console.warn(`DM3 sendChannelLibrary: cannot map patch 0x${unsignedSource.toString(16)} to a DM3 HA port`)
+					logger.warn(`DM3 sendChannelLibrary: cannot map patch 0x${unsignedSource.toString(16)} to a DM3 HA port`)
 					return false
 				}
 				writes.push(buildDm3ProcessingDump(processing, inputPortIndex, isDante))

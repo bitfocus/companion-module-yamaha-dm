@@ -539,6 +539,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 	}
 
 	private stopEditorTimers(): void {
+		this.resetSelectedChannelRequests()
 		this.stopKeepaliveSend()
 		this.stopWatchdog()
 	}

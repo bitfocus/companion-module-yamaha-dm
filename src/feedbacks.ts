@@ -273,9 +273,8 @@ export function BuildFeedbackDefinitions(self: ModuleInstance): CompanionFeedbac
 		type: 'value',
 		description: 'Returns the currently selected channel ID (e.g. input:1, mix:3, stereo:1)',
 		options: [],
-		callback: (_feedback) => {
-			return self.getMixer()?.getSelectedChannelId() ?? ''
-		},
+		callback: (event) => self.getMixer()?.selectedChannelFeedback(event.id) ?? '',
+		unsubscribe: (event) => self.getMixer()?.unsubscribeSelectedChannel(event.id),
 	}
 
 	feedbacks['useTiming'] = {

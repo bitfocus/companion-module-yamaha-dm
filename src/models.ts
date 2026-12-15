@@ -133,7 +133,7 @@ export interface FamilyServices {
 export interface MixerFamily {
 	id: string
 	hasModel(model: string): boolean
-	probeModel(instance: ModuleInstance, host: string): Promise<string | null>
+	probeModel(instance: ModuleInstance, host: string, signal: AbortSignal): Promise<string | null>
 	createMixer(instance: ModuleInstance, model: string, host: string): DM<ModuleSchema> | null
 	createEditor(instance: ModuleInstance, model: string): DM<ModuleSchema> | null
 	createServices(callbacks: FamilyServiceCallbacks): FamilyServices
@@ -150,8 +150,8 @@ export const DEFAULT_MIXER_FAMILY: MixerFamily = {
 		return model in DM_MODEL_CLASSES
 	},
 
-	async probeModel(instance: ModuleInstance, host: string): Promise<string | null> {
-		return probeDmModel(instance, host, TCP_PORT)
+	async probeModel(instance: ModuleInstance, host: string, signal: AbortSignal): Promise<string | null> {
+		return probeDmModel(instance, host, TCP_PORT, signal)
 	},
 
 	createMixer(instance: ModuleInstance, model: string, host: string): DM<ModuleSchema> | null {

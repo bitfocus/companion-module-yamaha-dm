@@ -169,7 +169,8 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 
 	protected connectionState: ConnectionState = ConnectionState.DISCONNECTED
 	private retired = false
-	private selectedChannelId: string = ''
+	private readonly selectedChannelConsumers = new Set<string>()
+	private selectedChannelRetry: NodeJS.Timeout | null = null
 	private librarySyncActive = false
 	private pendingLibraryMetadata: { path: string; requestContents: boolean } | null = null
 	private librarySyncStatusReceived = false
@@ -316,6 +317,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		logger.error(message)
 		this.updateStatus(InstanceStatus.ConnectionFailure, message)
 		this.retired = true
+		this.resetSelectedChannelRequests()
 		this.stopKeepaliveTimer()
 		this.stopKeepaliveSend()
 		this.queue.clear()
@@ -414,6 +416,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 	public async disconnect(): Promise<void> {
 		logDevOnly(logger, `Disconnecting from ${this.host}:${this.port}`)
 		this.retired = true
+		this.resetSelectedChannelRequests()
 		this.stopKeepaliveTimer()
 		this.stopKeepaliveSend()
 		this.stopUnicastMetering()
@@ -428,7 +431,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		this.initialSyncComplete = false
 		this.rebuildPending = false
 		this.choicesCache.clear()
-		this.selectedChannelId = ''
 		this.fades.cancelAll()
 		this.connected = false
 		this.updateStatus(InstanceStatus.Disconnected)
@@ -1181,13 +1183,12 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 
 		if (method === 'RequestSelectedCH' && rr === RR_INITIATOR) {
 			void this.sendRaw(buildEevtReply(packet))
-			const selected = this.selectedChannelId.match(/^input:(\d+)$/)
+			const selected = this.getSelectedChannelId().match(/^input:(\d+)$/)
 			if (selected !== null) {
 				const channel = Number(selected[1])
 				const chinfo = this.buildChinfo('input', channel)
 				if (chinfo !== null) this.sendEevt('ChangeSelectedCH', `CHINFO:${chinfo} CHINFO2:268435456`)
 			}
-			this.sendEevt('RequestSelectedCH', '')
 			this.sendLibrarySyncNamespaceAcks()
 			return
 		}
@@ -1198,13 +1199,14 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			if (chinfo !== null) {
 				const ch = this.decodeChinfo(chinfo)
 				logDebug(logger, `ChangeSelectedCH → ${ch.label} (0x${chinfo.toString(16).toUpperCase()})`)
-				this.selectedChannelId = ch.type !== 'unknown' ? `${ch.type}:${ch.number}` : ''
-				this.dataStore.set('EEVT', 'SelectedChannel', ch.label)
+				const channelId = ch.type !== 'unknown' ? `${ch.type}:${ch.number}` : ''
+				this.dataStore.set('EEVT', 'SelectedChannel', channelId)
+				if (channelId) this.resetSelectedChannelRequests()
 				void this.checkFeedbacks('eevt.selected_channel')
 				if (rr === RR_INITIATOR) {
 					this.recordIfRecording(() => ({
 						actionId: 'eevt.select_channel',
-						options: { channel: this.selectedChannelId },
+						options: { channel: channelId },
 						dedupeKey: 'EEVT:SelectedChannel',
 					}))
 				}
@@ -1400,31 +1402,33 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			)
 		}
 		const hash1 = extractFunctionHash(packet)
-		try {
-			const incomingDir = join(getCacheDir(), 'incoming-mmsxlit')
-			mkdirSync(incomingDir, { recursive: true })
-			const incomingFile = join(incomingDir, `${tag}.json`)
-			writeFileSync(
-				incomingFile,
-				JSON.stringify(
-					{
-						tag,
-						receivedAt: new Date().toISOString(),
-						responseType: compactStatus === null ? 'mmsxlit' : 'compact-status',
-						hash1,
-						statusCode: compactStatus,
-						statusCodeHex: compactStatus === null ? null : `0x${compactStatus.toString(16).padStart(8, '0')}`,
-						byteLength: packet.byteLength,
-						packetHex: packet.toString('hex'),
-					},
-					null,
-					2,
-				),
-				'utf8',
-			)
-			logDebug(logger, `Saved incoming ${tag} MMSXLIT diagnostic blob to ${incomingFile}`)
-		} catch (err) {
-			logger.warn(`Failed to save incoming ${tag} MMSXLIT diagnostic blob: ${String(err)}`)
+		if ((this.getConfig() as ModuleConfig).devMode) {
+			try {
+				const incomingDir = join(getCacheDir(), 'incoming-mmsxlit')
+				mkdirSync(incomingDir, { recursive: true })
+				const incomingFile = join(incomingDir, `${tag}.json`)
+				writeFileSync(
+					incomingFile,
+					JSON.stringify(
+						{
+							tag,
+							receivedAt: new Date().toISOString(),
+							responseType: compactStatus === null ? 'mmsxlit' : 'compact-status',
+							hash1,
+							statusCode: compactStatus,
+							statusCodeHex: compactStatus === null ? null : `0x${compactStatus.toString(16).padStart(8, '0')}`,
+							byteLength: packet.byteLength,
+							packetHex: packet.toString('hex'),
+						},
+						null,
+						2,
+					),
+					'utf8',
+				)
+				logDebug(logger, `Saved incoming ${tag} MMSXLIT diagnostic blob to ${incomingFile}`)
+			} catch (err) {
+				logger.warn(`Failed to save incoming ${tag} MMSXLIT diagnostic blob: ${String(err)}`)
+			}
 		}
 		if (compactStatus !== null) {
 			logger.warn(
@@ -1566,7 +1570,43 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 	}
 
 	public getSelectedChannelId(): string {
-		return this.selectedChannelId
+		const id = this.dataStore.get('EEVT', 'SelectedChannel')?.value
+		return typeof id === 'string' ? id : ''
+	}
+
+	public selectedChannelFeedback(id: string): string {
+		const value = this.getSelectedChannelId()
+		if (!value && !this.retired && this.connectionState === ConnectionState.READY) {
+			this.selectedChannelConsumers.add(id)
+			if (!this.selectedChannelRetry) this.requestSelectedChannel(1000)
+		}
+		return value
+	}
+
+	public unsubscribeSelectedChannel(id: string): void {
+		this.selectedChannelConsumers.delete(id)
+		if (!this.selectedChannelConsumers.size) this.resetSelectedChannelRequests()
+	}
+
+	protected resetSelectedChannelRequests(): void {
+		if (this.selectedChannelRetry) clearTimeout(this.selectedChannelRetry)
+		this.selectedChannelRetry = null
+		this.selectedChannelConsumers.clear()
+	}
+
+	private requestSelectedChannel(delay: number): void {
+		// An acknowledgement alone carries no channel. Wait for ChangeSelectedCH.
+		this.selectedChannelRetry = setTimeout(() => {
+			this.selectedChannelRetry = null
+			if (
+				this.connectionState !== ConnectionState.READY ||
+				!this.selectedChannelConsumers.size ||
+				this.getSelectedChannelId()
+			)
+				return
+			this.requestSelectedChannel(Math.min(delay * 2, 30000))
+		}, delay)
+		this.sendEevt('RequestSelectedCH', '')
 	}
 
 	protected resolvePartialPath(
@@ -1575,7 +1615,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		values: Array<{ path: string; value: string | number }>,
 	): string | null {
 		if (tag !== 'MMIX' || partialPath !== 'InputChannel.Dynamics.Bank') return null
-		const channelMatch = this.selectedChannelId.match(/^input:(\d+)$/)
+		const channelMatch = this.getSelectedChannelId().match(/^input:(\d+)$/)
 		if (!channelMatch) {
 			logger.warn(
 				`Cannot resolve partial MMIX/${partialPath}: ChangeSelectedCH message not received — enable "Ch Select Link" in DM Editor`,
@@ -1609,7 +1649,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 	}
 
 	private sendLibraryUSyncAnnouncements(): void {
-		this.sendEevt('RequestSelectedCH', '')
 		this.sendEevt(
 			'Noah::EventTransporter',
 			'MEVENT:NOTIFY\\:editor\\:NotifyWarning\\:[4,"WMID_EDITOR_CONNECTED","Connected"]',
@@ -1735,27 +1774,26 @@ export async function probeDmModel<TConfig extends DmInstanceTypes>(
 	instance: InstanceBase<TConfig>,
 	host: string,
 	port: number,
+	signal: AbortSignal,
 	timeoutMs = 10000,
 ): Promise<string | null> {
 	logDetail(logger, `probeDmModel: starting probe of ${host}:${port} (timeout=${timeoutMs}ms)`)
 	const prober = new DMProbe<TConfig>(instance, host, port)
 
-	let timeoutHandle: ReturnType<typeof setTimeout> | null = null
-	const timeout = new Promise<null>((resolve) => {
-		timeoutHandle = setTimeout(() => {
-			logger.warn(`probeDmModel: timed out after ${timeoutMs}ms waiting for ${host}:${port}`)
-			resolve(null)
-		}, timeoutMs)
-	})
-
+	const { promise, resolve } = Promise.withResolvers<null>()
+	const cancel = () => resolve(null)
+	signal.addEventListener('abort', cancel, { once: true })
+	const timeout = setTimeout(() => {
+		logger.warn(`probeDmModel: timed out after ${timeoutMs}ms waiting for ${host}:${port}`)
+		cancel()
+	}, timeoutMs)
 	try {
-		logger.debug(`probeDmModel: calling prober.connect()`)
-		void prober.connect()
-		const productName = await Promise.race([prober.waitForProductName(), timeout])
-		if (timeoutHandle !== null) clearTimeout(timeoutHandle)
-		logDetail(logger, `probeDmModel: resolved with productName="${productName ?? '(null)'}"`)
-		return productName
+		const result = prober.waitForProductName()
+		await prober.connect()
+		return await Promise.race([result, promise])
 	} finally {
+		clearTimeout(timeout)
+		signal.removeEventListener('abort', cancel)
 		logger.debug('probeDmModel: disconnecting prober')
 		await prober.disconnect()
 	}

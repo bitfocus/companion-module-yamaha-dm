@@ -10,7 +10,11 @@ Enable dev mode for additional protocol logging and schema/choice diagnostics.
 
 ## Revision History
 
-### v0.3.8
+### v0.3.9
+
+- Cleanup and initial values retrieval improvements
+
+#### v0.3.8
 
 - Improve auto-detection of multiple mixers on the network
 - More Source selection fixes (WIP)
@@ -62,3 +66,4 @@ Enable dev mode for additional protocol logging and schema/choice diagnostics.
 #### v0.1.6
 
 - Add Additional Channel types to be used in places that use ChId (like custom fader layers)
+  yarn bu
