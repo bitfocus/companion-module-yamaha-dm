@@ -10,6 +10,7 @@ import {
 	type ModelConfig,
 } from './protocol.js'
 import { DM, type DmInstanceTypes, type DecodedChannel } from './DM.js'
+import { prepareRioStatus } from './rioEditorStatus.js'
 import { EditorServer } from './editor.js'
 import { Meter, type MeterEntry } from './meters.js'
 import { DEFAULT_STRIP_CONFIGS, type PresetModelConfig } from './presets.js'
@@ -707,6 +708,29 @@ export class DM7<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 }
 
 export class DM7Editor<TConfig extends DmInstanceTypes> extends EditorServer<TConfig> {
+	private editorStatus: Buffer | null = null
+
+	protected override async prepareEditorStatus(): Promise<void> {
+		this.editorStatus = null
+		const setup = super.getMmsxlitPacket('MSUP')
+		const status = super.getMmsxlitPacket('MSTS')
+		if (!setup || !status) return
+		try {
+			const prepared = await prepareRioStatus(setup, status, this.schemaIndex)
+			if (!prepared.equals(status)) {
+				this.editorStatus = prepared
+				logger.info('Prepared Rio head amp status from the mounted devices and Dante patches for Editor')
+			}
+		} catch (err) {
+			logger.warn(`Using original Editor status after Rio lookup failed: ${String(err)}`)
+		}
+	}
+
+	public override getMmsxlitPacket(tag: string): Buffer | null {
+		if (tag === 'MSTS' && this.editorStatus) return Buffer.from(this.editorStatus)
+		return super.getMmsxlitPacket(tag)
+	}
+
 	public override getInputPatchSourceChoices(): readonly { id: string; label: string }[] {
 		const configuredModel = String((this.getConfig() as unknown as { model?: string }).model ?? '')
 		const model = configuredModel.startsWith('DM') ? configuredModel : this.getModelName()

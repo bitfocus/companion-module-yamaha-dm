@@ -597,6 +597,7 @@ export async function parseMmsxlit(
 	tag: string,
 	schemaIndex: {
 		getRootTree(tag: string): XmlNode[] | null
+		onPartialDump?: () => void
 		resolvePartialPath?: (tag: string, partialPath: string, values: MmsxlitValue[]) => string | null
 	},
 ): Promise<MmsxlitValue[]> {
@@ -858,7 +859,42 @@ export async function parseMmsxlit(
 		)
 	}
 
-	if (partialRootName !== null) {
+	if (partialRootName !== null || partialNestedRootName !== null) schemaIndex.onPartialDump?.()
+
+	if (tag === 'MSUP' && partialRootName === 'IOUnit') {
+		// The Setup dump addresses one mounted unit. Several Setup branches contain IOUnit.
+		const root = rootTree[0]
+		if (
+			props[3]?.data.length !== 2 ||
+			props[3].data.readUInt16BE(0) !== 2 ||
+			props[4]?.wireType !== 0x14 ||
+			props[4].data.length !== 8 ||
+			props[5]?.wireType !== 0x14 ||
+			props[5].data.length !== 8
+		) {
+			loggerParse.warn('MMSXLIT: invalid MSUP IOUnit address')
+			return []
+		}
+		const { collectionIndices, arrayIndices } = extractKey(packet)
+		const parent = root?.type === 'collection' ? root.children[collectionIndices[0]] : undefined
+		const unit = parent?.type === 'collection' ? parent.children[collectionIndices[1]] : undefined
+		const slot = arrayIndices[1] + 1
+		if (
+			root.name !== 'Setup' ||
+			parent?.name !== 'DanteRemoteControl' ||
+			arrayIndices[0] !== 0 ||
+			unit?.type !== 'collection' ||
+			unit !== parseTree[0] ||
+			slot > unit.arraysize ||
+			firstRecord?.colArraysize !== 1
+		) {
+			loggerParse.warn('MMSXLIT: unexpected MSUP IOUnit address or size')
+			return []
+		}
+		const prefix = `Setup.DanteRemoteControl.IOUnit[${slot}]`
+		for (const entry of values) entry.path = prefix + entry.path.slice(partialRootName.length)
+		logDebug(loggerParse, `MMSXLIT: resolved partial MSUP to ${prefix}`)
+	} else if (partialRootName !== null) {
 		if (tag !== 'MMIX') {
 			loggerParse.warn(`MMSXLIT: partial ${tag}/${partialRootName} instance resolution is not implemented`)
 			return []

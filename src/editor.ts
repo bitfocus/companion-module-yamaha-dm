@@ -1,6 +1,6 @@
 import * as net from 'node:net'
 import { InstanceStatus, createModuleLogger } from '@companion-module/base'
-import { logDetail } from './devMode.js'
+import { logDetail, logDevOnly } from './devMode.js'
 import {
 	HEADER_LENGTH,
 	RR_INITIATOR,
@@ -99,6 +99,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		for (const fn of this.getModelConfig().functionTags) {
 			if (this.getMmsxlitPacket(fn.tag) !== null) this.markMmsxlitAvailable(fn.tag)
 		}
+		await this.prepareEditorStatus()
 		this.updateStatus(InstanceStatus.Connecting, 'Waiting for Editor connection…')
 		this.startEditorDiscovery()
 		this.startTcpServer()
@@ -132,6 +133,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 
 	protected override async openConnection(): Promise<void> {}
 	protected override async closeConnection(): Promise<void> {}
+	protected async prepareEditorStatus(): Promise<void> {}
 	protected startEditorDiscovery(): void {}
 	protected stopEditorDiscovery(): void {}
 	protected editorWirePacket(packet: Buffer): Buffer {
@@ -206,6 +208,9 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 			if (packet.length >= HEADER_LENGTH + 9) {
 				const { flag, tag, rr } = this.readPacketHeader(packet)
 				if (this.handleCommonReadyPacket(packet)) return
+				if (tag === 'MSUP' && flag === 0x0117) {
+					logDevOnly(logger, `Editor MSUP bulk update 0x0117 hex=${packet.toString('hex')}`)
+				}
 				if (flag === FLAG_HASH_REQUEST) {
 					this.onEditorHashRequest(tag, packet)
 					return

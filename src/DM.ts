@@ -1254,7 +1254,9 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 	private onHandshakePacket(tag: string, flag: number, rr: number, packet: Buffer): void {
 		switch (flag) {
 			case FLAG_HASH_REQUEST:
-				logger.warn(`← ${tag} 0x0101 hash-request response rr=0x${rr.toString(16)}: ${formatAllProps(packet)}`)
+				logger.warn(
+					`← ${tag} Hash not returned in this response — expected 0x0110 (hash reply), received 0x0101 (hash request) rr=0x${rr.toString(16)}: ${formatAllProps(packet)}`,
+				)
 				break
 			case FLAG_HASH_REPLY:
 				this.onHashReply(tag, packet)
@@ -1473,7 +1475,11 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			if (this.clientTypeEventPending) this.finishPropertyHandshake()
 			if (!this.schemaIndex.hasExactFirmwareSchema()) return
 		}
+		let partialDump = false
 		const values = await parseMmsxlit(packet, tag, {
+			onPartialDump: () => {
+				partialDump = true
+			},
 			getRootTree: (t: string) => this.schemaIndex.getRootTreeAsXml(t),
 			resolvePartialPath: (partialTag, partialPath, partialValues) =>
 				this.resolvePartialPath(partialTag, partialPath, partialValues),
@@ -1487,10 +1493,10 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			)
 			return
 		}
-		this.mmsxlitAvailableTags.add(tag)
-
-		if (hash1 !== null) {
-			this.mmsxlitCache.set(tag, hash1, packet)
+		// A partial update shares the full function hash but cannot seed an Editor session.
+		if (!partialDump) {
+			this.mmsxlitAvailableTags.add(tag)
+			if (hash1 !== null) this.mmsxlitCache.set(tag, hash1, packet)
 		}
 
 		const devMode = Boolean((this.getConfig() as Record<string, unknown>)['devMode'])

@@ -13,6 +13,8 @@ Enable dev mode for additional protocol logging and schema/choice diagnostics.
 ### v0.4.0
 
 - Rivage v7.20 support (WIP)
+- Fixed an issue where Omni HA gain had incorrect min/max values
+- Fixed an issue where a mounted device's HA would disappear in the Editor when connected to the Companion Module.
 
 #### v0.3.9
 
