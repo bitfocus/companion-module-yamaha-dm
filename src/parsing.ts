@@ -171,6 +171,7 @@ export function extractCompactMmsxlitStatus(packet: Buffer): number | null {
 }
 
 export interface MessageKey {
+	stringPath?: string
 	functionName: string
 	collectionIndices: number[]
 	arrayIndices: number[]
@@ -185,6 +186,7 @@ export function keyToString(key: MessageKey): string {
 export function keysMatch(a: MessageKey, b: MessageKey): boolean {
 	return (
 		a.functionName === b.functionName &&
+		a.stringPath === b.stringPath &&
 		a.collectionIndices.length === b.collectionIndices.length &&
 		a.arrayIndices.length === b.arrayIndices.length &&
 		a.collectionIndices.every((val, i) => val === b.collectionIndices[i]) &&
@@ -203,11 +205,13 @@ export function extractKey(rawPacket: Buffer): MessageKey {
 
 	if (props[4] && props[5]) {
 		for (let i = 0; i < depth; i++) {
-			collectionIndices.push(props[4].data.readUInt32BE(i * 4))
+			if (props[4].wireType !== 0x31) collectionIndices.push(props[4].data.readUInt32BE(i * 4))
 			arrayIndices.push(props[5].data.readUInt32BE(i * 4))
 		}
 	}
 
+	if (props[4]?.wireType === 0x31)
+		return { functionName, collectionIndices, arrayIndices, stringPath: propToString(props[4]) }
 	return { functionName, collectionIndices, arrayIndices }
 }
 

@@ -124,7 +124,7 @@ function parseCsv(raw: string, file: string): SchemaRow[] {
 	const iOpt4Name = col('option4Name')
 	const iOpt4Count = col('option4Count')
 	const iOpt4Kind = col('option4Kind')
-	const iOpt1ChoiceFormat = col('option1ChoiceFormat')
+	const iOpt1ChoiceFormat = headers.indexOf('option1ChoiceFormat') // Optional in generated schemas
 	const iScaling = col('scaling')
 	const iUnit = col('unit')
 	const iMin = col('min')

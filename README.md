@@ -10,8 +10,13 @@ Enable dev mode for additional protocol logging and schema/choice diagnostics.
 
 ## Revision History
 
-### v0.3.9
+### v0.4.0
 
+- Rivage v7.20 support (WIP)
+
+#### v0.3.9
+
+- Support for DM7 v2.02
 - Cleanup and initial values retrieval improvements
 
 #### v0.3.8

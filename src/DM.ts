@@ -1230,6 +1230,11 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		this.clientTypeEventPending = false
 		logDevOnly(logger, 'onSetClientType — subscribing all functions')
 		this.connectionState = ConnectionState.READY
+		this.subscribeFunctions()
+		this.onReady()
+	}
+
+	protected subscribeFunctions(): void {
 		for (const fn of this.getModelConfig().functionTags) {
 			if (fn.tag === 'MPRO') continue
 			logDevOnly(logger, `Subscribing to ${fn.tag} (${fn.name})`)
@@ -1244,7 +1249,6 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			)
 			this.sendLibraryUSyncAll()
 		}
-		this.onReady()
 	}
 
 	private onHandshakePacket(tag: string, flag: number, rr: number, packet: Buffer): void {
@@ -1271,7 +1275,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		}
 	}
 
-	private sendHashRequest(tag: string, functionName: string): void {
+	protected sendHashRequest(tag: string, functionName: string): void {
 		const hashRequestProps = [encodeString(functionName), encodeUint8(0x80)]
 		if (this.getModelConfig().hashRequestExtraProps) {
 			hashRequestProps.push(encodeUint16(0x0000), encodeString(functionName))
@@ -1291,8 +1295,12 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		}
 	}
 
+	protected expectSubscription(tag: string): void {
+		this.activeSubscriptionTags.add(tag)
+	}
+
 	private sendSubscribeRequest(tag: string, functionName: string): void {
-		if (tag !== 'MPRO') this.activeSubscriptionTags.add(tag)
+		if (tag !== 'MPRO') this.expectSubscription(tag)
 		const subscribeProps: Buffer[] = []
 		if (this.getModelConfig().hashRequestExtraProps) {
 			subscribeProps.push(encodeUint16(0x0000), encodeString(functionName))
@@ -1353,7 +1361,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			return
 		}
 
-		if (this.connectionState === ConnectionState.READY) {
+		if (rr === RR_ACKNOWLEDGER && this.activeSubscriptionTags.has(tag)) {
 			this.subscriptionAckTags.add(tag)
 			logDebug(logger, `${tag} subscription ACK`)
 			this.maybeCompleteInitialSync()

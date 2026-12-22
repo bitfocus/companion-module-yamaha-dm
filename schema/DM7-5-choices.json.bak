@@ -400,6 +400,7 @@
     "26.00",
     "3.00",
     "2.00",
+    "3.50",
     ""
   ],
   "MSUP.Setup.NetworkConfig.Dante.Mode": [
@@ -412,7 +413,8 @@
     "WITHOUT_RECALL"
   ],
   "MSUP.Setup.DM7Control.JogWheel.Target": [
-    "DAW"
+    "DAW",
+    "SCENE LIST"
   ],
   "MSUP.Setup.LoudnessMeter.Units": [
     "LUFS"

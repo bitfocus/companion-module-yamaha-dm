@@ -50,7 +50,9 @@ export class Queue {
 			`← IN ${key.functionName}[${key.collectionIndices.join(',')}:${key.arrayIndices.join(',')}] = ${String(value)}`,
 		)
 
-		this.callbacks.storeValue(tag, key.functionName, key.collectionIndices, key.arrayIndices, value)
+		// String paths are resolved and stored by processIncomingQueue.
+		if (key.stringPath === undefined)
+			this.callbacks.storeValue(tag, key.functionName, key.collectionIndices, key.arrayIndices, value)
 
 		this.callbacks.trySendNext()
 

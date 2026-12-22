@@ -3,6 +3,9 @@ import { networkInterfaces } from 'node:os'
 import { createModuleLogger } from '@companion-module/base'
 import {
 	RIVAGE_TCP_PORT,
+	TCP_PORT,
+	FLAG_COMPLETE_SIGNAL,
+	FLAG_PARAMETER_CHANGE,
 	RR_ACKNOWLEDGER,
 	RR_INITIATOR,
 	type ChinfoChannelType,
@@ -11,8 +14,19 @@ import {
 } from './protocol.js'
 import { ConnectionState, DM, type DecodedChannel, type DmInstanceTypes } from './DM.js'
 import { EditorServer } from './editor.js'
-import { buildRootList } from './packet.js'
-import { encodeUint32 } from './packet.js'
+import {
+	buildRootList,
+	buildPacket,
+	buildKeepalivePacket,
+	buildEevtRequest,
+	encodeString,
+	encodeUint16,
+	encodeUint32,
+	getPacketTag,
+} from './packet.js'
+import { RivageEditorSync } from './rivageEditorSync.js'
+import { extractKey } from './parsing.js'
+import { stageMixFunctions, decodeStageMix, encodeStageMix, wireTags, localTags } from './rivageStageMix.js'
 
 const logger = createModuleLogger('RivageDiscovery')
 
@@ -21,40 +35,17 @@ const RIVAGE_DISCOVERY_GROUP = '239.192.0.64'
 const RIVAGE_DISCOVERY_SERVICE = '_ypax-rivage'
 const RIVAGE_CONSOLE_ADDRESS = '192.168.53.97'
 const RIVAGE_EDITOR_MODEL = 'DSP-R10'
-const RIVAGE_EDITOR_VERSION = '7.10'
-const RIVAGE_INITIALIZE_FLAG = 0x0105
-const RIVAGE_INITIALIZE_TAG = Buffer.from([0x4d, 0x02, 0x01, 0x50])
-const RIVAGE_INITIALIZE_TYPES = [0x50, 0x55, 0x53, 0x42, 0x48, 0x43]
-
-function rivageAddress(): string | null {
-	let loopbackAddress: string | null = null
-	for (const interfaces of Object.values(networkInterfaces())) {
-		for (const address of interfaces ?? []) {
-			if (address.family !== 'IPv4' || !address.address.startsWith('192.168.53.')) continue
-			if (!address.internal) return address.address
-			loopbackAddress = address.address
-		}
-	}
-	return loopbackAddress
+const RIVAGE_EDITOR_VERSION = '7.20'
+function localAddresses() {
+	return Object.values(networkInterfaces()).flatMap((entries) => entries ?? [])
 }
 
-function hardwareAddress(): Buffer {
-	for (const interfaces of Object.values(networkInterfaces())) {
-		for (const address of interfaces ?? []) {
-			if (!address.internal && address.mac && address.mac !== '00:00:00:00:00:00') {
-				return Buffer.from(address.mac.split(':').map((part) => parseInt(part, 16)))
-			}
-		}
-	}
-	return Buffer.alloc(6)
-}
-
-function buildRivageDiscoveryReply(address: string): Buffer {
+export function buildRivageAnnouncement(address: string, mac: string): Buffer {
 	const payload = Buffer.alloc(0x42)
-	payload[0] = 0x80
+	payload[0] = 0x00
 	payload[1] = 0x04
 	Buffer.from(address.split('.').map((part) => parseInt(part, 10))).copy(payload, 2)
-	hardwareAddress().copy(payload, 18)
+	Buffer.from(mac.replaceAll(':', ''), 'hex').copy(payload, 18)
 	const service = Buffer.from(RIVAGE_DISCOVERY_SERVICE, 'ascii')
 	payload[24] = service.length
 	service.copy(payload, 25)
@@ -77,54 +68,41 @@ function buildRivageDiscoveryReply(address: string): Buffer {
 	return packet
 }
 
-function buildRivageFrame(tag: Buffer, payload: Buffer): Buffer {
-	const header = Buffer.alloc(8)
-	tag.copy(header, 0, 0, 4)
-	header.writeUInt32BE(payload.length, 4)
-	return Buffer.concat([header, payload])
-}
-
-function buildRivageInitializeFrame(index: number, type: number): Buffer {
-	return buildRivageFrame(
-		Buffer.from([0x4d, 0x02, index, type]),
-		buildRootList(RIVAGE_INITIALIZE_FLAG, RR_INITIATOR, []),
-	)
-}
-
 class RivageDiscoveryResponder {
 	private socket: Socket | null = null
+	private timer?: ReturnType<typeof setInterval>
 
 	start(): void {
-		if (this.socket !== null) return
-		if (rivageAddress() === null) {
-			logger.warn('Rivage discovery requires a 192.168.53.x interface address')
+		if (this.socket) return
+		const address = RIVAGE_CONSOLE_ADDRESS
+		const iface = localAddresses().find((entry) => entry.address === address)
+		if (!iface) {
+			logger.warn(`Rivage discovery requires the DSP alias ${address}`)
 			return
 		}
-		const address = RIVAGE_CONSOLE_ADDRESS
-		logger.info(`Starting on ${address}:${RIVAGE_DISCOVERY_PORT}`)
 		const socket = createSocket({ type: 'udp4', reuseAddr: true })
 		this.socket = socket
 		socket.on('error', (error) => logger.error(`Rivage discovery error: ${error.message}`))
-		socket.on('message', (message, remote) => {
-			if (message.length < 31 || message.subarray(0, 4).toString('ascii') !== 'YSDP') return
-			if (message[6] !== 0x00 || message.subarray(31, 31 + message[30]).toString('ascii') !== RIVAGE_DISCOVERY_SERVICE)
-				return
-			logger.info(`Discovery request from ${remote.address}`)
-			const reply = buildRivageDiscoveryReply(RIVAGE_CONSOLE_ADDRESS)
-			socket.send(reply, RIVAGE_DISCOVERY_PORT, remote.address)
-			logger.info(`Discovery reply sent to ${remote.address} as ${RIVAGE_CONSOLE_ADDRESS}`)
-		})
-		socket.bind({ address, port: RIVAGE_DISCOVERY_PORT }, () => {
+		socket.bind(RIVAGE_DISCOVERY_PORT, address, () => {
+			if (this.socket !== socket) return
 			try {
-				socket.addMembership(RIVAGE_DISCOVERY_GROUP, address)
-				logger.info(`Joined ${RIVAGE_DISCOVERY_GROUP} on ${address}`)
+				// Local Editor only. Do not advertise the emulated DSP on a physical console network.
+				socket.setMulticastInterface(address)
+				socket.setMulticastLoopback(true)
+				socket.setMulticastTTL(0)
+				const packet = buildRivageAnnouncement(address, iface.mac)
+				const announce = () => socket.send(packet, RIVAGE_DISCOVERY_PORT, RIVAGE_DISCOVERY_GROUP)
+				announce()
+				this.timer = setInterval(announce, 1000)
+				logger.info(`Announcing local RIVAGE DSP at ${address} once per second`)
 			} catch (error) {
-				logger.error(`Rivage discovery multicast join failed: ${String(error)}`)
+				logger.error(`Rivage discovery setup failed: ${String(error)}`)
 			}
 		})
 	}
 
 	stop(): void {
+		clearInterval(this.timer)
 		this.socket?.close()
 		this.socket = null
 	}
@@ -174,38 +152,69 @@ export class Rivage<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 	}
 
 	protected override getTcpPort(): number {
-		return RIVAGE_TCP_PORT
+		return TCP_PORT
 	}
 
-	protected override onTcpConnected(): void {
-		this.connected = true
-		this.connectionState = ConnectionState.HANDSHAKE_PROPERTY
-		this.resetKeepaliveTimer()
+	protected override getModelConfig(): ModelConfig {
+		return { ...RIVAGE_CONFIG, hashRequestExtraProps: true, functionTags: stageMixFunctions }
+	}
+
+	// ConsoleStatus can arrive while the Property dump is still loading the schema.
+	private propertyLoad?: Promise<void>
+
+	protected override async handleMmsxlit(tag: string, packet: Buffer): Promise<void> {
+		if (tag === 'MPRO') {
+			this.propertyLoad = super.handleMmsxlit(tag, packet)
+			return this.propertyLoad
+		}
+		if (tag === 'MCSS') await this.propertyLoad
+		return super.handleMmsxlit(tag, packet)
+	}
+
+	protected override subscribeFunctions(): void {
+		for (const fn of stageMixFunctions) {
+			if (fn.tag === 'MPRO' || fn.tag === 'MCSS') continue
+			// A cold cache delays the actual subscription until the hash reply.
+			this.expectSubscription(fn.tag)
+			this.sendHashRequest(fn.tag, fn.name)
+		}
+	}
+
+	protected override onCompleteSignal(tag: string, rr: number): void {
+		if (rr === RR_INITIATOR) {
+			const fn = stageMixFunctions.find((entry) => entry.tag === tag)
+			if (fn)
+				void this.sendRaw(
+					buildPacket(
+						tag,
+						buildRootList(FLAG_COMPLETE_SIGNAL, RR_ACKNOWLEDGER, [encodeUint32(0), encodeString(fn.name)]),
+					),
+				)
+			return
+		}
+		if (this.connectionState === ConnectionState.HANDSHAKE_PROPERTY) {
+			if (tag === 'MPRO') this.sendHashRequest('MCSS', 'ConsoleStatus')
+			if (tag !== 'MCSS') return
+			this.connectionState = ConnectionState.HANDSHAKE_FUNCTIONS
+			void this.sendRaw(buildKeepalivePacket())
+			void this.sendRaw(buildEevtRequest('SetClientType', 'TYPE:StageMix SYNCDIR:2'))
+		}
+		super.onCompleteSignal(tag, rr)
 	}
 
 	protected override onPacketReceived(packet: Buffer): void {
-		if (this.isRivageInitializationPacket(packet)) {
-			const tag = Buffer.from(packet.subarray(0, 4))
-			void this.sendRaw(
-				buildRivageFrame(tag, buildRootList(RIVAGE_INITIALIZE_FLAG, RR_ACKNOWLEDGER, [encodeUint32(0)])),
-			)
-			return
+		for (const frame of decodeStageMix(packet)) super.onPacketReceived(frame)
+	}
+
+	protected override async sendRaw(packet: Buffer, quiet = false): Promise<void> {
+		let path: string | undefined
+		if (packet.readUInt16BE(13) === FLAG_PARAMETER_CHANGE) {
+			const key = extractKey(packet)
+			path = this.schema.lookup(getPacketTag(packet), key.collectionIndices, key.arrayIndices, 'StageMix', quiet)?.path
 		}
-		super.onPacketReceived(packet)
-	}
-
-	private isRivageInitializationPacket(packet: Buffer): boolean {
-		return (
-			packet.length >= 16 &&
-			packet[0] === 0x4d &&
-			packet[1] === 0x02 &&
-			packet.readUInt16BE(13) === RIVAGE_INITIALIZE_FLAG &&
-			packet[15] === RR_INITIATOR
-		)
-	}
-
-	protected getModelConfig(): ModelConfig {
-		return RIVAGE_CONFIG
+		const frame = encodeStageMix(packet, path)
+		if (frame) await super.sendRaw(frame, quiet)
+		else logger.warn(`Unsupported StageMix packet for ${getPacketTag(packet)}`)
 	}
 
 	protected createMeter(): null {
@@ -247,19 +256,57 @@ export class RivageEditor<TConfig extends DmInstanceTypes> extends EditorServer<
 		this.discovery.stop()
 	}
 
+	private readonly sync = new RivageEditorSync()
+
+	protected override acceptsEditor(address: string): boolean {
+		const ip = address.replace(/^::ffff:/, '')
+		return localAddresses().some((entry) => entry.address === ip)
+	}
+
 	protected override onEditorSocketConnected(): void {
-		void this.sendRaw(buildRivageFrame(RIVAGE_INITIALIZE_TAG, buildRootList(RIVAGE_INITIALIZE_FLAG, RR_INITIATOR, [])))
+		this.sync.reset()
+		this.startPeriodicSend(1000, () => void this.sendRaw(this.sync.keepalive(), true))
 	}
 
 	protected override handleEditorTransportPacket(packet: Buffer): boolean {
-		if (packet.length < 16 || !packet.subarray(0, 4).equals(RIVAGE_INITIALIZE_TAG)) return false
-		if (packet.readUInt16BE(13) !== RIVAGE_INITIALIZE_FLAG || packet[15] !== 0x10) return false
-		for (let index = 1; index <= 0x0c; index++) {
-			for (const type of RIVAGE_INITIALIZE_TYPES) {
-				void this.sendRaw(buildRivageInitializeFrame(index, type))
+		if (packet.length < 17) return true
+		const flag = packet.readUInt16BE(13)
+		if (flag === FLAG_PARAMETER_CHANGE || flag === 0x0117 || flag === 0x0114) {
+			for (const frame of decodeStageMix(packet)) this.handleCommonReadyPacket(frame)
+			return true
+		}
+		for (const reply of this.sync.respond(packet)) void this.sendRaw(reply, true)
+		if (this.sync.mixingSubscribed && this.connectionState !== ConnectionState.READY) {
+			this.connected = true
+			this.connectionState = ConnectionState.READY
+			for (const id of this.sync.available) {
+				const tag = localTags.get(id)
+				if (tag) this.markMmsxlitAvailable(tag)
 			}
+			this.onReady()
+			this.scheduleRebuild()
 		}
 		return true
+	}
+
+	protected override editorWirePacket(packet: Buffer): Buffer {
+		const id = wireTags.get(getPacketTag(packet))
+		if (id !== undefined && packet.readUInt16BE(13) === FLAG_PARAMETER_CHANGE) {
+			// Editor uses numeric paths, a uint16 preamble and DSP origin 0x21.
+			const preambleSize = packet.readUInt32BE(18) * (packet[17] & 15)
+			const frame = buildPacket(
+				getPacketTag(packet),
+				Buffer.concat([packet.subarray(8, 17), encodeUint16(0), packet.subarray(22 + preambleSize)]),
+			)
+			frame.writeUInt32BE(frame.length - 13, 9)
+			frame.writeUInt32BE(id)
+			return frame
+		}
+		return packet
+	}
+
+	protected override getParameterChangeMagic(): number {
+		return 0x21
 	}
 
 	protected getModelConfig(): ModelConfig {

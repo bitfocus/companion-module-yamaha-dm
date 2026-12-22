@@ -1,4 +1,5 @@
 {
+	"MCST.Setup.WordClock.Source": ["INT48000"],
 	"MCST.Setup.Preference.InputDevice.KeyboardType": ["en"],
 	"MCST.Setup.Course.Overview.MeterBridge.DisplayMode": ["In"],
 	"MCST.Setup.Gpi.InputPort.Assign": ["0,0,0,0"],
@@ -76,7 +77,6 @@
 	"MMIX.Mixing.GEQRack2.AB.GEQ.Limit": ["+15dB_-15dB"],
 	"MMIX.Mixing.GEQRack2.AB.PEQ.Type": ["PRECISE"],
 	"MMIX.Mixing.MixingMode.Mode": ["Stereo"],
-	"MPR.PremiumRack.PremiumRack2.PlugIn.PluginName": [],
 	"MPRO.Property.Specification.Unit.ProductName": ["Mix-DSP"],
 	"MPRO.Property.Specification.Unit.ManufacturerName": ["Yamaha"],
 	"MPRO.Property.Specification.Unit.ProtocolVersion": ["1.0"],
@@ -112,12 +112,15 @@
 	"MSUP.Setup.EventList.Event.Trigger.TimeCode.FrameRate": ["2400"],
 	"MSUP.Setup.EventList.Event.LibraryRecall.Bank": ["USER"],
 	"MSUP.Setup.EventList.TimeCodeSetting.FrameRate": ["2400"],
+	"MSUP.Setup.EventList.TimeCodeSetting.Source": ["Off"],
 	"MSUP.Setup.EventList.TimeCodeSetting.OffsetTime.FrameRate": ["2400"],
 	"MSUP.Setup.EventList.TimeCodeSetting.StartTime.FrameRate": ["2400"],
 	"MSUP.Setup.SurroundMonitor.Source.Select": ["Define 1"],
 	"MSUP.Setup.SurroundMonitor.DownMix.Mode": ["Stereo"],
 	"MSUP.Setup.SurroundCue.Mode": ["MIX"],
 	"MSUP.Setup.Scene.Last.SceneNumber": ["0.00"],
+	"MSUP.Setup.WordClock.Source": ["INT96000"],
+	"MSUP.Setup.WordClock.Redundant.Source": ["INT"],
 	"MSUP.Setup.NetworkConfig.HY.Mode": ["DHCP"],
 	"MSUP.Setup.NetworkConfig.TL1G.Mode": ["Static"],
 	"MSUP.Setup.ExternalDeviceControl.Console.Device.Destination.Color": ["Blue"],
@@ -139,5 +142,6 @@
 	"MPRJ.ProjectInfo.Info.Category": ["All"],
 	"MPRJ.ProjectInfo.Info.UnitMode": ["Default"],
 	"MSCN.SceneInfo.Focus.DataFormat": ["Rivage"],
-	"MSCN.SceneInfo.ExternalDeviceControl.Command.Type": ["OSC"]
+	"MSCN.SceneInfo.ExternalDeviceControl.Command.Type": ["OSC"],
+	"MPR.PremiumRack.PremiumRack2.PlugIn.PluginName": []
 }

@@ -134,6 +134,12 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 	protected override async closeConnection(): Promise<void> {}
 	protected startEditorDiscovery(): void {}
 	protected stopEditorDiscovery(): void {}
+	protected editorWirePacket(packet: Buffer): Buffer {
+		return packet
+	}
+	protected acceptsEditor(_address: string): boolean {
+		return true
+	}
 	protected onEditorSocketConnected(): void {}
 	protected handleEditorTransportPacket(_packet: Buffer): boolean {
 		return false
@@ -149,7 +155,7 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 		if (!quiet) {
 			logDetail(logger, `→ SENT tag=${getPacketTag(packet)} len=${packet.byteLength}`)
 		}
-		this.editorSocket.write(packet)
+		this.editorSocket.write(this.editorWirePacket(packet))
 
 		if (packet.length >= HEADER_LENGTH + 9) {
 			const flag = packet.readUInt16BE(13)
@@ -475,6 +481,10 @@ export abstract class EditorServer<TConfig extends DmInstanceTypes> extends DM<T
 
 	private startTcpServer(): void {
 		this.tcpServer = net.createServer((socket) => {
+			if (!this.acceptsEditor(socket.remoteAddress ?? '')) {
+				socket.destroy()
+				return
+			}
 			if (this.editorSocket !== null) {
 				logger.warn(`Second connection rejected from ${socket.remoteAddress ?? '?'}`)
 				socket.destroy()
