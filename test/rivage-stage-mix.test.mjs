@@ -1,9 +1,11 @@
 // Run after build with node --test test/rivage-stage-mix.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
+/* eslint-disable n/no-unpublished-import -- Tests exercise the compiled module after yarn build. */
 import { buildParameterChangePacket, buildEevtRequest, getPacketTag } from '../dist/packet.js'
 import { extractValue, extractKey } from '../dist/parsing.js'
 import { encodeStageMix, decodeStageMix } from '../dist/rivageStageMix.js'
+/* eslint-enable n/no-unpublished-import */
 
 // DSP-R10 V7.20 StageMix capture
 test('StageMix client registration', () => {

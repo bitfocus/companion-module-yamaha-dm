@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+/* eslint-disable n/no-unpublished-import -- Tests exercise the compiled module after yarn build. */
 import { buildPacket, buildRootList, encodeString, encodeUint16, encodeUint8, encodeUint32 } from '../dist/packet.js'
 import { buildRivageAnnouncement } from '../dist/Rivage.js'
 import { RivageEditorSync } from '../dist/rivageEditorSync.js'
+/* eslint-enable n/no-unpublished-import */
 test('local DSP announces its address, model and firmware', () => {
 	const packet = buildRivageAnnouncement('192.168.53.97', '02:00:00:00:00:01')
 	assert.equal(packet.toString('hex', 0, 12), '5953445000420004c0a83561')
