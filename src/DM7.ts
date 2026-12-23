@@ -12,7 +12,7 @@ import {
 import { DM, type DmInstanceTypes, type DecodedChannel } from './DM.js'
 import { prepareRioStatus } from './rioEditorStatus.js'
 import { EditorServer } from './editor.js'
-import { Meter, type MeterEntry } from './meters.js'
+import { Meter, weightedMeterDb, type MeterEntry, type MeterValue } from './meters.js'
 import { DEFAULT_STRIP_CONFIGS, type PresetModelConfig } from './presets.js'
 import { getCacheDir } from './schemaLoader.js'
 import { parseMmsxlit, type ParameterDef } from './parsing.js'
@@ -114,6 +114,10 @@ const DM7_PRESET_CONFIG: PresetModelConfig = {
 class DM7Meter extends Meter {
 	constructor() {
 		super('DM7-5')
+	}
+
+	protected override convertReading(raw: number, entry: MeterEntry): MeterValue {
+		return entry.isGR ? super.convertReading(raw, entry) : weightedMeterDb(raw)
 	}
 
 	protected override getLogicalRawType(blockId: number, _rawType: number, entry: MeterEntry): number {

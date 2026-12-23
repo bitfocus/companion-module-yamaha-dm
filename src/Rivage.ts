@@ -1,4 +1,4 @@
-import { createSocket, type Socket } from 'node:dgram'
+import { createSocket, type RemoteInfo, type Socket } from 'node:dgram'
 import { networkInterfaces } from 'node:os'
 import { createModuleLogger } from '@companion-module/base'
 import {
@@ -24,6 +24,8 @@ import {
 	encodeUint32,
 	getPacketTag,
 } from './packet.js'
+import { logDevOnly } from './devMode.js'
+import { RivageMeter } from './rivageMeter.js'
 import { RivageEditorSync } from './rivageEditorSync.js'
 import { extractKey } from './parsing.js'
 import { stageMixFunctions, decodeStageMix, encodeStageMix, wireTags, localTags } from './rivageStageMix.js'
@@ -68,7 +70,24 @@ export function buildRivageAnnouncement(address: string, mac: string): Buffer {
 	return packet
 }
 
-class RivageDiscoveryResponder {
+// RXEXcap frames 42003/42013. Role 6 is PM Editor, role 1 is the DSP.
+// The reply uses the local DSP identity with the YSDP response bit set.
+function isEditorRequest(data: Buffer): boolean {
+	return (
+		data.length === 72 &&
+		data.toString('ascii', 0, 4) === 'YSDP' &&
+		data.readUInt16BE(4) === 66 &&
+		data.readUInt16BE(6) === 4 &&
+		data[30] === 12 &&
+		data.toString('ascii', 31, 43) === RIVAGE_DISCOVERY_SERVICE &&
+		data.readUInt16BE(43) === 27 &&
+		data.readUInt16BE(45) === 4 &&
+		data.readUInt16BE(47) === 6
+	)
+}
+
+export class RivageDiscoveryResponder {
+	private listener: Socket | null = null
 	private socket: Socket | null = null
 	private timer?: ReturnType<typeof setInterval>
 
@@ -91,10 +110,38 @@ class RivageDiscoveryResponder {
 				socket.setMulticastLoopback(true)
 				socket.setMulticastTTL(0)
 				const packet = buildRivageAnnouncement(address, iface.mac)
+				const reply = Buffer.from(packet)
+				reply[6] |= 0x80
+				const respond = (data: Buffer, from: RemoteInfo) => {
+					if (this.socket !== socket || !isEditorRequest(data)) return
+					if (!localAddresses().some((entry) => entry.address === from.address)) return
+					const target = `${from.address}:${from.port}`
+					logDevOnly(logger, `Local RIVAGE Editor discovery request from ${target}`)
+					socket.send(reply, from.port, from.address, (error) => {
+						if (error) logger.warn(`RIVAGE discovery reply failed: ${error.message}`)
+						else logDevOnly(logger, `Sent RIVAGE DSP discovery reply from ${address} to ${target}`)
+					})
+				}
+				socket.on('message', respond)
 				const announce = () => socket.send(packet, RIVAGE_DISCOVERY_PORT, RIVAGE_DISCOVERY_GROUP)
 				announce()
 				this.timer = setInterval(announce, 1000)
 				logger.info(`Announcing local RIVAGE DSP at ${address} once per second`)
+
+				// A socket bound to the DSP's unicast address misses packets sent to the group.
+				const listener = createSocket({ type: 'udp4', reuseAddr: true })
+				this.listener = listener
+				listener.on('error', (error) => logger.error(`RIVAGE discovery listener: ${error.message}`))
+				listener.on('message', respond)
+				listener.bind(RIVAGE_DISCOVERY_PORT, RIVAGE_DISCOVERY_GROUP, () => {
+					if (this.listener !== listener) return
+					try {
+						listener.addMembership(RIVAGE_DISCOVERY_GROUP, address)
+						logDevOnly(logger, `Listening for RIVAGE Editor discovery on ${RIVAGE_DISCOVERY_GROUP} via ${address}`)
+					} catch (error) {
+						logger.error(`RIVAGE multicast join failed: ${String(error)}`)
+					}
+				})
 			} catch (error) {
 				logger.error(`Rivage discovery setup failed: ${String(error)}`)
 			}
@@ -103,6 +150,8 @@ class RivageDiscoveryResponder {
 
 	stop(): void {
 		clearInterval(this.timer)
+		this.listener?.close()
+		this.listener = null
 		this.socket?.close()
 		this.socket = null
 	}
@@ -217,8 +266,24 @@ export class Rivage<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 		else logger.warn(`Unsupported StageMix packet for ${getPacketTag(packet)}`)
 	}
 
-	protected createMeter(): null {
-		return null
+	protected createMeter(): RivageMeter {
+		return new RivageMeter()
+	}
+
+	protected override startUnicastMetering(): void {
+		if (this.getConfig().unicastMetering && this.meter instanceof RivageMeter) {
+			this.meter.listen(this.host, (method, args) => void this.sendRaw(buildEevtRequest(method, args), true))
+		}
+	}
+
+	public override async disconnect(): Promise<void> {
+		if (this.meter instanceof RivageMeter) this.meter.close()
+		await super.disconnect()
+	}
+
+	protected override async closeConnection(): Promise<void> {
+		if (this.meter instanceof RivageMeter) this.meter.close()
+		await super.closeConnection()
 	}
 
 	public decodeChinfo(chinfo: number): DecodedChannel {

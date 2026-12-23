@@ -1,7 +1,8 @@
 import { createSocket, type Socket as UdpSocket, type RemoteInfo } from 'dgram'
+import { networkInterfaces } from 'node:os'
 import { createConnection, type Socket as TcpSocket } from 'net'
 import { createModuleLogger } from '@companion-module/base'
-import { logDevOnly, logDebug } from './devMode.js'
+import { isDevMode, logDevOnly, logDebug } from './devMode.js'
 import {
 	UDP_PORT,
 	TCP_PORT,
@@ -39,6 +40,15 @@ export interface NetworkCallbacks {
 	onYmdp?: (data: Buffer) => void
 }
 
+const STAGEMIX_SERVICE = '_ypax-rivage-smsvr'
+
+export function buildStageMixDiscovery(address: string, mac: string): Buffer {
+	const packet = buildYsdpRequest('PM StageMix', 'Yamaha Corporation', '---', STAGEMIX_SERVICE)
+	Buffer.from(address.split('.').map(Number)).copy(packet, 8)
+	Buffer.from(mac.replaceAll(':', ''), 'hex').copy(packet, 24)
+	return packet
+}
+
 const YSDP_TARGETS = [
 	{ id: 'DM3', vendor: YSDP_VENDOR, name: 'Yamaha DM3' },
 	{ id: 'DM7', vendor: YSDP_VENDOR, name: 'Yamaha DM7' },
@@ -51,6 +61,7 @@ export class Network {
 	private meterSocket: UdpSocket | null = null
 	private unicastMeterSocket: UdpSocket | null = null
 	private meterMulticastGroup = YMDP_MULTICAST_GROUP
+	private stageSocket: UdpSocket | null = null
 	private tcpSocket: TcpSocket | null = null
 	private discoveryRebroadcastTimer: NodeJS.Timeout | null = null
 
@@ -128,16 +139,61 @@ export class Network {
 			this.callbacks.onError(err)
 		})
 
+		if (isDevMode()) this.startStageDiscovery()
 		sock.bind(0, '0.0.0.0', () => {
+			if (this.udpSocket !== sock) return
 			sock.setBroadcast(true)
 			const localPort = sock.address().port
 			logDevOnly(logger, `YSDP listening on UDP ${localPort} — sending broadcasts to UDP ${UDP_PORT}`)
 			this.sendYsdpBroadcasts()
-			this.discoveryRebroadcastTimer = setInterval(() => this.sendYsdpBroadcasts(), YSDP_REBROADCAST_INTERVAL_MS)
+			this.discoveryRebroadcastTimer = setInterval(() => {
+				this.sendYsdpBroadcasts()
+				this.sendStageDiscovery()
+			}, YSDP_REBROADCAST_INTERVAL_MS)
 		})
 	}
 
+	// StageMix uses a fixed reply port. Leave the DM socket independent when that port is busy.
+	private startStageDiscovery(): void {
+		const socket = createSocket({ type: 'udp4', reuseAddr: true })
+		socket.on('error', (err) => logger.warn(`RIVAGE discovery: ${err.message}`))
+		socket.on('message', (data, remote) => {
+			if (this.stageSocket === socket) this.onUdpMessage(data, remote.address)
+		})
+		socket.bind(UDP_PORT, '0.0.0.0', () => {
+			if (!this.udpSocket) {
+				socket.close()
+				return
+			}
+			this.stageSocket = socket
+			socket.setBroadcast(true)
+			this.sendStageDiscovery()
+		})
+	}
+
+	private sendStageDiscovery(): void {
+		if (!this.stageSocket) return
+		for (const iface of Object.values(networkInterfaces()).flat()) {
+			if (
+				!iface ||
+				iface.internal ||
+				iface.family !== 'IPv4' ||
+				iface.cidr?.endsWith('/32') ||
+				iface.cidr?.endsWith('/31')
+			)
+				continue
+			const mask = iface.netmask.split('.').map(Number)
+			const broadcast = iface.address
+				.split('.')
+				.map((part, i) => Number(part) | (255 ^ mask[i]))
+				.join('.')
+			this.stageSocket.send(buildStageMixDiscovery(iface.address, iface.mac), UDP_PORT, broadcast)
+		}
+	}
+
 	stopDiscovery(onClosed?: () => void): void {
+		this.stageSocket?.close()
+		this.stageSocket = null
 		this.discoveryRebroadcastTimer = clearInterval_(this.discoveryRebroadcastTimer)
 		if (this.udpSocket === null) {
 			onClosed?.()
@@ -205,7 +261,8 @@ export class Network {
 		}
 
 		const serviceName = data.subarray(31, 31 + serviceLen).toString('ascii')
-		if (serviceName !== YSDP_SERVICE) {
+		const stageMix = serviceName === STAGEMIX_SERVICE && isDevMode()
+		if (!stageMix && serviceName !== YSDP_SERVICE) {
 			logDevOnly(logger, `YSDP: ignoring non-DM reply from ${senderIp} (service="${serviceName}")`)
 			return
 		}
@@ -224,9 +281,10 @@ export class Network {
 		const subBlockOffset = 31 + serviceLen + 2
 		const strings = parseYsdpStringList(data, subBlockOffset)
 
-		const model = strings[1] ?? ''
-		const unitId = strings[2] ?? ''
-		const name = strings[3] ?? ''
+		if (stageMix && (strings[0] !== 'Yamaha Corporation' || !strings[1] || !strings[2])) return
+		const model = stageMix ? 'Rivage' : (strings[1] ?? '')
+		const unitId = stageMix ? strings[1] : (strings[2] ?? '')
+		const name = strings[3] || (stageMix ? strings[2] : '')
 
 		logDebug(logger, `YSDP: reply from "${name}" model=${model} unit=${unitId} mac=${mac} at ${senderIp}`)
 		this.callbacks.onDiscovered({ ip: senderIp, model, unitId, name, mac, available: true })
@@ -298,8 +356,8 @@ export class Network {
 	}
 }
 
-function buildYsdpRequest(modelId: string, vendor: string, modelName: string): Buffer {
-	const serviceBytes = Buffer.from(YSDP_SERVICE, 'ascii')
+function buildYsdpRequest(modelId: string, vendor: string, modelName: string, service = YSDP_SERVICE): Buffer {
+	const serviceBytes = Buffer.from(service, 'ascii')
 	const vendorBytes = Buffer.from(vendor, 'ascii')
 	const modelIdBytes = Buffer.from(modelId, 'ascii')
 	const modelNameBytes = Buffer.from(modelName, 'ascii')
@@ -311,8 +369,7 @@ function buildYsdpRequest(modelId: string, vendor: string, modelName: string): B
 		modelIdBytes,
 		Buffer.from([modelNameBytes.length]),
 		modelNameBytes,
-
-		Buffer.from([0x00]),
+		Buffer.alloc(service === STAGEMIX_SERVICE ? 3 : 1),
 	])
 
 	const payload = Buffer.concat([

@@ -83,11 +83,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		}
 		logger.debug(`init: derived model="${model}"`)
 
-		if (
-			this.config.connectionMode === 'mixer' &&
-			this.config.device !== 'manual' &&
-			!(this.config.rivage && this.config.devMode)
-		) {
+		if (this.config.connectionMode === 'mixer' && this.config.device !== 'manual') {
 			this.lastConnectedMac = this.config.lastConnectedMac ?? ''
 			this.config = { ...this.config, device: '' }
 		}
@@ -126,6 +122,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		const prevMode = this.config.connectionMode
 		const model = deriveModel(config)
 		this.config = { ...config, model }
+		if (!config.devMode) this.discovered = this.discovered.filter((d) => d.rawModel !== 'Rivage')
 		setDevMode(Boolean(config.devMode))
 		let needsSave = model !== config.model
 
@@ -161,11 +158,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	}
 
 	getConfigFields(): SomeCompanionConfigField[] {
-		if (
-			this.config?.connectionMode === 'mixer' &&
-			!(this.config.rivage && this.config.devMode) &&
-			Date.now() >= this.dropdownRefreshUntil
-		) {
+		if (this.config?.connectionMode === 'mixer' && Date.now() >= this.dropdownRefreshUntil) {
 			this.startDiscovery(true)
 		}
 		return GetConfigFields(this.config, this.discovered)
@@ -232,7 +225,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		if (this.config.device === 'manual') {
 			logger.debug('startConnection: taking manual-IP branch')
 			this.lastConnectedMac = ''
-			if (!(this.config.rivage && this.config.devMode)) this.startDiscovery()
+			this.startDiscovery()
 			if (!this.config.host) {
 				logger.warn('Manual mode: no IP address configured')
 				this.updateStatus(InstanceStatus.BadConfig, 'No IP address configured')
@@ -240,31 +233,19 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			}
 			this.setVariableValues({ [VAR.MIXER_IP]: this.config.host })
 
-			const isConfiguredRivage = Boolean(this.config.rivage && this.config.devMode)
-			let productName: string | null = null
-			let detected = null
-			if (!isConfiguredRivage) {
-				logDetail(logger, `Manual mode: probing ${this.config.host} to detect console type`)
-				this.updateStatus(InstanceStatus.Connecting, 'Detecting console type…')
-				logger.debug(`Manual mode: probing ${this.config.host} — this can take up to 10s`)
-				productName = await DEFAULT_MIXER_FAMILY.probeModel(this, this.config.host, signal)
-				if (signal.aborted) return
-				logger.debug(`Manual mode: probe returned productName="${productName ?? '(null)'}"`)
-				detected = productName !== null ? deriveModelFromRawModel(productName) : null
-			}
-
+			this.updateStatus(InstanceStatus.Connecting, 'Detecting console type…')
+			const productName = await DEFAULT_MIXER_FAMILY.probeModel(this, this.config.host, signal)
+			if (signal.aborted) return
+			const detected = productName ? deriveModelFromRawModel(productName) : null
 			let model: string
-			if (isConfiguredRivage) {
-				model = 'Rivage'
-				logDetail(logger, 'Manual mode: Rivage selected — skipping standard console probe')
-			} else if (detected !== null) {
+			if (detected !== null) {
 				logDetail(logger, `Manual mode: detected ${detected.id} at ${this.config.host} (ProductName="${productName}")`)
 				model = detected.id
 				if (model !== this.config.model) {
 					this.config = { ...this.config, model }
 					this.saveConfig(this.config)
 				}
-			} else if (this.config.model) {
+			} else if (this.config.model && this.config.model !== 'Rivage') {
 				logger.warn(
 					`Manual mode: could not detect model at ${this.config.host} ` +
 						`(ProductName="${productName ?? '(none)'}") — falling back to previously known model ${this.config.model}`,
@@ -433,12 +414,17 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	}
 
 	private scheduleDiscoveryStop(): void {
+		if (this.config.device === 'manual') return
 		this.clearDiscoveryStopTimer()
 		this.discoveryStopTimer = setTimeout(() => void this.stopDiscovery(false), DISCOVERY_WINDOW_MS)
 	}
 
 	private async connectMixer(model: string, host: string): Promise<void> {
 		if (this.destroyed || this.mixer) return
+		if (deriveModelFromRawModel(model)?.id === 'Rivage' && !this.config.devMode) {
+			this.updateStatus(InstanceStatus.BadConfig, 'RIVAGE requires Dev Mode')
+			return
+		}
 		const mixer = this.createMixer(model, host)
 		this.mixer = mixer
 		if (mixer === null) return

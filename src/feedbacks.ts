@@ -89,7 +89,7 @@ function buildMeterFeedbacks(self: ModuleInstance, feedbacks: CompanionFeedbackD
 
 	for (const channelType of channelTypes) {
 		const entries = [...schema.values()].filter((e) => e.channelType === channelType)
-		const channelCount = channelCounts.get(channelType)
+		const channelCount = entries[0]?.channelCount ?? channelCounts.get(channelType)
 		const pickPoints = [...new Set(entries.map((e) => e.pickPoint))]
 		const feedbackId = `meter.${channelType}`
 
@@ -100,7 +100,20 @@ function buildMeterFeedbacks(self: ModuleInstance, feedbacks: CompanionFeedbackD
 		const getRawType = (entry: (typeof entries)[number], opts: { peakHold: boolean }): number =>
 			entry.isGR ? 0x82 : opts.peakHold && mixer.meter?.supportsPeakHold(entry.blockId) ? 0x81 : 0x80
 
-		const subscriptions = new Map<string, Set<string>>()
+		const subscribers = new Map<string, number>()
+		const active = new Map<string, { key: string; blockId: number; rawType: number; index: number }>()
+		const release = (id: string): void => {
+			const previous = active.get(id)
+			if (!previous) return
+			active.delete(id)
+			const { key, blockId, index, rawType } = previous
+			const remaining = (subscribers.get(key) ?? 1) - 1
+			if (remaining) subscribers.set(key, remaining)
+			else {
+				mixer.unsubscribeMeter(blockId, index, rawType)
+				subscribers.delete(key)
+			}
+		}
 
 		const feedback: CompanionFeedbackDefinition = {
 			name: `[Meter] ${channelType}`,
@@ -111,7 +124,13 @@ function buildMeterFeedbacks(self: ModuleInstance, feedbacks: CompanionFeedbackD
 					type: 'dropdown',
 					label: 'Pick Point',
 					default: pickPoints[0] ?? '',
-					choices: pickPoints.map((p) => ({ id: p, label: p })),
+					choices: pickPoints.map((p) => ({
+						id: p,
+						label:
+							mixer.getModelName() === 'Rivage'
+								? `${p} (${findEntry({ pickPoint: p })?.isGR ? 'raw' : 'dBFS, provisional'})`
+								: p,
+					})),
 					disableAutoExpression: true,
 				},
 				{
@@ -130,41 +149,26 @@ function buildMeterFeedbacks(self: ModuleInstance, feedbacks: CompanionFeedbackD
 					isVisibleExpression: peakHoldPickPoints.map((p) => `$(options:pickPoint) == '${p}'`).join(' || ') || 'false',
 				},
 			],
-			unsubscribe: (event: { id: string; options: CompanionOptionValues }) => {
-				const opts = event.options as { pickPoint: string; channel: number; peakHold: boolean }
-				const entry = findEntry(opts)
-				if (!entry) return
-				const rawType = getRawType(entry, opts)
-				const key = `${entry.blockId}:${rawType}:${opts.channel - 1}`
-				const instances = subscriptions.get(key)
-				if (!instances) return
-				instances.delete(event.id)
-				if (instances.size === 0) {
-					mixer.unsubscribeMeter(entry.blockId, opts.channel - 1, rawType)
-					subscriptions.delete(key)
-				}
-			},
+			unsubscribe: (event: { id: string }) => release(event.id),
 			callback: (event: { id: string; options: CompanionOptionValues }) => {
 				const opts = event.options as { pickPoint: string; channel: number; peakHold: boolean }
 				const entry = findEntry(opts)
-				if (!entry) return null
+				if (!entry) {
+					release(event.id)
+					return null
+				}
 				const rawType = getRawType(entry, opts)
-				const key = `${entry.blockId}:${rawType}:${opts.channel - 1}`
-				let instances = subscriptions.get(key)
-				if (!instances) {
-					instances = new Set()
-					subscriptions.set(key, instances)
+				const index = opts.channel - 1
+				const key = `${entry.blockId}:${rawType}:${index}`
+				// Expressions can change the channel without an unsubscribe event.
+				if (active.get(event.id)?.key !== key) {
+					release(event.id)
+					active.set(event.id, { key, blockId: entry.blockId, rawType, index })
+					const count = subscribers.get(key) ?? 0
+					subscribers.set(key, count + 1)
+					if (!count) mixer.subscribeMeter(entry.blockId, index, rawType, feedbackId)
 				}
-				if (!instances.has(event.id)) {
-					instances.add(event.id)
-					if (instances.size === 1) {
-						mixer.subscribeMeter(entry.blockId, opts.channel - 1, rawType, feedbackId)
-					}
-				}
-				const dBFS = mixer.getMeterValue(entry.blockId, opts.channel - 1, rawType)
-				if (dBFS === null) return null
-				const scaling = entry.scaling ?? 100
-				return dBFS / (scaling / 100)
+				return mixer.getMeterValue(entry.blockId, index, rawType)
 			},
 		}
 		feedbacks[feedbackId] = feedback

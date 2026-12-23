@@ -4,6 +4,7 @@ import { createModuleLogger } from '@companion-module/base'
 import { getCacheDir } from './schemaLoader.js'
 import {
 	buildPacket,
+	buildParameterChangePacket,
 	buildRootList,
 	encodeUint32,
 	encodeUint16,
@@ -18,6 +19,10 @@ import {
 	FLAG_EEVT_CALL,
 	FLAG_HASH_REPLY,
 	FLAG_HASH_REQUEST,
+	FLAG_LIBRARY_REQUEST,
+	FLAG_LIBRARY_ANNOUNCE,
+	WIRE_INT32,
+	WIRE_UINT32,
 	RR_ACKNOWLEDGER,
 	RR_INITIATOR,
 } from './protocol.js'
@@ -49,13 +54,36 @@ function event(method: string, args: string): Buffer {
 	)
 }
 
+// RXEXcap: Editor requests Snapshot (DSCN) and Preset (DPT + binary 01).
+// The emulator has parameter snapshots but no scene or preset files to transfer.
+const fileNamespaces = new Map([
+	['DSCN', 'Snapshot'],
+	['DPT\x01', 'Preset'],
+])
+
+function emptyQueueUpdates(name: string): Buffer[] {
+	const scene = name === 'Snapshot'
+	const updates = []
+	if (scene) {
+		// UnitStatus.Unit.Communication[1].SnapshotSync = complete.
+		updates.push(buildParameterChangePacket('MPRO', 'Property', [2, 0, 3, 2], [0, 0, 1, 0], 2, WIRE_UINT32, 0x21))
+	}
+	// Editor[0].Sync.fromEngine.{Scene,Library}.remainingNum
+	updates.push(
+		buildParameterChangePacket('MPRO', 'Property', [4, 0, 0, scene ? 0 : 1, 0], [0, 0, 0, 0, 0], 0, WIRE_INT32, 0x21),
+	)
+	return updates
+}
+
 export class RivageEditorSync {
+	private readonly pendingFiles = new Set<string>()
 	private readonly names = new Map<number, string>()
 	private readonly requested = new Set<number>()
 	readonly available = new Set<number>()
 	mixingSubscribed = false
 	constructor(private readonly snapshots = loadSnapshots()) {}
 	reset(): void {
+		this.pendingFiles.clear()
 		this.names.clear()
 		this.requested.clear()
 		this.available.clear()
@@ -65,14 +93,39 @@ export class RivageEditorSync {
 		return event('KeepAlive', '')
 	}
 	respond(packet: Buffer): Buffer[] {
-		if (packet.length < 17 || packet[15] !== RR_INITIATOR) return []
+		if (packet.length < 17) return []
 		const tag = getPacketTag(packet),
 			id = packet.readUInt32BE(),
 			flag = packet.readUInt16BE(13)
+		const namespace = fileNamespaces.get(tag)
+		if (packet[15] !== RR_INITIATOR && !(namespace && flag === FLAG_LIBRARY_ANNOUNCE && packet[15] === RR_ACKNOWLEDGER))
+			return []
 		const props = decodePropsFromPacket(packet)
 		const str = (index: number) => (props[index] ? propToString(props[index]) : '')
 		const ack = (...fields: Buffer[]) => buildPacket(tag, buildRootList(flag, RR_ACKNOWLEDGER, fields))
 		const zero = encodeUint32(0)
+		if (namespace && str(2) === namespace) {
+			if (flag === FLAG_LIBRARY_REQUEST) {
+				this.pendingFiles.add(tag)
+				logger.info(`Editor requested ${namespace} file sync`)
+				return [
+					buildPacket(
+						tag,
+						buildRootList(FLAG_LIBRARY_ANNOUNCE, RR_INITIATOR, [zero, encodeUint32(0xc1), encodeString(namespace)]),
+					),
+				]
+			}
+			if (
+				flag === FLAG_LIBRARY_ANNOUNCE &&
+				packet[15] === RR_ACKNOWLEDGER &&
+				props[0]?.data.length === 4 &&
+				props[0].data.readUInt32BE() === 0 &&
+				this.pendingFiles.delete(tag)
+			) {
+				logger.info(`Editor acknowledged ${namespace} announcement — reporting zero files remaining`)
+				return emptyQueueUpdates(namespace)
+			}
+		}
 		if (tag === 'EEVT' && flag === FLAG_EEVT_CALL) {
 			if (str(2) === 'KeepAlive') return [] // Each peer sends its own periodic keepalive.
 			const responses = [buildEevtReply(packet)]

@@ -13,16 +13,35 @@ const DB_OFFSET = 126
 
 export type MeterType = 'level' | 'peakHold' | 'gr' | 'unknown'
 
+export type MeterValue = number | '-inf' | 'CLIP'
+
+// Piecewise slopes from the RCP DM7 weighted meter table.
+export function weightedMeterDb(raw: number): MeterValue {
+	if (raw === 0) return '-inf'
+	if (raw === 255) return 'CLIP'
+	if (raw <= 4) return (raw - 4) * 15 - 130
+	if (raw <= 7) return (raw - 7) * 10 - 100
+	if (raw <= 11) return (raw - 11) * 5 - 80
+	if (raw <= 21) return (raw - 21) * 2 - 60
+	if (raw <= 36) return raw - 81
+	if (raw <= 66) return (raw - 66) / 2 - 30
+	if (raw <= 231) return (raw - 216) / 5
+	if (raw <= 237) return (raw - 237) / 2 + 6
+	if (raw <= 243) return raw - 231
+	return (raw - 243) * 2 + 12
+}
+
 export type MeterPoint = {
 	meterType: MeterType
 	channelType: string
 	pickPoint: string
 	channelIndex: number
-	dBFS: number
+	value: MeterValue
 }
 
 export type MeterEntry = {
 	blockId: number
+	channelCount?: number
 	channelType: string
 	pickPoint: string
 	isGR: boolean
@@ -70,8 +89,8 @@ export abstract class Meter {
 	private subscriptions: Map<string, MeterCallback> = new Map()
 	public schema: Map<number, MeterEntry>
 
-	constructor(schemaId: string) {
-		this.schema = loadMeterSchema(schemaId)
+	constructor(schema: string | Map<number, MeterEntry>) {
+		this.schema = typeof schema === 'string' ? loadMeterSchema(schema) : schema
 	}
 
 	public subscribe(highByte: number, rawType: number, channelIndex: number, callback: MeterCallback): void {
@@ -94,6 +113,14 @@ export abstract class Meter {
 		return PEAK_HOLD_BLOCK_IDS.has(blockId)
 	}
 
+	protected convertReading(raw: number, _entry: MeterEntry): MeterValue {
+		return raw - DB_OFFSET
+	}
+
+	protected schemaKey(blockId: number): number {
+		return blockId >> 8
+	}
+
 	public processPacket(data: Buffer): void {
 		if (data.length < YMDP_HEADER_LENGTH) return
 		if (data.subarray(0, 4).toString('ascii') !== YMDP_TAG) return
@@ -111,13 +138,13 @@ export abstract class Meter {
 				break
 			}
 
-			const highByte = blockId >> 8
+			const highByte = this.schemaKey(blockId)
 			const entry = this.schema.get(highByte)
 
 			if (entry !== undefined) {
 				const logicalRawType = this.getLogicalRawType(blockId, rawType, entry)
 				const meterType = METER_TYPE_MAP[logicalRawType] ?? 'unknown'
-				for (let ch = 0; ch < length; ch++) {
+				for (let ch = 0; ch < Math.min(length, entry.channelCount ?? length); ch++) {
 					const key = subscriptionKey(highByte, logicalRawType, ch)
 					const callback = this.subscriptions.get(key)
 					if (callback !== undefined) {
@@ -128,7 +155,7 @@ export abstract class Meter {
 								channelType: entry.channelType,
 								pickPoint: entry.pickPoint,
 								channelIndex: ch,
-								dBFS: raw - DB_OFFSET,
+								value: this.convertReading(raw, entry),
 							})
 						}
 					}

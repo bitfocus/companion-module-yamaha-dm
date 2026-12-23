@@ -6,7 +6,6 @@ export type ModuleConfig = {
 	device: string
 	host: string
 	model: string
-	rivage: boolean
 	lastConnectedMac: string
 	devMode: boolean
 	unicastMetering: boolean
@@ -30,12 +29,12 @@ export function parseDeviceId(device: string): { ip: string; rawModel: string } 
 }
 
 export function deriveModel(config: ModuleConfig): string {
-	if (config.connectionMode === 'editor') return config.model ?? ''
-	if (config.rivage && config.devMode) return 'Rivage'
-	if (config.device === 'manual') return config.model === 'Rivage' ? '' : (config.model ?? '')
-	const parsed = parseDeviceId(config.device)
-	if (!parsed) return ''
-	return deriveModelFromRawModel(parsed.rawModel)?.id ?? ''
+	const raw =
+		config.connectionMode === 'editor' || config.device === 'manual'
+			? config.model
+			: parseDeviceId(config.device)?.rawModel
+	const model = raw ? (deriveModelFromRawModel(raw)?.id ?? raw) : ''
+	return model === 'Rivage' && !config.devMode ? '' : model
 }
 
 export function GetConfigFields(
@@ -65,7 +64,7 @@ export function GetConfigFields(
 
 	const scanningNote =
 		discovered.length === 0
-			? '🔍 Scanning for DM mixers on the network…'
+			? '🔍 Scanning for mixers on the network…'
 			: `✅ ${discovered.length} mixer${discovered.length === 1 ? '' : 's'} found on network.`
 
 	return [
@@ -106,7 +105,7 @@ export function GetConfigFields(
 			default: '',
 			disableAutoExpression: true,
 			isVisibleExpression: `$(options:connectionMode) == 'mixer' && $(options:device) == 'manual'`,
-			width: 8,
+			width: 12,
 		},
 		{
 			type: 'dropdown',
@@ -116,14 +115,6 @@ export function GetConfigFields(
 			default: 'DM3',
 			disableAutoExpression: true,
 			isVisibleExpression: `$(options:connectionMode) == 'editor'`,
-			width: 4,
-		},
-		{
-			type: 'checkbox',
-			id: 'rivage',
-			label: 'Rivage?',
-			default: false,
-			isVisibleExpression: `$(options:connectionMode) == 'mixer' && $(options:device) == 'manual' && $(options:devMode) == true`,
 			width: 4,
 		},
 		{

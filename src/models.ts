@@ -88,7 +88,7 @@ export const MODEL_VARIANTS: readonly ModelVariant[] = [
 	{
 		id: 'Rivage',
 		label: 'Yamaha Rivage',
-		rawModelStrings: ['Rivage', 'RIVAGE', 'RIVAGE PM'],
+		rawModelStrings: ['Rivage', 'RIVAGE', 'RIVAGE PM', 'DSP-R10', 'DSP-RX', 'DSP-RX-EX'],
 		classes: { mixer: Rivage, editor: RivageEditor },
 	},
 ]
@@ -151,7 +151,11 @@ export const DEFAULT_MIXER_FAMILY: MixerFamily = {
 	},
 
 	async probeModel(instance: ModuleInstance, host: string, signal: AbortSignal): Promise<string | null> {
-		return probeDmModel(instance, host, TCP_PORT, signal)
+		const dev = instance.config.devMode
+		const product = await probeDmModel(instance, host, TCP_PORT, signal, dev ? 'dm-first' : 'dm')
+		if (signal.aborted || !dev || product) return product
+		logger.debug(`Trying RIVAGE StageMix Property probe at ${host}`)
+		return probeDmModel(instance, host, TCP_PORT, signal, 'stageMix')
 	},
 
 	createMixer(instance: ModuleInstance, model: string, host: string): DM<ModuleSchema> | null {

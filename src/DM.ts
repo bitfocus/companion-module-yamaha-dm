@@ -1,3 +1,4 @@
+import { decodeStageMix, encodeStageMix } from './rivageStageMix.js'
 import { InstanceStatus, createModuleLogger } from '@companion-module/base'
 import type {
 	InstanceBase,
@@ -73,13 +74,14 @@ import {
 	getPacketTag,
 	encodeUint8,
 	encodeUint16,
+	encodeUint32,
 	encodeString,
 	encodeByteArray,
 } from './packet.js'
 import { readVariablesFromStore, setChannelCountVariables, VAR, type VariablesSchema } from './variables.js'
 import { Mixer } from './mixer.js'
 import { rawToDisplay, invalidateChoicesForPath, type ChannelChoicesCache } from './schemaHelpers.js'
-import type { Meter } from './meters.js'
+import type { Meter, MeterValue } from './meters.js'
 
 const logger = createModuleLogger('DM')
 
@@ -184,7 +186,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 
 	protected network: Network | null = null
 	public meter: Meter | null = null
-	protected meterStore: Map<string, number> = new Map()
+	protected meterStore: Map<string, MeterValue> = new Map()
 	private unicastMeterTimer: NodeJS.Timeout | null = null
 	private readonly actionMultidropdowns = new Map<string, string[]>()
 
@@ -237,16 +239,19 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 	public subscribeMeter(highByte: number, channelIndex: number, rawType: number, feedbackId: string): void {
 		if (this.meter === null) return
 		this.meter.subscribe(highByte, rawType, channelIndex, (point) => {
-			this.meterStore.set(`${highByte}:${rawType}:${channelIndex}`, point.dBFS)
+			const key = `${highByte}:${rawType}:${channelIndex}`
+			if (this.meterStore.get(key) === point.value) return
+			this.meterStore.set(key, point.value)
 			void this.checkFeedbacks(feedbackId)
 		})
 	}
 
 	public unsubscribeMeter(highByte: number, channelIndex: number, rawType: number): void {
 		this.meter?.unsubscribe(highByte, rawType, channelIndex)
+		this.meterStore.delete(`${highByte}:${rawType}:${channelIndex}`)
 	}
 
-	public getMeterValue(highByte: number, channelIndex: number, rawType: number): number | null {
+	public getMeterValue(highByte: number, channelIndex: number, rawType: number): MeterValue | null {
 		return this.meterStore.get(`${highByte}:${rawType}:${channelIndex}`) ?? null
 	}
 
@@ -742,7 +747,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		if (this.failedLibraryDownloads.has(requestedPath)) return
 		if (chunk.length === 0) {
 			const download = this.libraryDownloads.get(requestedPath)
-			logger.debug(`LibraryU file transfer end marker for ${requestedPath} at offset ${offset}`)
+			logDebug(logger, `LibraryU file transfer end marker for ${requestedPath} at offset ${offset}`)
 			if (download === undefined || download.data.length === 0) return
 			if (download.expectedSize > 0 && this.getNextLibraryDownloadOffset(download) < download.expectedSize) {
 				logger.warn(
@@ -758,11 +763,12 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		if (download === undefined) {
 			download = { data: Buffer.alloc(0), expectedSize: 0, ranges: [] }
 			this.libraryDownloads.set(requestedPath, download)
-			logger.debug(`LibraryU file transfer started for ${requestedPath}`)
+			logDebug(logger, `LibraryU file transfer started for ${requestedPath}`)
 		}
 
 		const end = offset + chunk.length
-		logger.debug(
+		logDebug(
+			logger,
 			`LibraryU chunk ${requestedPath}: offset=${offset} length=${chunk.length} end=${end} expected=${download.expectedSize}`,
 		)
 		if (end > download.data.length) {
@@ -786,7 +792,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 					return
 				}
 				const nextLength = Math.min(0x800, download.expectedSize - nextOffset)
-				logger.debug(`LibraryU requesting ${requestedPath}: offset=${nextOffset} length=${nextLength}`)
+				logDebug(logger, `LibraryU requesting ${requestedPath}: offset=${nextOffset} length=${nextLength}`)
 				void this.sendRaw(
 					buildLibraryUContentRequest(
 						requestedPath,
@@ -811,12 +817,8 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 				return
 			}
 		}
-		if (download.expectedSize > 0 && this.getNextLibraryDownloadOffset(download) < download.expectedSize) {
-			logger.warn(
-				`LibraryU file transfer has gaps for ${requestedPath}: next offset ${this.getNextLibraryDownloadOffset(download)} of ${download.expectedSize}`,
-			)
-			return
-		}
+		// DM3 requests chunks in parallel. Check for missing bytes at the end marker.
+		if (download.expectedSize > 0 && this.getNextLibraryDownloadOffset(download) < download.expectedSize) return
 		this.completeLibraryDownload(requestedPath, download)
 	}
 
@@ -870,7 +872,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			writeFileSync(temporary, file)
 			renameSync(temporary, destination)
 			this.completedLibraryFiles.add(requestedPath)
-			logger.debug(`LibraryU file transfer complete: cached ${destination} (${file.length} bytes)`)
+			logDebug(logger, `LibraryU file transfer complete: cached ${destination} (${file.length} bytes)`)
 			this.onLibraryFileCached(requestedPath, file)
 			this.scheduleRebuild()
 		} catch (err) {
@@ -886,7 +888,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		const requestedPath =
 			rawPath.includes('/') || namespace.length === 0 || namespace === 'LibraryU' ? rawPath : `${namespace}/${rawPath}`
 		if (!this.librarySyncActive || requestedPath.length === 0) {
-			logger.debug(`LibraryU metadata received for ${requestedPath || '(unknown path)'} without a pending download`)
+			logDebug(logger, `LibraryU metadata received for ${requestedPath || '(unknown path)'} without a pending download`)
 			return
 		}
 		const size = props[4]?.data.length === 4 ? props[4].data.readUInt32BE(0) : 0
@@ -895,7 +897,10 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		const extension = this.getLibraryFileExtension()
 		if (!extension) return
 		if (!new RegExp(`^[0-9a-f]{32}\\${extension}$`, 'i').test(filename)) {
-			logger.debug(`LibraryU metadata is not a channel-library file: ${requestedPath} — requesting metadata-only skip`)
+			logDebug(
+				logger,
+				`LibraryU metadata is not a channel-library file: ${requestedPath} — requesting metadata-only skip`,
+			)
 			if (this.librarySyncIdle && this.sendLiveLibraryMetadataResponse(requestedPath, false)) return
 			this.pendingLibraryMetadata = {
 				path: requestedPath,
@@ -907,7 +912,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		}
 		this.onLibraryMetadataAnnounced(requestedPath)
 		if (this.completedLibraryFiles.has(requestedPath)) {
-			logger.debug(`LibraryU file already cached this session: ${requestedPath} — skipping duplicate contents`)
+			logDebug(logger, `LibraryU file already cached this session: ${requestedPath} — skipping duplicate contents`)
 			if (this.librarySyncIdle && this.sendLiveLibraryMetadataResponse(requestedPath, false)) return
 			this.pendingLibraryMetadata = { path: requestedPath, requestContents: false }
 			this.librarySyncStatusReceived = false
@@ -921,12 +926,15 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			ranges: existing?.ranges ?? [],
 		})
 		if (size > 0 && this.librarySyncIdle && this.sendLiveLibraryMetadataResponse(requestedPath, true)) {
-			logger.debug(`LibraryU live file announced: requesting ${requestedPath} (${size} bytes) without sync-status wait`)
+			logDebug(
+				logger,
+				`LibraryU live file announced: requesting ${requestedPath} (${size} bytes) without sync-status wait`,
+			)
 			return
 		}
 		if (this.requiresLibraryMetadataRequest() && !this.libraryMetadataRequests.has(requestedPath)) {
 			this.libraryMetadataRequests.add(requestedPath)
-			logger.debug(`LibraryU metadata announced for ${requestedPath} — requesting metadata before content`)
+			logDebug(logger, `LibraryU metadata announced for ${requestedPath} — requesting metadata before content`)
 			void this.sendRaw(
 				buildLibraryURequest(
 					requestedPath,
@@ -954,7 +962,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			return
 		}
 
-		logger.debug(`LibraryU metadata received for ${requestedPath}: size=${size} hash=${hash}`)
+		logDebug(logger, `LibraryU metadata received for ${requestedPath}: size=${size} hash=${hash}`)
 		this.pendingLibraryMetadata = { path: requestedPath, requestContents: true }
 
 		this.librarySyncStatusReceived = false
@@ -1241,8 +1249,12 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 			this.sendHashRequest(fn.tag, fn.name)
 		}
 		const config = this.getConfig() as ModuleConfig
-		if (config.devMode) {
-			logger.debug(`Starting automatic LibraryU sync while connected as ${config.mixerClientType}`)
+		// TF inherits DM3 transport, but its library support remains experimental.
+		if (config.devMode || /^(DM3|DM7)/.test(this.getModelName())) {
+			logDebug(
+				logger,
+				`Starting automatic LibraryU sync while connected as ${config.devMode ? config.mixerClientType : 'Console'}`,
+			)
 			void this.sendEevt(
 				'NotifySyncStatus',
 				'SCN0INI:0 SCN0REQ:0 SCN1INI:0 SCN1REQ:0 LIB0INI:0 LIB0REQ:0 LIB1INI:0 LIB1REQ:0 LIB2INI:0 LIB2REQ:0',
@@ -1551,7 +1563,7 @@ export abstract class DM<TConfig extends DmInstanceTypes> extends Mixer<TConfig>
 		this.stopPeriodicSend()
 	}
 
-	private startUnicastMetering(): void {
+	protected startUnicastMetering(): void {
 		this.stopUnicastMetering()
 		if (!this.getConfig().unicastMetering || this.getModelName() === 'DETECT') return
 
@@ -1764,6 +1776,12 @@ class DMProbe<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 		return null
 	}
 
+	protected override async closeConnection(): Promise<void> {
+		this.resultResolver?.(null)
+		this.resultResolver = null
+		await super.closeConnection()
+	}
+
 	public async waitForProductName(): Promise<string | null> {
 		return new Promise((resolve) => {
 			this.resultResolver = resolve
@@ -1784,21 +1802,52 @@ class DMProbe<TConfig extends DmInstanceTypes> extends DM<TConfig> {
 	}
 }
 
+class StageMixProbe<TConfig extends DmInstanceTypes> extends DMProbe<TConfig> {
+	protected override getModelConfig(): ModelConfig {
+		return { ...super.getModelConfig(), hashRequestExtraProps: true }
+	}
+
+	protected override onPacketReceived(packet: Buffer): void {
+		for (const frame of decodeStageMix(packet)) super.onPacketReceived(frame)
+	}
+
+	protected override onCompleteSignal(tag: string, rr: number): void {
+		if (tag === 'MPRO' && rr === RR_INITIATOR) {
+			void this.sendRaw(
+				buildPacket(
+					tag,
+					buildRootList(FLAG_COMPLETE_SIGNAL, RR_ACKNOWLEDGER, [encodeUint32(0), encodeString('Property')]),
+				),
+			)
+		}
+	}
+
+	protected override async sendRaw(packet: Buffer, quiet = false): Promise<void> {
+		const frame = encodeStageMix(packet)
+		if (frame) await super.sendRaw(frame, quiet)
+	}
+}
+
 export async function probeDmModel<TConfig extends DmInstanceTypes>(
 	instance: InstanceBase<TConfig>,
 	host: string,
 	port: number,
 	signal: AbortSignal,
-	timeoutMs = 10000,
+	mode: 'dm' | 'dm-first' | 'stageMix' = 'dm',
 ): Promise<string | null> {
+	if (signal.aborted) return null
+	const timeoutMs = mode === 'dm' ? 10000 : 5000
 	logDetail(logger, `probeDmModel: starting probe of ${host}:${port} (timeout=${timeoutMs}ms)`)
-	const prober = new DMProbe<TConfig>(instance, host, port)
+	const prober =
+		mode === 'stageMix' ? new StageMixProbe<TConfig>(instance, host, port) : new DMProbe<TConfig>(instance, host, port)
 
 	const { promise, resolve } = Promise.withResolvers<null>()
 	const cancel = () => resolve(null)
 	signal.addEventListener('abort', cancel, { once: true })
 	const timeout = setTimeout(() => {
-		logger.warn(`probeDmModel: timed out after ${timeoutMs}ms waiting for ${host}:${port}`)
+		const message = `probeDmModel: timed out after ${timeoutMs}ms waiting for ${host}:${port}`
+		if (mode === 'dm-first') logDebug(logger, message)
+		else logger.warn(message)
 		cancel()
 	}, timeoutMs)
 	try {
